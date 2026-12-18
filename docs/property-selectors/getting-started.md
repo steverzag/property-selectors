@@ -2,7 +2,7 @@
 
 This page takes you from the install to a selector running in an EF Core query, then shows how to guard selectors
 that come from clients. If you want filtering, ordering and paging from a client request, start with
-[QueryShaper](../query-shaper/getting-started.md) instead: it uses PropertySelectors for you.
+[QueryShaper](https://github.com/steverzag/query-shaper/blob/main/docs/query-shaper/getting-started.md) instead: it uses PropertySelectors for you.
 
 ## Install
 

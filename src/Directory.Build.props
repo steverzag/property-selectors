@@ -8,16 +8,16 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <VersionPrefix>0.19.2</VersionPrefix>
+    <VersionPrefix>0.14.1</VersionPrefix>
     <VersionSuffix>preview</VersionSuffix>
     <Authors>steverzag</Authors>
     <Copyright>Copyright (c) 2026 steverzag</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/steverzag/steverzag-dotnet-querying</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/steverzag/steverzag-dotnet-querying</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/steverzag/property-selectors</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/steverzag/property-selectors</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>https://github.com/steverzag/steverzag-dotnet-querying/blob/main/src/$(MSBuildProjectName)/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/steverzag/property-selectors/blob/main/src/$(MSBuildProjectName)/CHANGELOG.md</PackageReleaseNotes>
 
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
@@ -25,7 +25,7 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
 
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>0.19.2-preview</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.14.1-preview</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

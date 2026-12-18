@@ -31,7 +31,7 @@ A preview before 1.0 with functions of your own carried by a policy (decision 14
 `Round`'s digits in C#'s range (decision 146). Targets `net9.0`. A minor release under decision 032 (it breaks:
 `Round`'s digits); package validation passes against `0.13.0-preview` with no suppressions.
 
-Moving from an earlier preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package,
+Moving from an earlier preview: [Upgrading to 1.0](https://github.com/steverzag/query-shaper/blob/main/docs/upgrading-to-1.0.md), one guide for every package,
 with the old and new names side by side.
 
 ### Added
@@ -59,7 +59,7 @@ A preview before 1.0 with the C# semantics review (decisions 138–143): the bui
 documented safety and correctness rules. Targets `net9.0`. A minor release under decision 032 (it breaks: `Round`);
 package validation passes against `0.12.0-preview` with no suppressions (the change is behavior, not API).
 
-Moving from an earlier preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package,
+Moving from an earlier preview: [Upgrading to 1.0](https://github.com/steverzag/query-shaper/blob/main/docs/upgrading-to-1.0.md), one guide for every package,
 with the old and new names side by side.
 
 ### Breaking
@@ -77,7 +77,7 @@ The last preview before 1.0, with every change planned for it (the prerelease sp
 plus the **Grammar** items below. A minor release under decision 032 (it breaks); package validation passes against
 `0.11.0-preview`, with the removals listed in `CompatibilitySuppressions.xml`.
 
-Moving from an earlier preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package,
+Moving from an earlier preview: [Upgrading to 1.0](https://github.com/steverzag/query-shaper/blob/main/docs/upgrading-to-1.0.md), one guide for every package,
 with the old and new names side by side.
 
 ### Breaking

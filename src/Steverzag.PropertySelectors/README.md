@@ -25,10 +25,10 @@ var selector = policy.Parse<Order>(clientText);   // SelectorParseException with
 
 ## Documentation
 
-- [Getting started](https://github.com/steverzag/steverzag-dotnet-querying/blob/main/docs/property-selectors/getting-started.md)
-- [Grammar](https://github.com/steverzag/steverzag-dotnet-querying/blob/main/docs/property-selectors/reference/grammar.md) and [functions](https://github.com/steverzag/steverzag-dotnet-querying/blob/main/docs/property-selectors/reference/functions.md)
-- [All the docs](https://github.com/steverzag/steverzag-dotnet-querying/blob/main/docs/property-selectors/README.md)
-- [Upgrading to 1.0](https://github.com/steverzag/steverzag-dotnet-querying/blob/main/docs/upgrading-to-1.0.md)
+- [Getting started](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/getting-started.md)
+- [Grammar](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/reference/grammar.md) and [functions](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/reference/functions.md)
+- [All the docs](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/README.md)
+- [Upgrading to 1.0](https://github.com/steverzag/query-shaper/blob/main/docs/upgrading-to-1.0.md)
 
 To filter, order, page and group whole queries from a client's request, see
 [Steverzag.QueryShaper](https://www.nuget.org/packages/Steverzag.QueryShaper).

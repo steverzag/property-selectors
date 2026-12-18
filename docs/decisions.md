@@ -3,6 +3,10 @@
 Short records of architecture decisions. Add new entries at the bottom; never rewrite old ones.
 Supersede them with a new entry instead.
 
+Decisions 001 to 159 were made in the shared repository `steverzag/steverzag-dotnet-querying`, before the split into `steverzag/property-selectors` and
+`steverzag/query-shaper` (039, 2026-12-18). Both repositories keep the numbers; a decision that concerns only the other product is a
+one-line stub that links to it there. New decisions go on from 160, as `PS-160`, `PS-161`, and so on.
+
 ---
 
 ### 001: PropertySelectors has zero external dependencies
@@ -49,136 +53,28 @@ breaks that convention, which is why PascalCase was chosen.
 point it to the new one).
 
 ### 006: EF Core lives in a separate add-on package (2026-11-22)
-**Status:** accepted
-**Decision:** `Steverzag.QueryShaper` depends only on `IQueryable` (plus DI abstractions). EF Core-specific code goes in
-`Steverzag.QueryShaper.EntityFrameworkCore`, which today holds only `PaginateAsync`. Add-on extension methods share
-the core's namespaces (e.g. `Steverzag.QueryShaper.Pagination`), so consumers need no extra `using`.
-**Why:** this keeps the core usable with any LINQ provider, and keeps EF Core version churn out of the core package.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 007: Filter nodes combine strictly left to right, with no precedence (2026-11-22)
-**Status:** accepted
-**Context:** each `FilterNode` carries its own `And`/`Or` connector. `A`, `Or B`, `And C` can be read
-left to right as `(A or B) and C`, or with SQL/C# precedence (AND before OR) as `A or (B and C)`.
-**Decision:** keep left to right, which is how the code was built. Each node's connector joins it to everything
-before it, and the first node's connector is ignored. A node with child `Filters` is a group (parentheses), and
-groups are how a client overrides the order. The rules are documented in `query-shaper.md` → "Combining filters" and
-pinned by `FilterNodeLogicTests`.
-**Considered:** AND-before-OR precedence, which matches what readers of the JSON expect from SQL/C#. It was rejected
-in favour of the as-built "running total" model, which maps directly onto a row-by-row filter-builder UI.
-**Consequence:** the docs must state the rule clearly, because it differs from SQL.
-**Follow-up (2026-11-22):** when QueryShaper gets its configuration approach, add a switch between this behaviour and
-AND-before-OR precedence. Proposed name: `FilterEvaluationOrder { LeftToRight, AndBeforeOr }`, defaulting to `LeftToRight`.
-**Follow-up deferred (2026-11-27):** the switch is not part of `0.1.0-preview`. Reasons:
-- It isn't a gate. With `LeftToRight` as the default, adding the switch later is purely additive, so nothing breaks.
-- The rule is documented, and groups already express every SQL-style reading (`A`, `Or GroupNode [B, And C]`).
-- A server-wide switch would make the same JSON mean different things on different servers, and a client can't
-  tell from the request which reading applies. That needs its own design, not a quick option.
-
-If it is picked up, settle these first:
-- Where the default lives: `QueryShaperOptions`, next to the other settings (041.8), not `IQueryShaper`.
-- An optional parameter on the public extension methods (`ApplyLogicsFilter`, `ApplyFilters`), which never see the
-  options.
-- Whether a request may state its own order (a `QueryRequest` field), which makes requests self-describing but adds
-  to the wire contract.
-
-Building it: split the list at each `Or`, AND the nodes within each run, then OR the runs together. Groups use the
-same rule inside. Run `FilterNodeLogicTests` under both modes; only the ordering tests should differ. Tracked in
-ROADMAP Phase 6.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 008: How filter values are interpreted (2026-11-22)
-**Status:** accepted; implemented (2026-11-23)
-**Context:** the Phase 2 tests pinned several rules that were never chosen on purpose, and some disagree
-with each other: single values accept any integer size but lists don't, and enum names work in lists but not
-in `Equals`.
-**Decision:**
-1. **`IsEmpty` on a nullable number matches null or 0. Kept as is.** It follows the same rule as strings
-   (null or `""`) and non-nullable numbers (0): "empty" means "no meaningful value", not just "null".
-2. **Undefined enum values are rejected** with `FilterConditionAndValueNotSupportedException`
-   (e.g. `Status = 99`). Exception: enums marked `[Flags]`, where combinations of defined values are valid.
-3. **List values are converted safely to the target type.** `In`, `ContainsAny` and `ContainsAll` accept any
-   numeric value that fits (e.g. a `long` for an `int` property), with overflow checks. Values that don't fit, or
-   aren't numeric, still throw. This matches single values, which already accept any integer size. Converting
-   JSON-bound values (`JsonElement`) belongs to the Phase 4 request contract.
-4. **Enum names are accepted everywhere** (`Equals`/`NotEquals` as well as lists), in addition to underlying numbers.
-**Cleanups that come with it:**
-- Bad enum or null input throws `FilterConditionAndValueNotSupportedException`, not a plain `System.Exception`.
-- `ApplyLogicsFilter` no longer writes every expression to `Console`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 009: Invalid requests are rejected up front, not silently reinterpreted (2026-11-22)
-**Status:** accepted; implemented (2026-11-23). 5 via decision 011.
-**Context:** the tests found inputs that are silently ignored, produce nonsense, or crash deep inside EF Core.
-Requests come from untrusted clients (see the Phase 4 guard rails), so a clear error is safer than a guess.
-**Decision:**
-5. **A group node with its own condition is rejected.** If a `FilterNode` has child `Filters`, its
-   `FieldSelector`/`FilterCondition`/`SearchValue` must be unset. Today they are silently ignored (see 007).
-6. **Grouping with no keys is rejected** with `ArgumentException`. Today EF Core crashes while translating it.
-   "Aggregate the whole table" may be added later as an explicit feature.
-7. **Pagination arguments are validated.** Page < 1 or size < 1 throws `ArgumentOutOfRangeException`. Today
-   page 0, size 0 and size −1 return nonsense, and size −1 returns every row on SQLite. `PaginatedList`
-   also gains `TotalCount` and `PageSize`; adding them breaks nothing.
-**Cleanup that comes with it:** more than 21 grouping keys throws a descriptive `ArgumentException`, not a bare
-`ArgumentNullException` from `Expression.Bind`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 010: Mapper and base search fail at configuration time, not silently at query time (2026-11-22)
-**Status:** accepted; implemented (2026-11-23)
-**Decision:**
-8. **A non-blank base search on a type with no configuration throws** `InvalidOperationException`, the same as
-   `GetSearchPredicate` already does. Today the query is returned unfiltered, which hides a misconfiguration.
-   A blank search still leaves the query unchanged.
-9. **Mapping a nullable source into a non-nullable destination is rejected when the map is registered**
-   (e.g. `int?` → `int`). The error suggests making the destination nullable. Today the map registers fine and
-   then fails on the first row with a null.
-10. **The same-name rule stays case-sensitive. Kept as is.** These are C# property names, and ignoring case could
-    match two properties.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 011: A filter node is either a condition or a group (2026-11-23)
-**Status:** accepted; implemented (2026-11-23)
-**Context:** `FilterNode` carried a condition (`FieldSelector`, `FilterCondition`, `SearchValue`) and child `Filters`
-on one type. Decision 009.5 then needed a runtime check that a group sets no condition, and that check couldn't see
-`FilterCondition.Equals`, the enum's default. `FieldSelector` was `= null!`, so a condition without a field failed
-deep inside `CreateMemberAccess`. A node with an empty `Filters` list silently became a plain filter.
-**Decision:** `FilterNode` is an abstract record with exactly two kinds: `ConditionNode` (required `FieldSelector`,
-plus `FilterCondition` and `SearchValue`) and `GroupNode` (required, non-empty `Filters` with no nulls, copied).
-`FilterLogicOption` stays on the base. The constructor is `private protected`, so no other assembly can add a node
-kind (C# has no closed unions, so a `switch` over nodes still needs a default arm). The property names are unchanged;
-renaming them is part of the Phase 4 API audit.
-**Considered:** keeping one type and making `FilterCondition` nullable, which closes only the `Equals` gap.
-**Consequence:** a breaking change, made while nothing is released. System.Text.Json can't bind `FilterNode` yet.
-That was true before the split as well (`ValueResult2` and `PropertySelector` have no converters). The Phase 4
-request contract adds a converter that tells the two kinds apart by shape: a node with `filters` is a group,
-anything else is a condition, and a node with both is rejected. The JSON needs no `"type"` discriminator.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 012: A page is a read-only list (2026-11-23)
-**Status:** accepted; implemented (2026-11-23)
-**Context:** `PaginatedList<T>` inherited from `List<T>`, so callers could `Add`, `Remove`, `Clear` or replace items,
-and the page would then disagree with its own `TotalCount` and `TotalPages`. `List<T>` has no virtual members, so a
-subclass can't guard them.
-**Decision:** `PaginatedList<T>` is a `sealed` class that implements `IReadOnlyList<T>` over a private copy of the
-items, with get-only paging properties. It stays a collection, so `foreach`, LINQ, `Count` and the indexer keep working.
-**Considered:** not being a collection at all, with an `Items` property. That serializes with the paging properties
-included, where a collection serializes as a bare JSON array. Rejected: callers that want the paging properties in a
-response wrap the page in their own type, and the library doesn't impose a response shape.
-**Consequence:** a breaking change for code that mutated the page or relied on it being a `List<T>`; none in this
-repository did. `Count` is the number of items on the page; `TotalCount` is the number across all pages.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 013: Single filter values follow the same rules as lists (2026-11-23)
-**Status:** accepted; implemented (2026-11-23)
-**Context:** writing down decision 008 found two inconsistencies. A single number had to be the same kind as the
-property (`1` for a `double` property threw `InvalidCastException`), while lists converted any number that fits.
-And a missing value (`SearchValue = null`) meant different things per type: strings and enums threw a filter error,
-numbers, `bool` and `Guid` compared with the default (`Quantity = null` matched `Quantity = 0`), and dates threw a bare
-`InvalidOperationException`.
-**Decision:**
-1. **A single number converts like a list value.** Any number that fits the property is accepted, with the same
-   `ConvertNumber` rules: `1` for a `double` or `decimal`, `50.0` for an `int`. A fractional part, NaN, infinity or an
-   out-of-range value for an integer property throws `FilterConditionAndValueNotSupportedException`. A non-number
-   (a numeric string, `bool`) still throws `InvalidCastException`.
-2. **A condition that compares with a value needs one, for every type.** `null` (or a `ValueResult2` holding null)
-   with `Equals`, `NotEquals` or a comparison throws `FilterConditionAndValueNotSupportedException`. This also applies to
-   nullable properties: to match nulls, use `IsEmpty`. A client that means 0 or `false` sends 0 or `false`.
-**Consequence:** a behaviour change. Requests that relied on `null` meaning 0 or `false` now fail. Clients sending
-JSON numbers no longer need to match the property's number kind. The seven numeric branches in `FilteringExtensions`
-became one. 008.3's statement that lists "match single values" now holds.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 014: Min, Max and Avg are nullable, so an empty collection gives null (2026-11-24)
 **Status:** accepted; implemented (2026-11-24)
@@ -761,44 +657,10 @@ translation behaviour we haven't checked; taking operators back after release wo
 operand could point to the date functions once `DT_DIFF*` exists.
 
 ### 028: Client filter values are query parameters; time-typed lists stay inlined (2026-11-25)
-**Status:** accepted; implemented (2026-11-25).
-**Context:** filters and the base search embedded each client value with `Expression.Constant`. EF Core makes
-constants part of the query-cache key and inlines them into the SQL, so every distinct value compiled a new query
-and the cache grew with each one. A value list was inlined element by element, and `ContainsAny` had one shape per
-list length.
-**Decision:**
-1. Every value that comes from the client is read from a closure-style holder (`FilterValue<T>.Value`), which EF Core
-   sends as a SQL parameter. Values the filter fixes itself (`0`, `null`, `""`, `true`/`false` in `IsEmpty` and
-   friends) stay constants.
-2. A value list (`In`, `NotIn`, `ContainsAny`, `ContainsAll`) is one parameter, which EF Core 8+ sends as JSON
-   (`json_each` on SQLite, `OPENJSON` on SQL Server). `ContainsAny` is built as `collection.Any(y => values.Contains(y))`.
-3. **Exception:** a list whose element type is `TimeOnly`, `TimeSpan` or `DateTimeOffset` stays inlined. On SQLite,
-   EF Core writes `TimeOnly`/`TimeSpan` JSON elements in a different text format from the column (`0:00:00` vs
-   `00:00:00`), so a parameterized `In` silently matches nothing. `DateTimeOffset` isn't in the test model, so it
-   can't be checked and stays on the old, correct path.
-**Consequence:** one compiled query per filter shape instead of per value. A list compiles once whatever its length,
-except for the three inlined element types. The SQL now shows `@__Value_N` instead of the literal, which matters
-for anyone reading logs. Revisit the exception when EF Core fixes the provider, or when SQL Server/PostgreSQL get
-their own test run.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 029: `ValueResult2` becomes `FilterValue`; an invalid `Guid` string is rejected (2026-11-25)
-**Status:** accepted; implemented (2026-11-25).
-**Context:** `ValueResult2` (file `Utils/SearchValue.cs`) and `ResultValueKind` were temporary names, and
-`ConditionNode.SearchValue` used "search" for a filter value while the base search uses it for its text. The type also
-reported only some of its kinds: every integer was `Integer` and `float` was `Double`, so `Byte`, `Short`, `Long` and
-`Float` were never produced. A `Guid` cast from an unparseable string returned `Guid.Empty` (or null for `Guid?`).
-**Decision:**
-1. `ValueResult2` → `FilterValue`, `ResultValueKind` → `FilterValueKind`, both in `Steverzag.QueryShaper.Filtering`.
-   `ConditionNode.SearchValue` → `ConditionNode.Value`. "Search" now means only the base search.
-2. `FilterValueKind` lists only the kinds `FilterValue` produces: `Integer` for every integer type, `Double` for `float`
-   and `double`. Consumers only need the category; the exact type is converted against the property (013).
-3. An unparseable string cast to `Guid` or `Guid?` throws `FormatException`; a filter reports it as
-   `FilterConditionAndValueNotSupportedException`. A valid string still works.
-Rejected: `SearchValue` (keeps "search" ambiguous); `FilterOperand` (precise, but less familiar); reporting the four
-extra kinds (nothing reads them).
-**Consequence:** breaking renames before the first release. `FilterValueKind`'s numeric values change. A filter that
-used to match `Guid.Empty` or null on a bad `Guid` string now throws. The JSON contract for `QueryRequest` will bind a
-condition's value as `value`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 030: Lexical rules for the grammar freeze: limits, case, `$`, escapes, the root (2026-11-25)
 **Status:** accepted; implemented (1–5); versioning settled by 032 (roadmap Phase 4, "Grammar freeze: lexical rules").
@@ -1150,245 +1012,10 @@ package READMEs, SourceLink), so it was made public and renamed from `exp-demo-w
 sets its own URLs in its `Directory.Build.props`; versions already published keep pointing here.
 
 ### 040: Base search lookups must be strings (2026-11-26)
-**Status:** accepted (2026-11-26). Settles D8.
-**Context:** the base search runs `Contains(search)` on each lookup and calls `ToString()` first on a lookup that
-isn't a `string` (`FilteringExtensions.CreateContainsExpression`), pinned for numbers by
-`BaseSearchTests.NonStringLookup_IsSearchedAsText`. On a database column that's the provider's conversion, not the
-text a user sees: a `DateTime` reads differently on SQLite, SQL Server and in memory, a `Guid`'s case varies, and
-`bool`, `double` and enums depend on the provider too. A search can then match on one provider and silently match
-nothing on another. (The filter conditions aren't affected: they take the text path only for `string` properties,
-and reject `Contains` on dates.)
-**Decision:**
-1. **A base search lookup must declare `string` (or `string?`).** Any other type, a collection of strings included,
-   is rejected with a clear message where the lookups are given: when the search is configured
-   (`BaseSearchConfiguration.Configure<T>` / `ConfigureSearch`), and when `ApplyBaseFilter` receives lookups
-   directly. A selector that produces a string (`Description|$FN_COALESCE("")`) is a string lookup.
-2. The `ToString()` fallback is removed.
-3. Integers are rejected too, although their text is stable: matching "20" against 200 isn't what a search box
-   should do. Other types can be allowed later after a provider check; that's additive.
-**Considered:**
-- **Keep it and document the provider dependence.** The silent mismatches stay.
-- **Strings and integers.** Stable text, but substring matching on numbers surprises more than it helps.
-- **Date-aware search** (search text that reads as a date matches a range on date lookups). Useful, but needs
-  format and culture rules; kept as a Phase 6 enhancement.
-**Consequence:** `NonStringLookup_IsSearchedAsText` becomes a rejection test. Anyone who wants a non-string
-property in the search writes a lookup that produces a string.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 041: The `QueryRequest` contract and the `IQueryShaper` entry point (2026-11-27)
-**Status:** accepted (2026-11-27). Builds on 038.2; settles the JSON conversion that 008.3 deferred.
-**Context:** a client can't send a query today. Nothing binds from JSON: `PropertySelector` only has implicit
-operators, `FilterValue` has private fields and constructors, `FilterNode` is abstract, and the enums bind as numbers.
-Calling code chains `ApplyBaseFilter`, `ApplyLogicsFilter`, `ApplyOrder`, `ApplySelect` and `Paginate` itself and
-passes the mapper and the search configuration by hand (038.1). `PaginationParameters` (default 10, max 50, clamping)
-is internal and unused. A JSON value carries no .NET type: `"2026-11-01"` is a string, but `FilterValue`'s `DateTime`
-cast only accepts the `DateTime` kind, so today a date can't be filtered from JSON at all.
-**Proposal:**
-1. **One non-generic request type**, the same for every entity, bindable with `[FromBody]`:
-   ```csharp
-   public sealed record QueryRequest
-   {
-       public string? Search { get; init; }
-       public IReadOnlyList<FilterNode> Filters { get; init; } = [];
-       public IReadOnlyList<OrderParameters> Order { get; init; } = [];
-       public PageRequest? Page { get; init; }
-   }
-   public sealed record PageRequest(int Index, int Size);
-   ```
-   ```json
-   {
-     "search": "phone",
-     "filters": [
-       { "field": "Price", "condition": "GreaterThan", "value": 10 },
-       { "connector": "Or", "filters": [
-           { "field": "Created", "condition": "GreaterThanOrEqual", "value": "2026-11-01" },
-           { "field": "Tags", "condition": "ContainsAny", "value": ["new", "sale"] } ] }
-     ],
-     "order": [ { "field": "Created", "direction": "Descending" } ],
-     "page": { "index": 2, "size": 20 }
-   }
-   ```
-   - `search` uses only the **configured** base search for the type (`IBaseSearchConfiguration`). The client can't
-     send lookups, because choosing which columns are searched is the server's job (see the Phase 6 note on
-     searching every string property). `FilterParameters.SearchLookups` stays for use from code.
-   - Grouping and aggregation (`ApplyGrouping`/`ApplySelect` → `SelectResult`) are **out**. They change the result
-     type, and their request shape is a separate design. They can be added later as `QueryRequest.Aggregate`
-     without breaking anything.
-2. **The JSON names are the C# names, and the C# names get shorter.** This is pre-release, and Phase 4 is where
-   the surface is shaped. `ConditionNode.FieldSelector` → `Field`, `ConditionNode.FilterCondition` → `Condition`,
-   `FilterNode.FilterLogicOption` → `Connector`, and `OrderParameters(OrderBy, OrderDirection)` →
-   `(Field, Direction)`. They're serialized in camelCase under ASP.NET's web defaults. `connector` defaults to `And`
-   and is ignored on the first node (as in `CombineNodes`). `direction` defaults to `Ascending`.
-3. **The converters live in QueryShaper and are attached with `[JsonConverter]`**, so ASP.NET binds the request
-   with no setup:
-   - `PropertySelector`, on `Field` (a property-level attribute): read from a JSON string through the non-generic
-     implicit operator. A `SelectorParseException` is rethrown as `JsonException` with the selector's message, so
-     the client gets a 400 with a JSON path rather than a 500. PropertySelectors itself stays untouched (001). A
-     converter there can be added later.
-   - `FilterNode`: the two kinds are told apart by shape, as planned. If `filters` is present it's a `GroupNode`,
-     otherwise a `ConditionNode`. A node with both `filters` and `field` is rejected. No `"type"` discriminator is
-     needed. `GroupNode`'s existing guards (an empty group, null nodes) surface as `JsonException`.
-   - `FilterValue`: read from the JSON token alone.
-     - A string becomes `String`.
-     - A number that fits `long` and has no fraction becomes `Integer`. Any other number becomes `Decimal`, or
-       `Double` if it's outside `decimal`'s range.
-     - `true`/`false` becomes `Bool`.
-     - An array of those becomes `Enumerable`.
-     - `null` becomes a null `Value`.
-     - An object or a nested array is rejected.
-   - The request's own enums (`FilterCondition`, `LogicalConnector`, `OrderDirection`) are read by name, through
-     `JsonStringEnumConverter<T>` on the enum. Numbers are rejected (`allowIntegerValues: false`). This doesn't
-     touch filter **values**: an enum property still accepts its underlying number (008.4). Why names only:
-     - The members have implicit values, so a number follows their order. Inserting a member (say `Between` after
-       `LessThanOrEqual`) would shift every later one, and `"condition": 6` would silently change meaning. With
-       names, a new member is additive, as 032 requires.
-     - System.Text.Json binds an undefined number (`"condition": 99`) without complaint, and it would fail later,
-       deep in the builder. That's the silent reinterpretation 009 removed.
-     - Names are readable in logs and bug reports.
-     **Note (2026-11-27):** as implemented, the converter is `NameOnlyEnumConverter<T>`, on the enum **and on the
-     request shapes' properties** (`condition` and `connector` in `FilterNodeJsonConverter`, `direction` in
-     `OrderParametersJsonConverter`). With the attribute only on the enum, an app that added `JsonStringEnumConverter`
-     to its JSON options (a common line in ASP.NET apps) replaced it, because a converter in the options outranks one on
-     a type: numbers were accepted again, a bad name got System.Text.Json's message naming
-     ``System.Nullable`1[…FilterCondition]``, and a camelCase policy changed the written names. A converter on a property
-     outranks the options. Pinned by `JsonBindingTests` under a global `JsonStringEnumConverter`, plain and camelCase.
-     - Accepting numbers later (explicit, frozen member values, with undefined numbers rejected) is additive;
-       removing them after release would be breaking.
-4. **A string is converted to the property's type when the filter is built** (target typing, 008.3). The converter
-   can't see the property, so the filter builder converts a `String` value when the property is `DateTime`,
-   `DateOnly`, `TimeOnly`, `TimeSpan`, `DateTimeOffset` or `char`. That's how `Guid` (029) and enum names (008.4)
-   already work, and it applies to single values and list elements alike.
-   - Parsing is strict and culture-invariant, ISO 8601 only: `yyyy-MM-dd`,
-     `yyyy-MM-ddTHH:mm:ss[.fffffff][Z|±hh:mm]`, `HH:mm[:ss[.fffffff]]`, and the constant `c` format for `TimeSpan`.
-     A `char` comes from a one-character string.
-   - A string that doesn't parse throws `FilterConditionAndValueNotSupportedException` naming the field.
-   - This is additive: values that are already typed in code behave as before. What a `Z` or an offset means for a
-     `DateTime` property is settled, with tests, when this is built.
-5. **`IQueryShaper`, registered by `AddQueryShaper`**, carries the mapper, the search configuration and the options.
-   It's granular: each part of a request can be applied on its own, and `Apply` is just those parts in order.
-   ```csharp
-   public interface IQueryShaper
-   {
-       IQueryable<T> ApplySearch<T>(IQueryable<T> source, string? search);
-       IQueryable<T> ApplyFilters<T>(IQueryable<T> source, IReadOnlyList<FilterNode> filters);
-       IQueryable<T> ApplyOrder<T>(IQueryable<T> source, IReadOnlyList<OrderParameters> order);
-       IQueryable<TOut> Map<TIn, TOut>(IQueryable<TIn> source);
-       PageRequest ResolvePage(PageRequest? page);                                       // defaults and limits
-
-       IQueryable<T> Apply<T>(IQueryable<T> source, QueryRequest request);               // search → filters → order
-       IQueryable<TOut> Apply<TIn, TOut>(IQueryable<TIn> source, QueryRequest request);  // … then map
-   }
-   // core: Paginate(this IQueryable<T>, PageRequest), plus ApplyPaged<T> / <TIn, TOut> as extensions on IQueryShaper
-   // EF:   PaginateAsync(this IQueryable<T>, PageRequest, ct), plus ApplyPagedAsync<T> / <TIn, TOut>
-   ```
-   - The order of operations is base search → filters → order (all on `TIn`) → map → page. Selectors name the
-     **source** type's properties, as they do today, and that's what EF translates. Letting clients use the DTO's
-     names is a later feature: an allow-list with aliases belongs with the guard rails.
-   - An empty request is valid: no search, no filters, no order, and the default page. An empty part is a no-op,
-     so a request with only filters only filters.
-   - Each granular method validates its input and applies the options exactly as `Apply` does for that part, so
-     every route through `IQueryShaper` gets the same checks and, later, the same guard rails.
-   - The interface's methods share names with the extensions (`ApplyFilters`, `ApplyOrder`). That's acceptable:
-     one is an instance method, the other an extension in another namespace (`Configuration` vs. `Filtering`).
-6. **Two public layers: the extensions are the trusted layer, `IQueryShaper` the guarded one.**
-   - The extension methods (`ApplyBaseFilter`, `ApplyLogicsFilter`, `ApplyOrder`, `ApplySelect`, `Paginate`)
-     stay public. They turn values built in code into expressions, with no dependency injection, no options and
-     no guard rails. That keeps today's lightweight use, and the lab and the tests keep using them directly.
-   - `IQueryShaper` is a thin layer over them: it validates, reports paths, applies the options and the guard
-     rails, then calls the extensions. No filtering, ordering or paging logic lives in it, so a change lands in one
-     place. Both layers fall under 032's contract.
-   - The README and the extensions' XML docs say it plainly: the extensions are for trusted input built in code;
-     client requests go through `IQueryShaper`. Passing client input straight to an extension bypasses the
-     guard rails.
-   - Later, additive: extension overloads that take the guard-rail options explicitly
-     (`query.ApplyFilters(filters, options)`), for callers who want the protection without dependency injection.
-7. **`IQueryShaper` validates its whole input before building anything, and reports where each problem is.**
-   - Each selector is first parsed again against the source type (`PropertySelector<TIn>`), so the generic form's
-     parse-time typing (018) catches unknown properties and type mismatches, with their positions.
-   - Every failure, in a selector or a filter value, is thrown as a new `QueryRequestException`. It carries a `Path`
-     in the request (`filters[1].filters[0].field`, `order[0].field`, `page.size`) and the original exception as its
-     `InnerException`. A server maps that one type to a 400.
-   - The path is relative to what the method received: `filters[1].field` from `Apply`, `[1].field` from
-     `ApplyFilters`.
-   - A non-blank `search` on a type with no search configured stays `InvalidOperationException` (010.8). That's a
-     server bug, not a bad request.
-8. **Options go through `Microsoft.Extensions.Options`.** `AddQueryShaper<TConfiguration>(Action<QueryShaperOptions>?
-   configure = null)` calls `services.Configure`, so several calls compose in the standard way.
-   - For this decision the options hold only the paging settings: `DefaultPageSize` (10) and `MaxPageSize` (100).
-   - A requested size above the maximum is **rejected** (`QueryRequestException` at `page.size`), not clamped, in
-     line with 009.
-   - A request with no `page` gets index 1 and the default size, so a request can never return every row.
-   - The guard rails (the allow-list, depth, the filter count) and the evaluation order (the 007 follow-up) become
-     properties on the same options class later.
-9. **`PaginationParameters` is deleted.** `PageRequest` and the options replace it.
-**Considered:**
-- **A generic `QueryRequest<T>`** whose converters parse typed selectors at bind time. Errors would come with a
-  JSON path for free, but `FilterNode` would need a generic twin and every endpoint a type argument. Point 7 gets
-  the same typing at `Apply` time.
-- **Only a global `Apply` on `IQueryShaper`.** A caller who wants only the filters would have to use the raw
-  extensions and lose the validation and, later, the guard rails, which would be a security gap.
-- **Making the extensions internal**, so `IQueryShaper` is the only way in. Every user would need dependency
-  injection just to filter a query, and the lab and the tests would have to go through the container.
-- **Verb-only names on the interface** (`Filter`, `Order`, `Search`) to tell it apart from the extensions. Possible,
-  but different names for the same operation are harder to learn than the same name on two layers.
-- **Enum numbers on the wire.** See point 3: they follow member order and let undefined values through.
-- **A `"type"` discriminator with `[JsonPolymorphic]`.** It's built in, but clients have to write
-  `"type": "condition"` on every node, and it has to come first in the object.
-- **`FilterValue` holding a `JsonElement`**, converted when the filter is built. It keeps the JSON exactly, but it
-  ties the filter builder to System.Text.Json, and values built in code and from JSON would follow two paths.
-- **Clamping an oversized page** (GitHub's model). Friendlier, but a client that asks for 500 and silently gets 100
-  can't tell it has missed rows.
-- **GET, with the request in the query string.** Not for the preview: the filter tree doesn't fit query-string
-  binding. A single `?q=` JSON parameter can be added later on top of the same converters.
-**Consequence:**
-- Point 2 is a breaking rename. It touches every test and lab call site that builds a `ConditionNode` or
-  `OrderParameters`.
-- New dependency: `Microsoft.Extensions.Options`, a framework package like the DI abstractions already referenced.
-- The EF add-on gains `PaginateAsync(PageRequest)` and `ApplyPagedAsync`.
-- Tests:
-  - converter round-trips and rejections for each shape and each value kind;
-  - string-to-type conversion for each date/time type, with valid and invalid input;
-  - `Apply` on SQLite producing the same SQL as the hand-chained extensions;
-  - `Path` for each place a failure can happen, from `Apply` and from each granular method;
-  - each granular method producing the same SQL as its part of `Apply`;
-  - paging defaults, the cap and the empty request.
-- Docs: the README and the extensions' XML docs state the two-layer rule (point 6). This is the one exception to
-  holding XML docs back until the Phase 4 pass, since it's a security note.
-
-**Implemented (2026-11-27).** As written, with these details settled while building it:
-- **Where things live.** `IQueryShaper`, `QueryRequest`, `PageRequest` and `QueryShaperOptions` are in the root
-  namespace `Steverzag.QueryShaper`, not `Configuration` (point 5's note on names still holds: the extensions are in
-  `Filtering`, `Ordering`, …). `QueryRequestException` is in `Exceptions`. The implementation, `DefaultQueryShaper`,
-  is internal; the converters are internal in `Serialization`.
-- **`PageRequest(int Index = 1, int? Size = null)`**, not `(int Index, int Size)`. A client can send
-  `{ "page": { "index": 3 } }` and get the default size, instead of a 0 that would have to mean "default".
-  `Paginate(PageRequest)` and `PaginateAsync(PageRequest)` need a size, and say to use `ResolvePage` if it's missing.
-- **The JSON path of a binding error.** A custom converter can't see the path above it, and a nested `Deserialize`
-  restarts at `$`. So `JsonException.Path` points at the **top-level** filter (`$.filters[1]`), and the message
-  names the place inside it (`… (at 'filters[0].condition' in this filter)`). The converter reads the whole node into
-  a plain recursive shape in one call, so the inside paths are System.Text.Json's own. Errors in `order` and `page`
-  have their exact path.
-- **`condition` is required in JSON.** Leaving it out would otherwise default to `Equals` (the enum's 0), the kind
-  of silent reinterpretation 009 removed. A null node in a group is "A filter can't be null." with its place.
-- **`OrderParameters` has a converter too**, so a missing `field` is a `JsonException`, not an
-  `ArgumentNullException` from the constructor (a 500). Its `Field` stays a string; it's parsed when ordered.
-- **Text conversion.** A `DateTime` with `Z` or an offset becomes UTC; one without is taken as written (Kind
-  `Unspecified`). `DateTimeOffset` requires `Z` or an offset. `Guid` text is now accepted in lists too (it already was
-  for single values), since JSON can only send a Guid as a string. `TimeSpan`, `DateTimeOffset` and `char` have no
-  single-value filter branch, so their text conversion applies in lists only.
-- **Error mapping in `IQueryShaper`.** `SelectorParseException` → `.field`; `FilterNotSupportedException` →
-  `.condition`; `FilterConditionAndValueNotSupportedException`, `InvalidCastException`, `FormatException` and
-  `ArgumentException` (an empty list) → `.value`. Anything else passes through unwrapped: it's a bug, not a bad
-  request. The extensions still throw their own exceptions.
-- **Options are validated when `IQueryShaper` is first resolved** (`InvalidOperationException`: a size below 1, or a
-  default above the maximum), not at `AddQueryShaper`, because the standard options pattern lets later calls change
-  them.
-- **Enums.** A small name-only converter instead of `JsonStringEnumConverter`, which can't be told through an
-  attribute to reject numbers, and which would also accept comma lists (`"Equals, NotEquals"`).
-- Tests: 152 in `tests/Steverzag.QueryShaper.Tests/Requests/`. 58 in `JsonBindingTests`: shapes, rejections, value
-  kinds, enums, paths, round trip. 46 in `TextValueConversionTests`, on SQLite plus `DateTimeOffset` in memory.
-  48 in `QueryShaperTests`: registration and options, the same SQL as the hand-chained extensions for `Apply` and
-  each granular method, every error path, paging, and EF `ApplyPagedAsync`. All 701 existing QueryShaper tests pass
-  after the rename.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 042: A `MemberFilter` hides members from the tree and rejects them in client selectors (2026-11-27)
 **Status:** accepted; implemented (2026-11-27). Follows the member-filter item agreed 2026-11-26.
@@ -1558,104 +1185,16 @@ the typed form.
   - The provider tests: 27 in all, 8 per provider plus 3 that need no database.
 
 ### 045: An order on a type the database can't sort is a request error (2026-11-27)
-**Status:** accepted; implemented (2026-11-27). A guard rail for the item in Phase 4. Builds on 044.4.
-**Context:** member filters only cover members. On SQLite, `"order": [{ "field": "StartsAt" }]` on a `DateTimeOffset`
-passed every check, then EF threw `NotSupportedException` when the query ran. A server reports that as a 500, not a
-400. A probe ordering 19 types on each provider found four that SQLite can't `ORDER BY`: `decimal`, `ulong`,
-`DateTimeOffset` and `TimeSpan`. `UseDecimalMathAsDouble` doesn't change that. SQL Server and PostgreSQL sort every
-probed type.
-**Decision:**
-1. **`QueryShaperOptions.UnsortableTypes`** (`ISet<Type>`, empty by default, so nothing changes until it's filled).
-   `IQueryShaper` checks the **built** type of every `order` field, with a nullable unwrapped. Functions are covered
-   too, so `Price|$FN_MATH_ROUND` and `$FN_MATH_MAX(Price, 1)` are caught as `decimal`. A match is a
-   `QueryRequestException` at `order[i].field`: "'Price' can't be ordered: the database can't sort decimal values."
-   - Filters aren't affected.
-   - The trusted extensions don't check, as for the other guard rails (041.6).
-   - A null set fails when the shaper is resolved.
-2. **`ProviderUnsortableTypes`** in the EF add-on: `Sqlite` (the four types), `SqlServer` and `PostgreSql` (empty),
-   plus `For(context)` and `For(providerName)`. They're read-only sets that callers add to the option
-   (`o.UnsortableTypes.UnionWith(…)`), so their own value types can join them.
-3. **Sorting in a different order isn't blocked.** SQL Server's `uniqueidentifier` order and PostgreSQL's
-   nulls-last are consistent, just not .NET's, so they're documented, not rejected.
-4. **The provider tests pin it:** each set is exactly the probed types the provider can't order, and with the set,
-   every probed column ordered through `IQueryShaper` is either rejected up front or runs.
-**Considered:**
-- **A per-provider preset object holding both the member filter and the unsortable types**
-  (`o.UseProvider(name)`). One line, but it would replace a `MemberFilter` the caller had already set. Two explicit
-  lines compose better. It can be added later.
-- **Rejecting non-scalar orders** (a navigation, a collection) in the same check. It's a different failure, and a
-  type with a value converter can be sortable, so it would need its own design.
-**Consequence:** additive. Tests: 10 in `OrderGuardTests` (QueryShaper, SQLite), and 6 in the provider tests (2 per
-provider). The provider tests now have a `Scalar` entity with one column per common scalar type.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 046: A cap on the number of filters, groups included (2026-11-27)
-**Status:** accepted; implemented (2026-11-27). A guard rail for the item in Phase 4.
-**Context:** a request could carry any number of filters. Each one is parsed, validated and built into the
-`WHERE` clause, so one request could make the server do unbounded work and send the database an unbounded query.
-The validation and the build recurse into groups. JSON binding stops at System.Text.Json's `MaxDepth` (64 by
-default, unless the host raises it), but a deep enough tree built in code could overflow the stack.
-**Decision:**
-1. **`QueryShaperOptions.MaxFilters`** (`int`, default 50). `IQueryShaper.ApplyFilters` (and so `Apply`) counts
-   **every node**, groups included, and rejects one more than the cap with a `QueryRequestException` at `filters`
-   (`""` through `ApplyFilters`): "A request can have at most 50 filters, groups included."
-2. Because groups count, the depth is at most the cap too, so no separate depth option is needed.
-3. The count is iterative and stops at the first node over the cap, before any selector is parsed. A huge or very
-   deep tree is rejected cheaply and without recursion.
-4. A value below 1 fails when the shaper is resolved. The trusted extensions don't check (041.6).
-**Considered:**
-- **Counting only conditions.** Closer to what a client calls a filter, but a chain of single-item groups would be
-  one filter at any depth, so it would need a second, depth option.
-- **A separate `MaxFilterDepth`.** More control, but one number is easier to set and covers both shapes.
-**Consequence:** additive, but a request with more than 50 nodes that used to run is now a 400. Tests: 13 in
-`FilterLimitTests` (QueryShaper, SQLite).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 047: A hidden member is reported like a missing one (2026-11-27)
-**Status:** accepted; implemented (2026-11-27). Found while writing the security note (Phase 4).
-**Context:** `MemberFilter.Parse<T>` reported a hidden member as "Property 'PasswordHash' on 'User' is not
-allowed." and a missing one as "… was not found …", so a client could tell that a hidden member exists. Worse, the
-case-sensitivity hint was built before the filter ran, so `passwordHash` got "Property names are case-sensitive:
-'PasswordHash'." even when that member was hidden. QueryShaper sends these messages to the client (`Detail`).
-**Decision:**
-1. A hidden member throws the same `SelectorParseException` as a missing one: the same message
-   ("Property 'X' was not found on type 'T'."), position, token and selector.
-2. The case hint leaves out every member the active filter hides, checked with the same `MemberContext` (type,
-   property, source) as the member itself, so a rule on `Source` hides the hint too. With no filter active, the
-   hint is unchanged.
-3. The real reason ("… is not allowed." / "… is not allowed after 'Date'.") is kept as the `InnerException`, for logs
-   and debugging. QueryShaper's `Detail` is the outer message, so the reason doesn't reach the client unless the
-   server sends inner exceptions.
-**Considered:**
-- **An option to keep the explicit message for trusted callers.** More API for a debugging aid that the inner
-  exception already gives.
-- **Keeping "not allowed after 'Date'" visible**, since the portable date members aren't secret. But a rule on
-  `Source` can hide something that is, and one uniform rule is easier to trust.
-**Consequence:** breaking for callers that matched on "is not allowed" in `Detail`/`Message`: read the
-`InnerException` instead. A hidden date member such as `Created.Ticks` now reads "was not found", although the
-property exists on `DateTime`; the inner reason says why.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 048: Caps on orders, search length and list values (2026-11-27)
-**Status:** accepted; implemented (2026-11-27). Closes the open question left by 046.
-**Context:** after `MaxFilters`, three parts of a request were still bounded only by the request body: the number
-of `order` entries (each one is parsed, type-checked and becomes an `ORDER BY` term), the length of `search` (one
-`LIKE` per configured lookup), and the values in a list condition (sent as one JSON parameter, but each one is
-converted and the database expands them).
-**Decision:**
-1. **`MaxOrders`** (default 10). `ApplyOrder` rejects more with a `QueryRequestException` at `order` (`""` through
-   `ApplyOrder`): "A request can have at most 10 orders, not 11." Checked before any field is parsed.
-2. **`MaxSearchLength`** (default 200 characters). `ApplySearch` rejects a longer `search` at `search` (`""` through
-   `ApplySearch`): "The search can be at most 200 characters long, not 201." The raw length counts, so a blank
-   search that would be ignored is still rejected when it's too long.
-3. **`MaxListValues`** (default 100). Each `In`, `NotIn`, `ContainsAny` or `ContainsAll` list is counted on its own,
-   after its field is checked, and a longer one is rejected at that condition's `value`: "A list can have at most
-   100 values, not 101." Lists built in code and passed to `IQueryShaper` are checked too.
-4. Each cap must be at least 1, checked when the shaper is resolved. The trusted extensions don't check (041.6).
-**Considered:**
-- **A total across all lists.** Closer to the real cost, but a per-list cap is easier to explain in an error and to
-  set for one field.
-- **A cap on the length of every string value.** Left out for now: it overlaps the request size limit and would
-  need a sensible default per condition. The security note says so.
-**Consequence:** additive, but requests over the new defaults that used to run are now a 400. Tests: 26 in
-`RequestCapsTests` (QueryShaper, SQLite).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 049: The public API audit: what stays public, and how the surface is locked (2026-11-27)
 **Status:** accepted; implemented (2026-11-27). Point 6 revised the same day: SDK package validation from the first release instead of the analyzer.
@@ -1724,199 +1263,22 @@ so that is acceptable before `0.1.0-preview`. Tests that use internals keep work
 go through the public helper.
 
 ### 050: The base search ignores case by default (2026-11-27)
-**Status:** accepted (2026-11-27).
-**Context:** the lookup form of the base search (`ConfigureSearch<T>(lookups)`, `BaseSearchConfiguration.Configure<T>`,
-`ApplyBaseFilter(lookups, value)`) built `lookup.Contains(search)`, which compares as the database does: case-sensitive
-on SQLite (`instr`) and PostgreSQL (`strpos`), case-insensitive on SQL Server under its default collation. The docs
-didn't say so. The sample (`samples/QueryShaperSample`) found it: on SQLite, `phone` missed "Fold Phone X". A search
-box is expected to ignore case, and the core can't use `EF.Functions.Like`/`ILike` (006).
-**Decision:**
-1. **Ignore case by default; `caseSensitive: true` opts out.** The flag is an optional parameter on each lookup-based
-   entry point: `ConfigureSearch<T>`, `BaseSearchConfiguration.Configure<T>`, `ApplyBaseFilter(lookups, value)`,
-   `ApplyFilters(lookups, value, filters)` and `CreateBaseSearchLambdaExpression`. It's set per type where the search is
-   configured, not in `QueryShaperOptions`, since the lookups live there. The expression form
-   (`ConfigureSearch<T>((p, s) => …)`) is unchanged: its author decides how it compares.
-2. **The shape:** `lookup.Contains(search) || lookup.ToLower().Contains(search.ToLowerInvariant())`, per lookup.
-   - The column is lowered by the database (`ToLower` translates to `lower()` everywhere; `ToLowerInvariant` doesn't on
-     SQLite). The search text is lowered in .NET with the invariant culture, so the parameter doesn't depend on the
-     server's culture, and EF still sends it as one parameter, so a search shape compiles once (028).
-   - The as-written branch keeps every match the search found before. Without it, SQLite would break exact matches on
-     non-ASCII text: its `lower()` folds ASCII only, so `lower('Ángel')` is `'Ángel'`, while the text lowered in .NET
-     is `'ángel'`.
-3. **What each provider folds**, pinned by `SearchCaseProviderTests` on SQLite, SQL Server 2022 and PostgreSQL 17:
-   SQLite folds ASCII letters only, so `ÁNGEL` doesn't find "Ángel" there, and text that mixes non-ASCII letters with a
-   case difference doesn't match. SQL Server and PostgreSQL fold all letters. On SQL Server's default
-   case-insensitive collation, `caseSensitive: true` still ignores case, because the collation decides every
-   comparison.
-**Considered:**
-- **Only `lower(column)` against the lowered text.** One function call per lookup fewer, but it breaks exact non-ASCII
-  matches on SQLite (2).
-- **`ToUpper` instead of `ToLower`.** The same trade-offs, and lowercase is the usual convention.
-- **A server-wide option in `QueryShaperOptions`.** The search is configured per type, and the ad-hoc extensions take
-  no options (041.6), so the flag sits with the lookups.
-- **Leaving it to the provider and documenting it.** Then the same request behaves differently per database, which is
-  what the provider presets (044, 045) exist to avoid.
-**Consequence:** a configured search now also matches rows that differ only in case; a caller that relied on the old
-behaviour passes `caseSensitive: true`. The extra `lower()` makes each lookup cost a little more, but `Contains` already
-scans (`LIKE '%…%'`, `instr`), so no index is lost. Tests: 13 in `BaseSearchTests` (`IsCaseSensitive_OnSqlite` became
-the opt-in test) and 12 in `SearchCaseProviderTests`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 051: A default order for paging, with the primary key as the EF fallback (2026-11-27)
-**Status:** accepted (2026-11-27).
-**Context:** `ApplyPaged` ran `Skip`/`Take` on whatever order the request gave, and a request with no `order` paged in
-no defined order: rows could repeat or go missing between pages, and EF logged "row limiting operator without an
-'OrderBy'". Rows that tie on the request's order had the same problem, and the docs' workaround (order the source by
-`Id`) was lost exactly then, because a request's `order` replaces the caller's. The sample found it.
-**Decision:**
-1. **`ConfigureDefaultOrder<T>(IEnumerable<OrderParameters>)`** on the configuration builder sets an order per type,
-   checked at startup like `ConfigureSearch` (`ArgumentException` for an empty list, `null`, or a field that isn't a
-   valid selector for `T`). Configuring a type again replaces it. It's server configuration, so the `MemberFilter` and
-   `MaxOrders` don't apply to it.
-2. **How `IQueryShaper` orders**: the request's `order`, then a tie-breaker added last: the configured default, or the
-   fallback below when none is. A tie-breaker entry the request already orders by is skipped. With no request order, a
-   source the caller already ordered keeps its order (checked on the query's chain of `Queryable` calls, so a filter
-   after the caller's `OrderBy` doesn't hide it); otherwise the tie-breaker alone orders it. A request's order replaces
-   the caller's, as before.
-3. **`IQueryShaper.ApplyForPaging<T>(source, request, fallbackOrder)`** is `Apply` plus a guaranteed order. The core's
-   `ApplyPaged` calls it with no fallback; the EF add-on's `ApplyPagedAsync` passes the entity's primary key, read from
-   the query's `EntityQueryRootExpression` (public EF API) when the root is an entity of type `T` and every key property
-   is a CLR property. `Apply` and `ApplyOrder` use the default but not a fallback, and never throw for a missing order,
-   since they don't page.
-4. **Nothing to order by is a server error.** `ApplyForPaging`, and so both `ApplyPaged` methods, throw
-   `InvalidOperationException` when there's no request order, an unordered source, no default and no fallback, naming
-   `ConfigureDefaultOrder<T>`. As with an unconfigured search (010.8), the failure shows on the first request in
-   development instead of as unstable pages in production. It's reachable only through the sync `ApplyPaged` (no EF
-   model in the core, 006), a keyless entity, a shadow key, or a source projected to another type.
-**Considered:**
-- **Documenting "order the source" only.** Easy to forget, and ties stay unstable once a request sends an order.
-- **Requiring an `IOrderedQueryable<T>` source.** A compile error instead of a runtime one, but the same tie problem.
-- **Paging unordered when nothing applies.** Nothing breaks, but the bug is silent apart from EF's log warning.
-- **A key fallback in the core.** The core can't see EF metadata (006); the fallback parameter lets the add-on supply it.
-**Note:** skipping a repeated tie-breaker isn't needed for EF Core, which drops an ordering that repeats an earlier one
-(checked on SQL Server with the skip disabled). It keeps the expression clean for other providers.
-**Consequence:** an `IQueryShaper` member is added (breaking for other implementations; none exist before the preview),
-and `ApplyPaged` can now throw for a source it used to page unordered. Tests: 23 in `DefaultOrderTests` (SQLite, core
-and EF add-on) and 9 in `DefaultOrderProviderTests` (SQLite, SQL Server 2022, PostgreSQL 17).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 052: A member filter per request, through a factory, added to the global one (2026-11-28)
-**Status:** accepted; implemented (2026-11-28).
-**Context:** `QueryShaperOptions.MemberFilter` is read once into the singleton shaper, and `DefaultQueryShaper` is
-internal, so a server with roles had no supported way to apply another filter for one request. The Shapely Shop demo
-(finding 9) delegated a single global filter to the current role through `IHttpContextAccessor`, which depends on
-ambient state and on the predicate running on every parse.
-**Decision:**
-1. **`IQueryShaperFactory.Create(MemberFilter)`** returns an `IQueryShaper` for one request. `AddQueryShaper` registers
-   the factory as a singleton next to `IQueryShaper`. A created shaper shares the options, maps, searches and default
-   orders; only its member filter differs. Creating one is cheap (one object, no options re-validation).
-2. **The filter is added to the global one, never replaces it.** A member must pass both:
-   `global.Only(c => perRequest.Allows(c))`. So a role filter can only hide more, and the global filter keeps the
-   provider preset (`ProviderMemberFilters`) and app-wide rules. `MemberFilter.All` adds nothing and returns the base
-   shaper.
-3. **Scope is unchanged:** the filter checks the `field` of filters and orders. The configured search and the maps are
-   server configuration and still aren't filtered (see 047 and the Security section).
-4. Invalid options fail when the factory is first resolved, as for `IQueryShaper`. A `null` filter throws
-   `ArgumentNullException`.
-**Considered:**
-- **`IQueryShaper.WithMemberFilter(filter)`.** Easier to find, but a new member on a public interface is a breaking
-  change after `0.1.0-preview`, and package validation would need a suppression.
-- **A `MemberFilter` parameter on every call** (`ApplyFilters`, `ApplyOrder`, `Apply`, `ApplyForPaging`, the paging
-  extensions). No new type, but every signature grows, later APIs (`Describe`, finding 14; the "what follows" call,
-  finding 18) would need it too, and it's breaking for implementers.
-- **Replacing the global filter.** More flexible, but every role filter would have to repeat the provider preset, and
-  forgetting it brings back the 500s the preset prevents.
-**Consequence:** additive: package validation passes against `0.1.0-preview`. Maps stay global per `(TIn, TOut)`;
-one DTO per role, which finding 1's fix lets inherit from another, covers output. A per-caller search (finding 7) and
-a per-call `Describe` (design note A) can take the created shaper's filter later. Tests: 10 in `QueryShaperFactoryTests`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 053: `IMapper.Describe` exposes a map's members and selectors (2026-11-28)
-**Status:** accepted; implemented (2026-11-28).
-**Context:** filters and orders name source selectors, and the map turns them into DTO members. A UI that sorts the
-Orders grid's `Total` column has to send the full selector, but `IMapper` exposed only `Map`, and
-`MappingConfiguration.Mappings` is internal and holds only the `ForMember` entries. The Shapely Shop demo (finding 14)
-repeated every grid's column selectors in a catalog, kept in sync with the maps through shared constants.
-**Decision:**
-1. **`IMapper.Describe<TIn, TOut>()`** returns a `MapDescription` (`SourceType`, `DestinationType`, `Members`). Each
-   `MappedMember` has the destination `Name`, `Property` and `Type`, the `Selector` text, the `SourceValueType` the
-   selector produces, and `MappedBy` (`MemberSource.ForMember` or `SameName`). An unregistered pair throws
-   `InvalidOperationException`, as `Map` does.
-2. **The description is built with the expression**, in the same loop, when the map is registered. So it lists exactly
-   what the map fills, in `GetProperties()` order, and a property left at its default isn't listed.
-3. **`Selector` is text a client can send as a `field`:** a `ForMember` selector's canonical `ToString()`, or the
-   property name for the same-name rule. `SourceValueType` is the selector's built type before conversion, since that
-   is what a filter on the selector compares.
-4. **Not member-filtered.** Like the maps themselves, it's server configuration. A listed selector that reaches a
-   member hidden from a client is still rejected when that client sends it. A filtered description belongs with
-   design note A's `Describe(filter)`.
-5. **A `field` naming a DTO member is deferred.** Resolving `"field": "Total"` through the map changes what `field`
-   means in `IQueryShaper` (which type is the root, what wins when a DTO name equals a source property, how errors
-   read), so it needs its own decision.
-**Considered:**
-- **A separate `IMapDescriber` interface**, or a method on the `Mapper` class only. Both are additive, but they put
-  the description away from `Map`, where callers look, and the second makes callers inject the concrete class.
-  A hand-written `IMapper` is unlikely, so the break was accepted.
-- **Making `MappingConfiguration.Mappings` public.** It holds only `ForMember` entries, so the same-name members and
-  the types would still be missing.
-**Consequence:** breaking for a class that implements `IMapper` itself (listed under Breaking; package validation
-suppresses CP0006 for `IMapper.Describe` in `src/Steverzag.QueryShaper/CompatibilitySuppressions.xml`). Tests: 8 in
-`MapperTests`, including a check that a member's selector orders the source the same way as its DTO column.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 054: The filter conditions each type accepts, as public API (2026-11-28)
-**Status:** accepted; implemented (2026-11-28).
-**Context:** a UI that builds filters has to know which conditions each field accepts. The Shapely Shop demo kept its
-own `ConditionsByKind` table, and finding 3 showed how a hand-written table goes wrong: it offered comparisons on
-`DateTimeOffset`, which the library rejected. Only the filter builder knows the answer, and it was locked inside one
-long chain of type checks. This is the second step of design note A, after `IMapper.Describe` (053).
-**Decision:**
-1. **`FilterConditions.For(Type)`** (static, `Steverzag.QueryShaper.Filtering`) returns the conditions a field of that
-   type accepts, in the enum's order, cached per type. The type is the one the field's selector produces.
-2. **`MappedMember.Conditions`** returns `FilterConditions.For(SourceValueType)`, so `Describe` gives a grid the
-   selector and the conditions for each column in one call.
-3. **The rules sit next to the builder and share its type checks** (`IsScalarType`, `IsComparableNumberType`).
-   A test builds every condition on about 60 types (scalars and their nullable forms, enums, collections, entities)
-   and checks that a condition builds exactly when it's listed. Breaking one rule on purpose failed 14 of its cases.
-4. **"Accepts" means the library builds it**, not that every provider runs it. A `DateTimeOffset` comparison on SQLite
-   builds but fails when the query runs; a provider guard for that stays a separate follow-up.
-**Considered:**
-- **On `IQueryShaper`**, so options could narrow the answer later (a provider guard). Adding a member is breaking, and
-  nothing in the options affects conditions today. A provider-aware overload can be added later without a break.
-- **Static only, without `MappedMember.Conditions`.** Smaller, but every grid would call `For(m.SourceValueType)`
-  itself.
-- **Moving the builder onto a table of rules**, so the two can't differ by construction. A bigger change to code that
-  is well covered; the agreement test gives the same guarantee.
-**Consequence:** additive. Tests: 63 in `FilterConditionsTests`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 055: A member filter narrowed to what the EF model maps (2026-11-28)
-**Status:** accepted; implemented (2026-11-28).
-**Context:** the core can't see EF's model (006), so every public property reachable from the source looks
-queryable. An unmapped one (a domain-event list on an entity base class, a computed getter, a `[NotMapped]`
-property) parses, then fails in EF when the query runs, which a server reports as a 500. The Shapely Shop demo
-(finding 15) hid its `Entity.DomainEvents` by hand.
-**Decision:**
-1. **An extension in the EF add-on, `filter.MappedOnly(IModel)`**, with a `DbContext` overload. It narrows any filter
-   (`Except`), so it composes with a provider preset and with per-request filters (052):
-   `ProviderMemberFilters.For(db).MappedOnly(db.Model)`.
-2. **On a type the model knows** (every entity type, owned type and complex type, found from `GetEntityTypes()` and
-   their complex properties), only the mapped properties with a CLR property, the navigations, the skip navigations
-   and the complex properties are allowed. Inherited mapped properties count for each derived type.
-3. **The members of a value-converted property are hidden** (a converter set with `HasConversion`, read through
-   `GetValueConverter()`), since EF can't translate `Total.Amount` on a column stored as `decimal`. The property itself
-   stays allowed. A provider's own type mappings aren't counted, so `DateTime.Year` stays the provider preset's call.
-4. **Types the model doesn't know are left alone** (`DateTime`, `string`, primitive collections): the filter being
-   narrowed decides for them.
-5. **The model is read once**, when the filter is created, into two lookups; the filter itself is a dictionary check.
-**Considered:**
-- **A standalone preset, `ProviderMemberFilters.MappedOnly(context)`.** It would then have to be combined with a
-  provider preset by hand; an extension that narrows the filter it's given reads better and can't drop the preset.
-- **Counting every type mapping's converter.** Providers use converters for some built-in types, so the rule would
-  start hiding members the provider presets allow and the provider tests check.
-- **Checking in the core, through a pluggable "is mapped" callback.** More general, but the core would grow a hook that
-  only EF fills, and the member filter already is that hook.
-**Consequence:** additive; package validation passes. Tests: 26 in `MappedOnlyTests` (SQLite): a getter-only
-navigation over a backing field, a skip navigation and a complex property, and a probe that runs every path of the
-filtered field tree on the database, with a control showing the hidden paths fail without the filter.
-**Known limit:** a complex property itself stays allowed (its members are reached through it), but `IsEmpty` /
-`IsNotEmpty` on it don't translate in EF Core 9, where complex types are never null. Pinned by the probe; a
-model-aware condition guard is a follow-up.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 056: `ROUND` with digits on a `double` goes through `numeric` on PostgreSQL (2026-11-28)
 **Status:** accepted; implemented (2026-11-28).
@@ -2021,156 +1383,13 @@ no cache, since filters have no identity to key by. Tests: 21 in `SelectorComple
 `property-selectors.md` → "Metadata for UIs".
 
 ### 058: `shaper.DescribeFields<T>()` describes what a shaper lets a client send, without a map (2026-11-29)
-**Status:** accepted; implemented (2026-11-29).
-**Context:** `IMapper.Describe` (053) and `MappedMember.Conditions` (054) cover an entity that has a DTO map. An app
-that filters an entity directly has to combine `PropertiesExplorer<T>` (or `filter.Parse<T>(…).Type`),
-`FilterConditions.For` and `FunctionCatalog.After` itself, and pass the same filter the shaper uses. A server can't
-read the effective filter of a shaper from `IQueryShaperFactory.Create` (052): it has to recompose
-`global.Only(c => role.Allows(c))` by hand (an open point in 057). The order rules (`UnsortableTypes`, 045) and the
-caps (046, 048) aren't described anywhere a client can read. Design note A puts this after 18 (057).
-**Decision:**
-1. **On `IQueryShaper`, as a default interface member:** `QueryDescription DescribeFields<T>(string? from = null, int depth = 2)`.
-   The default implementation throws `NotSupportedException`; `DefaultQueryShaper` implements it. So a
-   factory-created shaper describes under its own filter, with no filter passed and nothing to recompose, and the
-   description and the request checks can't use different filters. A member with a default implementation isn't
-   flagged by package validation, so this stays additive. Checked: the same member made abstract fails `dotnet pack`
-   with CP0006; with the default body it passes.
-2. **What it describes is what the shaper accepts**, under its member filter:
-   - `QueryDescription`: `Root` (the type), `From` (the prefix, as written), what `From` builds (`ChainType`,
-     `Conditions`, `Sortable`, `Functions`; empty at the root), `Fields`, `Limits` (a `QueryLimits` record with
-     `MaxFilters`, `MaxOrders`, `MaxListValues`, `MaxSearchLength`, `MaxPageSize`, `DefaultPageSize`), and
-     `Searchable` (a search is configured for `T`). The two description types are sealed classes with internal
-     constructors, so members can be added later; `QueryLimits` is a record, like the options it copies.
-   - `FieldDescription`: `Name`, `Selector` (text to send as `field`), `MemberType` and `ChainType` (the names 057
-     uses, for the same reason), `ElementType`/`IsCollection`, `Conditions` (`FilterConditions.For(ChainType)`),
-     `Sortable`, `Functions` (`FunctionCatalog.After(ChainType)`), `Fields` (children), and `HasMore`.
-   - `Sortable` follows `ApplyOrder`: not a collection or an object, and its underlying type not in
-     `UnsortableTypes`. Kept in agreement with `ApplyOrder` on SQLite by a test, with the disagreements pinned (see
-     Consequence).
-3. **Depth is counted in member steps, and stops early only where it must.** `depth` is the number of member levels
-   below `From` (2 by default, at least 1). A step under a collection counts once (`Lines.Quantity` is level 2 from
-   `Order`). A type already on the way down isn't expanded (the explorer's rule, which keeps cycles out), and like a
-   node cut by `depth` it gets `HasMore = true`. **To go further, call again with `from`**: `DescribeFields<Order>("Lines")`
-   or, after a function, `DescribeFields<Product>("Reviews|$FN_ELM_FIRST")`. `from` is parsed under the filter as in
-   `Next` (057), so the chain's type comes from the parse, a hidden member reads as "not found", and a prefix that
-   doesn't parse throws `QueryRequestException` (path `from`). A UI loads the tree lazily instead of the server
-   guessing a depth, and 18's "what follows a function" works through the shaper's own filter.
-4. **A node under a collection describes what it is, a collection.** `Lines.Quantity` has `ChainType`
-   `IEnumerable<int>`, the collection conditions (`ContainsAny`, …), `Sortable = false`, and in `Functions` the
-   aggregates that make it a number (`$FN_AGGR_SUM`, …), each a `FunctionMatch` with its CLR `ResultType`. No
-   synthetic `Lines.Quantity|$FN_AGGR_SUM` nodes: the UI that wants a sum offers the function, and a call with
-   `from: "Lines.Quantity|$FN_AGGR_SUM"` describes the result if it needs to (its conditions and `Sortable`, no
-   fields). This is what `Next` and `FilterConditions` already say, so the three can't disagree.
-5. **Separate from the map's description, sharing the node type.** `IMapper.Describe<TIn, TOut>()` stays as it is
-   (server configuration, unfiltered, 053.4). The map-based `shaper.DescribeColumns<TIn, TOut>()` of design note A is
-   deferred; when it's done, each column carries the `FieldDescription` of its selector under the shaper's filter, or
-   is left out when the filter hides it. Today a server can combine the two: `MappedMember.Selector` with
-   `shaper.DescribeFields<T>(from: member.Selector, depth: 1)`. *(Refined by 059: a hidden column is listed, not queryable,
-   and a column carries flags, not a `FieldDescription`.)*
-6. **Built per call, not cached.** Filters have no identity (057); one call parses `from` once and each listed member
-   once, as `Next` does, and `depth` bounds the work.
-**Considered:**
-- **On `IQueryShaperFactory`** (`DescribeFields<T>(filter)`), or a separate `IQueryDescriber` service. Both would need the
-  filter passed in, which is the recomposition 057 left open, and the first is also a new interface member.
-- **An abstract member on `IQueryShaper`.** Same shape, but breaking for an implementer (CP0006), for no gain over a
-  default member.
-- **A static `QueryDescriber.DescribeFields<T>(options, filter)`.** No interface change, but it reads the options and the
-  searches the shaper already holds, and the caller still recomposes the filter.
-- **A deep tree only, no `from`** (`PropertiesExplorer`'s shape). It can't describe after a function, and a depth
-  large enough for one entity is too large for another.
-- **Fixing `PropertiesExplorer<T>`** (depth under a collection, expanding visited types). A behaviour change at 0.1
-  (057); it stays as the unfiltered, map-free tool in PropertySelectors, which can't reference QueryShaper.
-- **Aggregate nodes under a collection** (`Lines.Quantity (sum)`). Friendlier, but they're not members, they'd repeat
-  the function list per field, and whether a UI wants them is a UI choice.
-**Not in this decision:** the map-based `DescribeColumns<TIn, TOut>()` (5), a `field` naming a DTO member (053.5), display
-names for functions, completion inside function arguments (057), and a provider guard on conditions (the SQLite
-`DateTimeOffset` and complex-type follow-ups: `Conditions` means "builds", as 054.4 says).
-**Consequence:** additive; package validation passes. Tests: 15 in `QueryDescriptionTests`: the tree's shape, a
-collection field and its aggregates, `HasMore` at `depth` and on a cycle (`Category.Parent`), `from` after a member,
-after a function, on an aggregate, hidden and invalid, two factory shapers in parallel, limits and search,
-`UnsortableTypes`, and a hand-written shaper. The agreement test walks `Product` three levels deep under the SQLite
-preset, `MappedOnly` and a per-request filter (78 fields), parses every `Selector` under the effective filter and
-checks its `ChainType`, and orders by every field on SQLite. Conditions aren't rebuilt there; 054's test covers
-type → conditions, and the `ChainType` check ties the two. Documented in `query-shaper.md` → "Describing what a
-client may send".
-**Found by the agreement test (pinned, not fixed here):**
-- `Guid.Variant`, `Guid.Version` (.NET 9) and `decimal.Scale` parse under `ProviderMemberFilters.Sqlite` and are
-  listed, but EF can't translate them: an order or a filter on them is a 500. A gap in the provider presets, not in
-  `DescribeFields`; the other providers are unchecked.
-- SQLite orders a primitive collection (`Tags`, a JSON column) by its text without an error. `DescribeFields` lists it as not
-  sortable, and `ApplyOrder` still accepts it; rejecting a collection order there would be a behaviour change.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 059: `shaper.DescribeColumns<TIn, TOut>()` says what a caller can do with each mapped column (2026-11-29)
-**Status:** accepted; implemented (2026-11-29).
-**Context:** `IMapper.Describe` (053) lists a map's columns and their selectors, but it's server configuration and
-isn't member-filtered (053.4), so a grid for a role still has to work out which columns that role can filter and sort.
-058 described an entity without a map and deferred the map form (058.5). This is the next step of design note A.
-**Decision:**
-1. **`IQueryShaper.DescribeColumns<TIn, TOut>()`**, a default interface member like 058.1 (throws `NotSupportedException`),
-   returns a `ColumnsDescription`: `Map` (the 053 `MapDescription`), `SourceType`, `DestinationType`, `Columns`,
-   `Searchable` and `Limits` (058's `QueryLimits`). An unregistered pair throws `InvalidOperationException`, as `Map`
-   does.
-2. **Every column the map fills is listed**, in `MapDescription.Members` order. A `ColumnDescription` has `Member` (the
-   `MappedMember`), `Name`, `Selector`, `Queryable` (the selector parses under the shaper's filter), `Conditions`
-   (`Member.Conditions` when queryable, else empty) and `Sortable` (queryable, and 058's rule on `SourceValueType`).
-3. **A column behind a hidden member stays listed, with `Queryable = false`.** This changes 058.5, which proposed
-   leaving it out: maps aren't filtered (052.3), so the column is still in every row the endpoint returns, and a UI
-   that never heard of it couldn't label it. Hiding it from output is done with a DTO per role (052).
-4. **Flags, not a `FieldDescription` per column** (also a change from 058.5). A column's selector is often a function
-   result (`Reviews|$FN_AGGR_COUNT`), which isn't a member, so `Name`, `MemberType` and `Fields` don't apply.
-   A column's own fields or functions come from `DescribeFields<TIn>(column.Selector)`.
-5. **Named for what they return, not `Describe`** (renamed before release, 2026-11-29). Both shaper methods were
-   first called `Describe`, beside `IMapper.Describe<TIn, TOut>()`. `mapper.Describe<P, R>()` and
-   `shaper.Describe<P, R>()` then differed only in the receiver, and the mapper's, which isn't member-filtered, would
-   show a column behind a hidden member with its conditions as if a caller could filter it. So the shaper has
-   `DescribeFields<T>(from, depth)` (058's field tree) and `DescribeColumns<TIn, TOut>()` (this decision's columns,
-   returned as a `ColumnsDescription`); the mapper keeps `Describe`, which reads as "the mapper describes its map".
-**Considered:**
-- **Keeping `Describe` for all three.** One name to learn, but the filtered and unfiltered forms are easy to swap.
-- **`DescribeOutput<TIn, TOut>()`** (with `OutputDescription` / `OutputMember`), since the docs also use "column" for
-  a database column (055, the search, case folding) and the call works the same over in-memory data. Kept
-  `DescribeColumns`: the main reader is a grid, and "column" is its word. The docs say a column here is a member of
-  the map's destination type, not a database column.
-- **`DescribeMap<TIn, TOut>()`.** Reads as "describe the map", which is `IMapper.Describe`.
-- **Leaving hidden columns out** (058.5). Simpler for a UI that only wants filterable columns, which it gets with
-  `Columns.Where(c => c.Queryable)`; the other way round can't be recovered.
-- **A `FieldDescription?` per column.** One node type for both calls, but most of its members would be empty or
-  invented for aggregate columns.
-- **A `field` naming a DTO member** (053.5). Still separate: it changes what `field` means in a request.
-**Consequence:** additive; package validation passes. Tests: 6 more in `QueryDescriptionTests`, including an
-agreement test on SQLite under the preset, `MappedOnly` and a per-request filter: every column orders exactly when
-it's `Sortable`, and a column that isn't `Queryable` fails as "not found".
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 060: A configured search looks only in the lookups the shaper's member filter allows (2026-11-29)
-**Status:** accepted; implemented (2026-11-29).
-**Context:** 047 and 052.3 left the configured search unfiltered: one search per type, shared by every caller. A
-lookup some callers may not see could then be confirmed or recovered through `search` (Shapely Shop finding 7),
-and the docs could only say "configure only lookups every caller may see". With 052, a shaper carries its own filter,
-so it can check the lookups itself.
-**Decision:**
-1. **Hidden lookups are skipped.** A search configured from lookups (`ConfigureSearch<T>(lookups)` or
-   `BaseSearchConfiguration.Configure<T>(lookups)`) looks only in the lookups that parse under the shaper's member
-   filter, the same check as a `field` (`filter.Parse<T>`), so navigations and function arguments count. This applies
-   to the injected shaper (the global filter) and to factory-created ones.
-2. **Every lookup hidden is a 400.** A non-blank search is a `QueryRequestException` at `search`: "Searching
-   Customer isn't allowed." A blank one still passes. `DescribeFields` and `DescribeColumns` report
-   `Searchable = false`, so a UI can hide the search box. Returning the rows unsearched was rejected: the client would
-   read every row as a match.
-3. **Always on**, not an option: it's the safe behaviour, and only `0.1.0-preview` has shipped the old one. Listed
-   under **Breaking**.
-4. **Not checked:** a search written as an expression (the shaper can't see what it reads), a hand-written
-   `IBaseSearchConfiguration`, and the `ApplyBaseFilter` extensions (trusted code, 041).
-5. **Built once per filter and type.** The narrowed search is cached on the `BaseSearchConfiguration` by filter
-   instance (a `ConditionalWeakTable`), so a long-lived role filter parses its lookups once; reconfiguring a type
-   clears the cache. A filter created per request parses them per request, a few selectors.
-**Considered:**
-- **Refusing the whole search when any lookup is hidden.** Simpler to reason about, but a role loses search
-  entirely because one lookup is hidden, and apps would need a search per role to get it back.
-- **Named searches chosen per request.** More flexible, but a new configuration surface, and the app has to pick the
-  right one on every endpoint; checking against the filter the request already carries needs nothing new.
-- **An opt-in option** (`QueryShaperOptions`). Additive, but the unsafe behaviour would stay the default.
-**Consequence:** a behaviour change, no API change; package validation passes. Tests: 11 in `SearchMemberFilterTests`;
-`MemberFilterRequestTests.TheConfiguredSearch_IsNotFiltered` became `…_SkipsHiddenLookups`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 061: `SelectorType` becomes `PartType` on a selector and `Type` on a tree node (2026-11-29)
 **Status:** accepted; implemented (2026-11-29).
@@ -2198,38 +1417,7 @@ and 058.
 the existing type assertions now read `PartType` or the tree's `Type`.
 
 ### 062: A filter's `field` is checked by the shaper, like an order's (2026-11-29)
-**Status:** accepted; implemented (2026-11-29).
-**Context:** 041 parsed a filter's `field` in the JSON converter, in the non-generic form, while an order's `field`
-stayed text until `IQueryShaper` parsed it. A syntax error or an unknown function in a filter was then a
-`JsonException` at `$.filters[0]` with "(at 'field' in this filter)" in the message (a converter can't see the path
-above it), and every other selector error, in filters and orders, a `QueryRequestException` at the field. A UI that
-outlines the field in error had to handle both (Shapely Shop finding 17).
-**Decision:**
-1. **Binding keeps a filter `field` that doesn't parse.** The converter reads `field` as a string ("A selector must
-   be a string" otherwise), tries the non-generic parse, and on a `SelectorParseException` builds the
-   `ConditionNode` with the text and the error (an internal constructor). The rest of the node binds as before.
-2. **`IQueryShaper` reports it.** `ValidateNodes` already parses every condition's text under the member filter; it
-   now parses the kept text, so the error is a `QueryRequestException` at `filters[i].field` with the generic form's
-   message, a syntax error before a hidden member, as for any field.
-3. **`ConditionNode.Field` throws the stored `SelectorParseException`** on such a node. It stays a non-null
-   `PropertySelector`, so code built in C# is unchanged. `ToString()`, equality and writing back to JSON use the text;
-   `with { Field = … }` gives a valid node.
-4. **The rule:** a `JsonException` means the body's shape is wrong (a non-string `field`, an unknown `condition`, a
-   node that is both a condition and a group); anything wrong inside a selector is a `QueryRequestException` with the
-   exact path.
-**Considered:**
-- **One structured path on both exceptions** (a `JsonException` subclass with a query path). `JsonException` and
-  ASP.NET's model state aren't ours: the default 400 would still say `$.filters[0]`, so a client gains nothing
-  without its own handler, and the API grows.
-- **`ConditionNode.Field` as a `string`.** The cleanest model, but breaking for every caller that builds nodes from a
-  typed `PropertySelector<T>`.
-- **Docs only.** Leaves every UI parsing the message suffix.
-**Consequence:** breaking in behaviour (the error type and path for those requests), no API change beyond an explicit
-public parameterless constructor and a `PrintMembers` override on `ConditionNode`, which the compiler already
-generated; package validation passes. A request with such a field now reaches the endpoint, so ASP.NET's automatic
-400 doesn't catch it; the shaper does. Trusted code that reads `Field` on a node bound from JSON gets the error then.
-Tests: 8 in `SelectorErrorPathTests`; in `JsonBindingTests`, `AnInvalidSelector_IsAJsonException_…` became
-`AnInvalidSelector_Binds_AndKeepsItsText_…`, plus one for `with`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 063: `AGGR_SUM`, `AVG`, `MIN` and `MAX` take a value computed per element (2026-11-29)
 **Status:** accepted; implemented (2026-11-29).
@@ -2268,59 +1456,7 @@ compares by reference (EF translates the key, so databases are unaffected). Fixe
 is a `sealed record`, so its slots compare by value.
 
 ### 064: Grouped requests from clients, through `IQueryShaper.ApplyGrouped` (2026-11-29)
-**Status:** accepted; implemented (2026-11-29).
-**Context:** grouping and aggregates existed only as the trusted-code `ApplyGrouping` / `ApplySelect`. A reports page
-that took them from a client had to rebuild what `IQueryShaper` does for grids: parse keys and aggregates under the
-member filter, wrap errors with paths, cap keys, aggregates and groups, and reject non-aggregates (finding 12). And
-because `SelectResult` holds untyped `object`s, "top 10 vendors by revenue" grouped everything, then sorted and cut
-in memory, and the response repeated every selector's text in every row (Shapely Shop finding 13). A probe on SQLite,
-SQL Server and PostgreSQL showed that ordering a grouped query by a key or an aggregate (an element-argument one
-included), `Skip`/`Take`, counting the groups, a `Where` on aggregates built by the existing filter builder and a
-`new object[] { … }` projection all translate. The only failure was a `decimal` order on SQLite, which
-`UnsortableTypes` already covers.
-**Decision:**
-1. **`IQueryShaper.ApplyGrouped<T>(source, GroupRequest)`**, a default interface member (as 058), returns a
-   `GroupedQuery`: the `Columns` and the ordered `Rows` (`IQueryable<object?[]>`), without the page.
-   `ApplyGroupedPaged` (core, sync) and `ApplyGroupedPagedAsync` (EF add-on) resolve the page and read it, the same
-   split as `ApplyForPaging` / `ApplyPaged`.
-2. **`GroupRequest`**: `search` and `filters` on the rows (before grouping, through `ApplySearch` / `ApplyFilters`, so
-   their paths and caps are unchanged), `groupBy` and `aggregates` as selector text (parsed by the shaper, as 062),
-   `having`, `order` and `page`.
-3. **Order by column number** (`GroupOrder { Column, Direction }`, the keys first, then the aggregates), as the
-   demo did. A client orders only by what it gets back and never writes `Key.GroupKeyN`. `Column` is `required`,
-   so a missing one fails to bind. The keys not ordered already follow, ascending, so each group's position is unique
-   and pages are stable; with no order, the keys alone. A requested column runs through the same `Sortability` rule as
-   a grid order; an unsortable key is left out of the tie-breakers.
-4. **`having`** in the `filters` format, read on the group (`IGrouping<GroupByKeys, T>`), validated by the same
-   `ValidateNodes` and counted against `MaxFilters` on its own. The fields needn't be columns.
-5. **The group's `Key` is hidden from `aggregates` and `having`** (the member filter is narrowed for the parse). A
-   key is already a column, and a filter on `Key.GroupKeyN` can't be built (its slot is `object`). Both get a hint:
-   filter the keys in `filters`.
-6. **Keys must be one value per row**: a collection (`byte[]` aside) or an object is rejected, with the same wording
-   as 063's order guard. **Aggregates must be one value per group**: finding 12's check and message, now a 400.
-7. **The result, `GroupedPage`**: the columns once (`GroupColumn { Selector, Kind, Type }`, `Type` written to JSON as
-   `typeName`), then one array of values per group, and the counts of groups. Values keep their CLR type; an enum's JSON
-   form is the app's serializer setting.
-8. **Caps**: new `MaxGroupKeys` (5, at most 21) and `MaxAggregates` (20). Groups page with `DefaultPageSize` /
-   `MaxPageSize`, so there's no separate group cap; `MaxOrders` applies to `order`.
-9. **`ApplyHaving(filters)`**, a trusted-code extension on `IQueryable<IGrouping<GroupByKeys, T>>` (added the same
-   day, on request), so code-built reports can filter groups without going through `IQueryShaper`. It's
-   `ApplyLogicsFilter` on the grouped query, so it has the same exceptions and no member filter or caps; the name and
-   the narrower receiver make it discoverable next to `ApplyGrouping` / `ApplySelect`. A key isn't rejected with a hint
-   here: it's `FilterNotSupportedException` for `object`, as in `ApplyLogicsFilter`.
-**Considered:**
-- **Order by selector text** (`{ "field": "Quantity|$FN_AGGR_SUM" }`), as in a grid. More flexible, but it repeats the
-  aggregate, allows an order on a value that isn't returned, and needs a way to name a key without `Key.GroupKeyN`.
-- **Typed rows** (a generated or generic row type). Arrays with column types carry the same information, keep the
-  response small, and don't need a type per request.
-- **Deferring `having`.** It came almost free from the filter builder, and a top-N report usually needs it.
-- **A separate `MaxGroups` cap**, as in the demo. Paging already bounds what a request reads.
-- **A default order per type for groups** (051). The key tie-breaker already makes pages stable.
-**Consequence:** additive; package validation passes for both packages. `SelectResult` and the trusted extensions are
-unchanged. `QueryLimits` (058) doesn't list the two new caps, since adding to that positional record would break it.
-Not done: a description of what a grouped request accepts (`DescribeFields` and `Next` cover the fields and
-functions). Tests: 39 in `GroupedRequestTests` (SQLite, in memory and the EF add-on), 24 in
-`GroupedRequestProviderTests` (8 requests × 3 providers, against LINQ to objects), 9 in `HavingTests` (point 9).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 065: Date differences are `double` per unit; SQL Server and SQLite get an EF fallback (2026-11-29)
 **Status:** accepted; implemented (2026-11-29).
@@ -2406,43 +1542,7 @@ complete units.
 negative span), offsets that differ between start and end, and months/years with and without the fallback.
 
 ### 067: An opt-in accent-insensitive search, folded by the EF add-on (2026-11-29)
-**Status:** accepted; implemented (2026-11-29).
-**Context:** the base search ignores case (050) but not accents, so `jose` doesn't find `José` and `muller` doesn't
-find `Müller`. In a Spanish, German or Polish back office that's the first thing users expect (Shapely Shop finding 8).
-The demo wrote the search as an expression with Npgsql's `EF.Functions.Unaccent` and had to escape `%` and `_` itself.
-The core can't use `EF.Functions` (006). A probe on SQLite, SQL Server 2022 and PostgreSQL 17 found: PostgreSQL's
-`unaccent()` (an extension) and SQL Server's `_AI` collations fold accents and also `ł`, `ø` and `ß` (to `ss`); SQLite has
-nothing. It also found that **EF evaluates a call on the search text in .NET** during parameter extraction, before any
-query interceptor runs, so only the column reaches the database as a call.
-**Decision:**
-1. **Opt-in, per search:** new overloads `ConfigureSearch<T>(lookups, caseSensitive, ignoreAccents)`,
-   `BaseSearchConfiguration.Configure<T>(lookups, caseSensitive, ignoreAccents)`, `ApplyBaseFilter(lookups, value,
-   caseSensitive, ignoreAccents)` and `CreateBaseSearchLambdaExpression(…, caseSensitive, ignoreAccents)`. The default
-   is unchanged (accents compared). New overloads, not a new optional parameter, so existing binaries keep working.
-2. **A public marker, `SearchText.FoldAccents(string?)`**, wraps each lookup and the search text; the case rule (050)
-   applies on top (`Fold(x).Contains(Fold(s)) || Fold(x).ToLower().Contains(Fold(s).ToLowerInvariant())`). It runs in
-   memory: decompose (form D), drop non-spacing marks, and replace the Latin letters that don't decompose
-   (`ß ẞ æ œ ø ł đ ð þ ħ ŧ ı`) as `unaccent` does, so the text folded in .NET agrees with the column folded in SQL. It's
-   public so an expression search can use it too.
-3. **The EF add-on gets `UseAccentInsensitiveSearch()`**, an opt-in query interceptor (as 056, 065): on PostgreSQL the
-   column becomes `unaccent(x)` (the app installs the extension); on SQL Server `x COLLATE Latin1_General_100_CS_AI`.
-   `_CS_` so that case is the case rule's job: `caseSensitive: true` then compares case on SQL Server, which the
-   default `_CI_` collation can't (050's table). On SQLite a query with the marker throws `NotSupportedException`
-   naming the option; on other providers EF reports the call as untranslatable. Methods are found by reflection, as in
-   065, since the add-on references neither provider.
-4. **The configured search keeps the flag** when the shaper's member filter skips lookups (060).
-**Considered:**
-- **Documenting the expression form only.** No new API, but every app re-solves escaping and the provider matrix.
-- **A collation name as a parameter** (`Polish_100_CS_AI`). The probe found `Latin1_General_100` already folds `ł`, `ø`
-  and `ß`; can be added later without breaking.
-- **A SQLite user-defined function** (`SqliteConnection.CreateFunction` plus a model `HasDbFunction`). Needs connection
-  and model hooks in every app; SQLite is mostly a test database here.
-- **Folding the search text in the database too.** Not possible through an interceptor, since EF has already
-  evaluated it; the .NET table in 2 makes the two sides agree instead.
-**Consequence:** additive; package validation passes. `ApplyFilters(lookups, value, nodes, caseSensitive)` has no
-accent overload (call `ApplyBaseFilter` then `ApplyFilters`). An index on the column isn't used (it wasn't for
-`LIKE '%x%'` either). Tests: 37 in `AccentInsensitiveSearchTests` (in memory, the configured search, `IQueryShaper` and
-a factory filter), 36 in `AccentSearchProviderTests` (12 per provider, a new `Word` entity in the provider model).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 068: A custom function can be registered from its table alone (2026-11-29)
 **Status:** accepted; implemented (2026-11-29).
@@ -2510,148 +1610,22 @@ expression editor spends most of its time, and per-element aggregate arguments (
 is replaced by 21 tests in `NestedSelectorCompletionTests`.
 
 ### 070: No ASP.NET endpoint package; the app serves the description (2026-12-01)
-**Status:** accepted.
-**Context:** design note A (Shapely Shop) split a grid catalog into what the library knows and what the app decides,
-and left an optional `QueryShaper.AspNetCore` package (an endpoint helper such as `MapQueryMetadata()`, a grid
-registry, `QueryRequestException` → 400) as the last step. The library's part is done: `IMapper.Describe` (053),
-`FilterConditions.For` (054), `filter.Next` (057), `DescribeFields` (058), `DescribeColumns` (059).
-**Decision:**
-1. **No endpoint package.** The descriptions are the library's contract, as typed C# models; serving them is the app's.
-2. **A documented example instead:** `query-shaper.md` → "Serving the description to a UI", a minimal API endpoint
-   over `DescribeColumns` with a per-caller shaper, and one exception handler that maps `QueryRequestException` to a
-   400 with its `path`.
-3. **Grouped-request metadata** (`QueryLimits` without `MaxGroupKeys` / `MaxAggregates`, no description of what a
-   grouped request accepts), which the roadmap tied to the package, is decided on its own, as core description API.
-**Considered:**
-- **The package:** with 058 and 059 the endpoint it would replace is about 15–20 lines, and what remains is
-  app-specific (how the caller's filter is chosen, grid names, auth, labels), so a helper would need hooks for all of
-  it or impose one way. It would also make a route and a JSON shape public contract at `0.1.0-preview`, add an ASP.NET
-  dependency, and give users a third package to choose.
-- **Serializable descriptions** (`[JsonIgnore]` on `Type` / `PropertyInfo`, type names as strings) so an app could
-  return them as-is: that makes the library's JSON a contract by another route. Left for later if apps ask.
-**Consequence:** design note A is closed. Revisit only if several apps write the same endpoint and its shape settles.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 071: Filter conditions a provider can't run are a request error (2026-12-01)
-**Status:** accepted; implemented (2026-12-01).
-**Context:** on SQLite a `DateTimeOffset` comparison builds but fails when the query runs (a 500 through
-`IQueryShaper`), and `Equals` compares the stored text, so it silently misses the same instant stored at another
-offset (Shapely Shop finding 3 follow-up). `UnsortableTypes` (045) already turns orders a provider can't run into a
-400; filters had no equivalent.
-**Decision:**
-1. **`QueryShaperOptions.UnsupportedConditions`**, an `ISet<UnsupportedCondition>`, where `UnsupportedCondition` is a
-   public `record struct (Type Type, FilterCondition Condition)`. Pairs, not types: a probe showed `In` / `NotIn` and
-   emptiness on a `DateTimeOffset` run correctly on SQLite, so rejecting the type would drop working filters.
-2. **The check** runs in `IQueryShaper`'s filter validation (`filters`, and a grouped request's `having`): the field's
-   built type, nullable unwrapped, with the condition. A match is a `QueryRequestException` at `[i].condition`. A
-   collection's element conditions aren't checked. The trusted extension methods aren't guarded, as with 045.
-3. **`ProviderUnsupportedConditions`** in the EF add-on, shaped like `ProviderUnsortableTypes`. Its contents come from
-   `ConditionProbe`, which runs every value condition (`Equals`, `NotEquals`, the four comparisons, `In`, `NotIn`) on
-   every probed type through the filter builder and compares the rows with the same filter in memory.
-   `ConditionGuardProviderTests` pins each set to exactly what fails. SQLite: the comparisons and `Equals` /
-   `NotEquals` on `DateTimeOffset`; `In` / `NotIn` on `ulong` (values above `long.MaxValue` are missed). SQL Server
-   and PostgreSQL: empty, confirmed by the probe on 2026-12-01 after 072.
-4. **Descriptions agree:** `DescribeFields` and `DescribeColumns` leave the pairs out of `Conditions`.
-   `FilterConditions.For` and `MappedMember.Conditions` stay provider-independent.
-**Considered:**
-- **A set of types (`UncomparableTypes`)**, the first proposal: simpler, but it would reject `In` on a
-  `DateTimeOffset`, which works.
-- **Leaving it documented:** the wrong-rows case gives no error at all, so documentation alone doesn't protect a caller.
-- **Guarding the other cases in the same family** (emptiness on an EF complex property, `DT_DIFF*` / `DT_NOW` per
-  provider and overload): they need the EF model or a per-function matrix. Left documented.
-**Consequence:** additive; package validation passes for both packages. 8 tests in `UnsupportedConditionTests`, 2 in
-`QueryDescriptionTests`, 2 × 3 providers in `ConditionGuardProviderTests`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 072: `TimeSpan` lists are one scalar parameter per value (2026-12-01)
-**Status:** accepted; implemented (2026-12-01).
-**Context:** 028 inlined lists of `TimeOnly`, `TimeSpan` and `DateTimeOffset`, because SQLite compares those elements
-of a JSON list parameter in the wrong text format. The condition probe of 071, run on PostgreSQL, found `In` / `NotIn`
-on a `TimeSpan` missing rows: Npgsql writes a negative inlined `TimeSpan` such as `-2.06:07:08.5` as
-`INTERVAL '-2 06:07:08.5'`, which PostgreSQL reads as minus two days plus six hours. The same value as a parameter
-matches.
-**Decision:**
-1. A `TimeSpan` list (`In`, `NotIn`, `ContainsAny`, `ContainsAll`) is built as one equality per value, each value a
-   scalar parameter: `x = @p0 OR x = @p1 …`, and for `ContainsAll` one `Any` per value joined with `AND`. No JSON and
-   no literal, so it runs on every provider.
-2. `TimeOnly` and `DateTimeOffset` lists stay inlined: they pass the probe on all three providers, and a scalar
-   `DateTimeOffset` equality on SQLite compares the stored text (071).
-**Considered:**
-- **`(TimeSpan, In / NotIn)` in `ProviderUnsupportedConditions.PostgreSql`:** rejects every `TimeSpan` list on
-  PostgreSQL over a literal bug that only negative values hit.
-**Consequence:** a fix, no API change. The SQL for a `TimeSpan` list grows with the list (at most `MaxListValues`
-parameters) and EF caches one shape per list length, still better than inlining, which cached one per value. All 519
-provider tests pass on SQLite, SQL Server and PostgreSQL; `ConditionGuardProviderTests` confirms the SQL Server and
-PostgreSQL sets of 071 are empty. `TimeListValues_StayInlined` is split into a `TimeOnly` test and
-`TimeSpanListValues_AreOneScalarParameterEach`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 073: Where nulls go in an order is server configuration (2026-12-01)
-**Status:** accepted; implemented (2026-12-01).
-**Context:** Shapely Shop finding N5. Where null values go in an order is the database's choice: PostgreSQL sorts them
-as the largest value (last ascending, first descending), SQL Server, SQLite and LINQ to objects as the smallest. The
-same request gives different pages per provider, and a "best rated" list on PostgreSQL starts with unrated products.
-Coalescing the order field to a value past the end works for numbers and `DateTime`, but needs a value no row can
-have, a date literal needs a trailing `Z` on PostgreSQL `timestamptz`, and a `DateTimeOffset` can't be coalesced to a
-literal at all.
-**Decision:**
-1. `QueryShaperOptions.OrderNulls`, a `NullsPosition?` (`First`, `Last`). `null`, the default, leaves it to the
-   database, so nothing changes until a server sets it.
-2. It applies to every order `IQueryShaper` builds: a request's order, the default order and tie-breaker (also on the
-   paging fallback), and a grouped request's order and key tie-breakers. The `ApplyOrder` extensions are trusted code
-   with no options (decision 041) and leave it to the database.
-3. Built as two sort keys: `x == null` (ascending for `Last`, descending for `First`), then `x` in its direction.
-   LINQ to objects and EF on SQLite, SQL Server and PostgreSQL translate it, so no provider-specific SQL
-   (`NULLS FIRST`) is needed.
-4. Only a value whose type can be null (a reference type or `Nullable<T>`) gets the extra key. A value that's null in
-   SQL but typed as not null (a member behind an optional navigation, finding N4) isn't moved.
-**Considered:**
-- **A `nulls` field on each order** (`"nulls": "Last"` in the request, `OrderParameters.Nulls`, `GroupOrder.Nulls`):
-  implemented first, then dropped. Every client would have to send it on every call, while the placement is a
-  property of the app, not of a request. A client that needs the other end for one order can still coalesce the field.
-- **Documenting the coalesce workaround only:** done first, but it can't cover `DateTimeOffset`, and each client has
-  to repeat it.
-**Consequence:** additive; package validation passes. 17 tests in `NullsPositionTests` (SQLite and in memory: request
-orders, a computed average, default order, grouped orders and key tie-breakers, the extensions unchanged) and
-6 × 3 providers in `NullOrderProviderTests`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 074: A grouped request's page has its own caps (2026-12-01)
-**Status:** accepted; implemented (2026-12-01).
-**Context:** Shapely Shop finding N3. A grouped request's `page` was checked against `MaxPageSize` and defaulted to
-`DefaultPageSize`, the grids' caps. A report is often a full breakdown (12 months × 24 categories = 288 groups), so
-the demo skipped `ApplyGroupedPagedAsync` and capped the rows itself, since raising `MaxPageSize` would raise it for
-every grid too.
-**Decision:**
-1. `QueryShaperOptions.MaxGroupPageSize` and `DefaultGroupPageSize`, both `int?`. Not set, a grouped request uses
-   `MaxPageSize` and `DefaultPageSize` as before, so nothing changes until a server sets them. A default left unset
-   is capped by a smaller grouped maximum instead of failing startup.
-2. Checked at startup like the grid caps: each at least 1 when set, and the default no more than the maximum.
-3. `IQueryShaper.ResolveGroupPage(page)` resolves a grouped page, a default interface member that falls back to
-   `ResolvePage`, so a hand-written shaper still compiles. `ApplyGroupedPaged` and the EF add-on's
-   `ApplyGroupedPagedAsync` use it; errors keep their paths (`page.size`) and wording.
-4. `QueryLimits` reports the effective values as `init` properties, not new constructor parameters: it shipped in
-   `0.2.0-preview` as a positional record, so a new parameter would break its callers.
-**Considered:**
-- **Raising `MaxPageSize`:** what the demo would have had to do; it lets every grid return as many rows.
-- **No cap for grouped requests:** a report's size depends on the data (keys with many values), so it still needs one.
-**Consequence:** additive; package validation passes. 11 tests in `GroupPageSizeTests` (core and EF paging, startup
-checks, the description).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 075: Selector completion on the shaper (2026-12-01)
-**Status:** accepted; implemented (2026-12-01).
-**Context:** Shapely Shop finding N2. `DescribeFields` and `DescribeColumns` are on `IQueryShaper`, so a
-factory-created shaper describes under its own filter (058, 059). Completion (`Next`, 057) is only on `MemberFilter`.
-To complete under what a caller's requests are checked against, the demo rebuilt the factory's combination
-(`options.MemberFilter.Only(c => role.Allows(c))`), reading the options directly and repeating a rule that would drift
-silently if the factory changed.
-**Decision:**
-1. `IQueryShaper.Next<T>(prefix)` and `Next(Type root, prefix)`, answering with `MemberFilter.Next` under the
-   shaper's own filter: the global one, or a factory-created shaper's combination.
-2. A prefix that doesn't parse is a `QueryRequestException` at `prefix`, like `DescribeFields`'s `from`, so the
-   app's one 400 handler covers it.
-3. Default interface members that throw `NotSupportedException`, as `DescribeFields` and `DescribeColumns` do.
-**Considered:**
-- **Exposing the shaper's effective `MemberFilter`:** more general, but it makes how the factory combines filters
-  public API that has to stay stable, and every other description already answers from the shaper.
-**Consequence:** additive; package validation passes. 7 tests in `ShaperNextTests`, including one that the shaper's
-answer equals the hand-combined filter's for several prefixes.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 076: Null propagates through a selector chain (2026-12-01)
 **Status:** accepted; implemented (2026-12-01).
@@ -2953,58 +1927,7 @@ parameters without error. SQLite can't order by a `decimal` result, as with any 
 `UnsortableTypes`), and PostgreSQL orders nulls last unless `OrderNulls` says otherwise (073).
 
 ### 081: Cursor (keyset) pagination (2026-12-03)
-**Status:** accepted; implemented (2026-12-03).
-**Context:** paging by index and size (`Skip`/`Take`) reads and discards every earlier row on a deep page, and repeats
-or skips rows when the data changes between calls. The roadmap's "Before 1.0" item listed the open points; they were
-settled on 2026-12-03.
-**Decision:**
-1. **Separate methods, not an option:** the paging mode is the endpoint's choice. `IQueryShaper.ApplyForCursor<T>` and
-   `<TIn, TOut>` (default interface members, like `DescribeFields`) build the query; `ApplyCursorPaged` (core, sync)
-   and `ApplyCursorPagedAsync` (EF add-on) read it. They return a `CursorPage<T>`: `Items`, `NextCursor` (null at the
-   end), `HasMore` and `PageSize`, and no total count. One query reads `size + 1` rows.
-2. **The request:** `page.after` (`PageRequest.After`, an `init` property, not written to JSON when null). With a cursor
-   endpoint, an `index` other than 1 is a 400 at `page.index`, and `size` is checked as for paging by number. An endpoint
-   that pages by number, grouped requests included, rejects a non-empty `after` at `page.after`. An empty `after` is
-   the first page in both.
-3. **The cursor is opaque text:** base64url of JSON with the last row's order values and a fingerprint of the order
-   (each field and direction, and the nulls position). A cursor with another fingerprint is a 400 at `page.after`
-   ("made for a different order"), as is text that isn't a cursor or values that don't read as their field's type.
-   **Filters and search may change between calls.**
-4. **Not signed:** the values are read as their field's type and sent as query parameters, so editing a cursor only
-   moves where the page starts. It's readable, though: it holds the default order's and the primary key's values even
-   when the member filter hides them. Documented; a protected cursor can be an option later.
-5. **The order ends in a unique key:** the request's order, then the default order, then a `uniqueKey`, each field
-   once. The EF add-on always passes the primary key (`PrimaryKeyOrder`), so its order is always unique. The core can't
-   see a key, so without a `uniqueKey` it requires a default order, whose last field the server declares unique;
-   without either it's an `InvalidOperationException`. The source's own order is replaced.
-6. **Nulls are supported, not rejected:** the agreed first step was to reject a field that can be null, but a string's
-   type can't say whether its column allows null, so that would have rejected every string order. Instead a cursor
-   always places nulls itself: where `OrderNulls` says, or last when it's unset. With the nulls position known, the
-   "is null" key that 073 adds is one more key of the keyset, and a row with a null value compares equal on the value
-   key, so the condition stays correct. The cost: a field that can be null is ordered by an expression, which a plain
-   index doesn't serve.
-7. **The next page's condition,** for keys `k1 … kn` and the cursor's values `c1 … cn`:
-   `k1 > c1 OR (k1 = c1 AND k2 > c2) OR …`, each `>` flipped to `<` for a descending key, plus a redundant `k1 >= c1`
-   when the first key is a value, so an index can be used (EF doesn't translate row-value comparisons). Strings compare
-   with `string.Compare`, enums by their number, `Guid` and `char` with `CompareTo`, `bool` keys by logic; the
-   cursor's values are parameters, `bool` constants aside (two query shapes at most). `byte[]` can't be compared: an
-   order on one is a 400 at its field, and a configured one an `InvalidOperationException`.
-8. **Order values come out next to the row:** the query projects each row as `CursorRow<T>` (`Item`, `Keys`), with the
-   registered map inlined, so the order fields needn't be in the DTO. It takes the map's lambda from the `IMapper`'s
-   `Select`; a mapper that projects another way is a `NotSupportedException`.
-9. **Computed keys are allowed** (`Reviews|Average()`, conditions, `If`), documented as not served by an index.
-10. **Later:** a previous page (`before`), an optional total count, grouped requests by cursor.
-**Considered:**
-- **An option on `ApplyPaged`:** a server-wide switch, while the mode belongs to each endpoint.
-- **Rejecting nullable keys first** (the agreed first step): see 6.
-- **Signing the cursor:** tampering gains nothing a filter can't do; it would need a key and ASP.NET Data Protection,
-  which the core doesn't depend on.
-- **Reading the keys in a second query:** two round trips, and the rows could change between them.
-**Consequence:** additive; package validation passes. 99 tests in `CursorPaginationTests` (walking every page for 34
-orders and four page sizes on SQLite and three in memory, nulls first and last, mapped rows, filters changing between
-pages, the primary key in the SQL, parameters, every 400) and 29 per provider in `CursorPaginationProviderTests`
-(every scalar and date/time column, nullable ones included, both directions and both null positions, walked one row
-per page and compared with the database's own order on SQLite, SQL Server and PostgreSQL).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 082: Namespaces follow scenarios, not folders (2026-12-03)
 **Status:** accepted; implemented (2026-12-03).
@@ -3058,260 +1981,13 @@ under **Breaking** in each changelog; package validation needs CP0001 suppressio
 behaviour changes.
 
 ### 083: Request variables, and one report request for custom reports (2026-12-03)
-**Status:** accepted; amended 2026-12-04 (aggregates as subqueries). Implemented, unreleased: the PropertySelectors hook (5), `let` on `QueryRequest`, and the table request (6, 7, 8); not yet: variables in maps, server variables.
-**Context:** a report often needs a value from outside the row, the way an Excel sheet keeps a total in one cell and
-a column computes each row's percent of it. Today the total can only be repeated inside each row's selector (`Sum`
-over a navigation in the same scope), which computes it once per row, and a literal can't be named at all. Two report
-use cases came out of the discussion: **prebuilt reports**, where the server fixes the columns (the mapped DTO,
-`Apply<TIn, TOut>`) and the user only enters values; and **custom reports**, where a report-builder UI lets the user
-choose the columns. The second is where QueryShaper shows its value. `ApplyGrouped` already serves custom reports for
-groups (`Columns` + `Rows`); there was no checked per-row counterpart (`ApplySelect` with selectors is the trusted,
-unguarded layer).
-**Decision:**
-1. **Variables are named selectors on the request** (`let`), usable wherever a request takes a selector: filters,
-   order, columns, aggregates, and the server's map.
-   ```json
-   "let": {
-     "total":  "Sum(Quantity)",
-     "budget": "2500",
-     "grand":  { "selector": "Sum(Quantity)", "over": "all" }
-   }
-   ```
-   A value is a literal (`2500`) or an aggregate over the source's rows (`Sum(Quantity)`). The engine tells them apart
-   from the selector: a literal is sent as a query parameter; an aggregate is read in a query of its own first, then
-   sent as a parameter. The client writes both the same way.
-2. **Which rows an aggregate covers:** `over: "filtered"` (the default, "share of what I'm looking at") is computed
-   after the filters and base search; `over: "all"` ("share of the whole") before them. Both are computed before the
-   cursor's `after` and before the page, so a total doesn't change from page to page. Per variable, so one request
-   can use both.
-3. **Filters can use literals and `all` variables, not `filtered` ones** (a filter that depends on its own result):
-   a `QueryRequestException` naming the variable.
-4. **One extra query per scope, not per variable:** all `filtered` aggregates are read together, and all `all` ones.
-   At most two extra round trips; none with literals only.
-5. **Syntax `:name`,** shared with the chain aliases of 031.3 (a name scoped to the chain vs to the request). Built
-   on one PropertySelectors hook that resolves a name to an expression the caller supplies; the Phase 6 "virtual
-   navigations" (Option B) need the same hook. `@` stays the property escape (030.4).
-6. **Two entry points, chosen by the endpoint, named by what they return:** `Apply<TIn, TOut>` returns DTOs (prebuilt
-   reports); a report method returns a table (custom reports). No single method that returns either depending on the
-   request, since it would have to return `object`.
-7. **One report request with optional `GroupBy`:** without it, each column is a per-row selector (`Product`,
-   `Quantity / :total * 100`); with it, the columns are keys and aggregates, as `GroupRequest` today. The response is
-   always `Columns` (selector, kind, type) + `Rows` (`object?[]`), the `GroupedQuery`/`GroupedPage` shape: the columns
-   once, not the selector text in every value as `SelectResult` does. A report builder that toggles "group by" keeps
-   one request type and one renderer.
-8. **`let` on both requests:** a prebuilt report is a DTO + `let`, a custom report a table + `let`. Same parsing,
-   scopes and rules.
-**To settle when it's built:**
-- Names: `ReportRequest` / `ReportQuery` / `ReportPage` / `ReportColumn` and `ApplyReport`? The `Group*` types and
-  `ApplyGrouped` become obsolete, with upgrade notes; `GroupColumnKind` gains a per-row kind (`Value`).
-- Rules per mode: without `GroupBy`, `Having` is rejected, and a root aggregate as a column (`Sum(Quantity)`) is
-  rejected with a hint to use `let` (`Reviews|Count()` is per row and fine); with `GroupBy`, the "one value per group"
-  check stays.
-- Guard rails for per-row columns: the member filter on each column, a column limit, possibly a cost cap.
-- Paging: by number first; the table by cursor later.
-- The DTO path: a map that uses `:total` when the request doesn't send it: a 400, or a default the server sets.
-- Literal types: a JSON number is converted at the point of use, as filter values are, or declared.
-- Server variables (current user, tenant): the same mechanism in their own namespace, never overridden by the client.
-- Empty sets: `Sum` over no rows, and a division by it.
-- Later: variables built from variables (needs dependency order and cycle checks); a percent within each group per
-  row (window functions, which EF doesn't translate).
-**Considered:**
-- **Repeating the total inside each row's selector:** works only when the total has the row's scope, and it's
-  computed per row (a correlated subquery, or one that repeats every filter).
-- **`SUM(...) OVER ()`:** one query, but EF Core 9 doesn't translate window functions.
-- **Separate "declared" and "computed" variables:** the client needn't know; a variable is a selector.
-- **A request-wide `over`:** one request may want both readings.
-- **A separate per-row request returning the same shape:** two request types for one report-builder UI.
-- **Client selectors through `ApplySelect`:** skips the member filter and the caps (041.6).
-**Consequence:** breaking for grouped requests when built (renames, with obsoletions first). Closes Section 6's
-"Client-chosen projection" for columns; navigations (`$expand`) aren't part of it.
-**Implementation note (2026-12-04), 083.5, the PropertySelectors hook:** built, unreleased. Three choices were made
-before building it:
-- **The caller passes the names to the parse:** an immutable `SelectorNames`, given as `names.Parse<T>(text)` or
-  `filter.Parse<T>(text, names)`, rather than an ambient `using` scope, so each call shows which names it allows.
-  Internally it rides the same thread-static scope as the member filter, so arguments and operands see the names.
-- **A name stands for a value or for something built on the row:** `AddValue` (a query parameter), `Add(name,
-  expression)` (anything not tied to the row, such as a subquery) and `Add<TRow, TValue>(name, row => …)`. The last is
-  what the virtual navigations (roadmap Phase 6, Option B) need; a per-row name used where the row is another type
-  is rejected when parsed.
-- **A reference is written like a property:** it starts a chain anywhere one can start, and can be piped onward
-  (`:total|Round(2)`), but can't follow `|`.
-Found while building it: `:` is now allowed only where a reference can start (start of the text, or after `(`, `,`,
-`|` or an operator, followed by a letter or `_`), so `First():a` stays reserved for the chain aliases of 031.3, and
-`:x` after a pipe gets its own error. Four selectors that were "reserved" now parse (`:a|Age`, `Age|Least(:a|Age)`,
-`Greatest(Age, Least(Age, :b))`, `Name|Concat("a", :x)`): additive under 032.3. The non-generic form keeps a
-reference as text, so a request DTO can carry it; only the generic form resolves it. A nullable name lifts what's
-piped after it (076). Not done: completions don't offer names. Tests: 49 in `SelectorNamesTests`, 4 on SQLite in
-`SelectorNamesSqliteTests` (a value is a parameter, a share column, a per-row name, a subquery).
-**Amendment and implementation note (2026-12-04), `let` on `QueryRequest`:** built, unreleased.
-- **Amends 1 and 4: an aggregate is a subquery, not a query read first.** `Apply`, `ApplyForPaging` and
-  `ApplyForCursor` return a query that hasn't run, and the EF add-on reads it asynchronously afterwards, so reading
-  the aggregates first needed either a synchronous database call or a new build → read → run API. Instead each
-  aggregate is written into the main query as a subquery over the same rows (the source's expression with the search
-  and filters, or the source alone for `all`) that doesn't depend on the row. Plans checked on the three providers:
-  SQLite `SCALAR SUBQUERY`, PostgreSQL `InitPlan`, SQL Server one execution of the aggregate's scan, so each is
-  computed once, not per row, and before the page and the cursor. One round trip instead of up to three; the cost is
-  the filters repeated in the SQL text. Literals are still parameters.
-- **Settled:** literal types are the literal's own (as written inline; `50` is `int`), not converted at the point of
-  use, since a name has one type when parsed. Any row-free selector is computed on the server and sent as a parameter.
-  Guard rails: `MaxVariables` (10), the member filter and the selector limits on each variable, errors at
-  `let.<name>`. Empty sets follow 014 (`Sum` and `Count` 0, the others null); a division by a zero total follows the
-  database (null on SQLite, an error on SQL Server and PostgreSQL), documented with an `If` guard. A cursor's
-  fingerprint includes the variables. Selectors are parsed on `IEnumerable<T>` (not `IGrouping`), so there's no key to
-  hide; EF translates the `Enumerable` calls once the source's own expression is inlined (a constant holding the
-  `IQueryable` didn't translate).
-- **Deferred:** variables in the server's map (maps are built at startup and `Map<TIn, TOut>` never sees the request;
-  with the report request or a server-declared variable with a type and default), `let` on grouped requests (with the
-  report request, which replaces them), server variables, and variables built from variables.
-- Tests: 29 in `RequestVariableTests` on SQLite (literal types, parameters, `all` in filters, the filtered-variable
-  rejection, filtered vs all in an order, the subquery, the page and the cursor, errors, JSON), 7 requests per provider
-  in `RequestVariableProviderTests` (database rows = in-memory rows on SQLite, SQL Server and PostgreSQL).
-**Implementation note (2026-12-04), 083.6–8, the table request:** built, unreleased. Settled with the owner before
-building:
-- **Names: `Table*`, not `Report*`** (they name what is returned): `TableRequest`, `TableOrder`, `TableQuery`,
-  `TablePage`, `TableColumn`, `TableColumnKind` (`Value`, `Key`, `Aggregate`); `IQueryShaper.ApplyTable` (a default
-  interface member, with an optional `fallbackOrder`), `ApplyTablePaged`, and the EF add-on's `ApplyTablePagedAsync`
-  (the primary key as the fallback order). Renamed `QueryTable`, `Table` and `TableAsync` by 086 before release.
-- **One `columns` list in both modes:** per-row selectors without `groupBy`, read on a group's rows with it (what
-  `aggregates` was). Column numbers are the keys first, then `columns`.
-- **Order by column number only,** in both modes, so one renderer sorts by a header click. Without `groupBy` the
-  default order, then `fallbackOrder`, breaks ties; with nothing to order by, `InvalidOperationException`, as
-  `ApplyForPaging`. To sort by something the table doesn't show, the client adds it as a column.
-- **Caps: `MaxAggregates` caps `columns` in both modes** (no new option); `MaxGroupKeys` the keys. Per-row pages use
-  `DefaultPageSize` / `MaxPageSize`, grouped ones the group page sizes.
-- **Rules per mode** as proposed: without `groupBy`, `having` is a 400 at `having`, and a root aggregate as a column
-  (`Sum(Quantity)`, recognised by parsing on `IEnumerable<T>` when parsing on `T` fails) is a 400 with a hint to use
-  `let`; a collection or an object as a column is rejected like a key. With `groupBy`, the grouped rules unchanged.
-- **`let` in both modes:** in `filters` as in `QueryRequest`; in `columns`, `groupBy` and `having` every variable,
-  since the filtered rows are known by then.
-- **Paging by number only;** by cursor later.
-- **Obsolete, not removed:** `GroupRequest`, `GroupOrder`, `GroupedQuery`, `GroupedPage`, `GroupColumn`,
-  `GroupColumnKind`, `ApplyGrouped`, `ApplyGroupedPaged`, `ApplyGroupedPagedAsync`. `ApplyGrouped` now runs on the
-  shared plan, with its messages unchanged. Upgrade notes in the QueryShaper CHANGELOG and `query-shaper.md`.
-Additive; package validation passes against `0.7.0-preview`. Tests: 37 in `TableRequestTests` on SQLite (both modes,
-`let` in columns and `having`, order and tie-breakers, paging, serialization, every error path, caps, the member
-filter, the EF fallback, in memory), 6 requests per provider in `TableRequestProviderTests` (database = in-memory on
-SQLite, SQL Server and PostgreSQL). Still open from "To settle": the DTO path (`:total` in a map), server variables.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 084: Values from neighbor rows, `Previous(n)` and `Next(n)`, computed after reading (2026-12-03)
-**Status:** accepted; not implemented; the split (2) and the check in 5 are superseded by 088.
-**Context:** some report columns compare a row with the rows around it, which only exist once the result is read and
-ordered. Example: four rows, Q1 to Q4, with total sales and the percent change from the previous quarter (`-` for Q1,
-then `+5.3%`, `-2.1%`, `+6.4%`). In SQL that's a window function (`LAG`/`LEAD`), which EF Core 9 doesn't translate
-(as in 083).
-**Decision:**
-1. **Two functions only:** `Previous(n = 1)` and `Next(n = 1)`, piped onto a value: `Sum(Amount)|Previous()`; the
-   same quarter last year is `Sum(Amount)|Previous(4)`. Everything else is built from them with the existing grammar:
-   percent change is `(Sum(Amount) - Sum(Amount)|Previous()) / Sum(Amount)|Previous() * 100`. Running totals, moving
-   averages and rank are the app's work, not the library's.
-2. **The split:** an expression that contains `Previous`/`Next` runs in memory after the rows are read. Its database
-   parts (`Sum(Amount)`) are fetched as hidden values, each distinct part once however often it appears. The
-   in-memory expression is built by PropertySelectors with the name-resolution hook of 083 (`Sum(Amount)` resolves to
-   the row's value, `Sum(Amount)|Previous(n)` to the value n rows before) and compiled for LINQ to Objects.
-3. **Nulls:** a row with no neighbor at that offset (the first n or the last n rows of the whole result) gives
-   `null`. Null propagates as in 076, and **a division by zero gives `null`**, not an error.
-4. **Order:** neighbors only mean something in a defined order, so the request's order, or the default one, is
-   required when such a value is present.
-5. **Not in filters, order or `Having`:** those run in the database, before the values exist. Rejected when the
-   request is built (a `QueryRequestException` at the part).
-6. **Paging reads around the page:** with the largest offsets `p` (previous) and `q` (next), a page by number reads
-   `Skip(start - p)`, `Take(size + p + q)`, computes, and drops the extra rows. When the table pages by cursor (083,
-   later), `Next` fits its read-ahead (`size + 1`); `Previous` needs a reverse read.
-7. **Table results only (083's report request):** a column such as the percent change in 1; its type is known when
-   the request is built, so `Columns` stays typed. **Not in DTO maps for now:** a map member would need its hidden
-   values projected next to the item (as `CursorRow<T>` carries the order keys, 081.8), a writable member to set
-   after reading, and the `IQueryable` methods (`Apply<TIn, TOut>`, `Map`) to throw when one is present. A map member
-   that uses `Previous`/`Next` is rejected. Can be added later without changing requests.
-8. **Only the report readers compute them:** the paged report readers (sync in the core, async in the EF add-on)
-   apply the step after reading. The report query's raw rows (an `IQueryable`) can't carry in-memory work: with such
-   a column present, reading them directly throws a `NotSupportedException` that names the readers, rather than leave
-   the values empty.
-**To settle when it's built:**
-- Grouped results without an order: the default order of a grouped request (by the keys?).
-- `Previous` with a cursor (reverse read), once the table pages by cursor.
-- Where a DTO map member using `Previous`/`Next` is rejected: at registration (startup) or on first use.
-**Considered:**
-- **A function per calculation** (`PercentChange`, `RunningTotal`, `MovingAverage`, `Rank`): each is arithmetic over
-  neighbors or app work; two primitives cover them.
-- **Only a suffix runs in memory:** arithmetic mixes database values with neighbors, so the whole expression that
-  contains a neighbor runs in memory.
-- **SQL window functions:** one query and no paging rule, but EF doesn't translate them; the EF add-on could push
-  these into SQL later without changing requests.
-- **An error on division by zero:** the first row already gives `null`; a report reads better with a gap than a 400.
-- **DTO maps too** (agreed first, then dropped on 2026-12-04): prebuilt reports could use the same comparisons, but
-  the projection, writable members and throwing `IQueryable` methods cost more than the first cut is worth; see 7.
-**Consequence:** additive. Builds on 083's name-resolution hook and report request.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 085: Ordering base search results by relevance (2026-12-04)
-**Status:** accepted; not implemented.
-**Context:** base search is a filter: an OR of "contains" across the configured lookups, so every match counts the
-same, and "Pen" as a product's name ranks no higher than "pen" somewhere in its description. A search box is expected
-to put the best match first.
-**Decision:**
-1. **A score per row:** for each lookup, its weight times the quality of the match, summed. Match quality, for the
-   search `pen`: exact (`Pen`) 4, starts with (`Pencil`) 3, a word starts with (`Blue pen`) 2, contains (`Happens`)
-   1, no match 0. Built as one `CASE` per lookup, with the same case and accent folding as the filter (050, 067), so
-   it's portable (`CASE` translates on SQLite, SQL Server and PostgreSQL, 080) and needs no database setup. It's
-   computed only on the rows the search already matched.
-2. **Weights are server configuration,** per lookup, default 1:
-   `ConfigureSearch<Product>([("Sku", 20), ("Name", 10), ("Description", 1)])` (exact form open). Not sent by the
-   client.
-3. **Explicit only:** the client asks for it in the order, with a reserved field (`"field": "Relevance()"`, name open:
-   it must not clash with a property). A search without it keeps today's order. No implicit "relevance when searching
-   and no order", not even as an option.
-4. **Ordering by relevance without a search text** is a 400 at the order field: there's nothing to rank by.
-5. **The member filter applies to the score:** a lookup the filter hides doesn't count, or the ranking would leak what
-   a hidden field contains. The score uses the visible lookups, as the filter does (`VisibleSearch`).
-6. **Ties** fall back to the default order, then the unique key (081.5).
-7. **Cursor paging:** the score depends on the search text, so when the order includes relevance, the cursor's
-   fingerprint includes the search text, and a cursor made under another search is a 400 at `page.after`. (081.3 lets
-   the search change between calls otherwise.)
-8. **A search written as an expression** (`Configure<T>((x, s) => …)`) has no lookups to grade: its author may
-   supply a score expression next to it; without one, ordering by relevance is a 400 that says the type has no
-   relevance. **The score is any number type** (our `CASE` gives an `int`, PostgreSQL's `ts_rank` a `float`),
-   ordered descending.
-9. **Provider full-text goes through 8, with no provider code in the library.** An app writes the match and the
-   score with its provider's functions, and `Relevance()` orders by it, so the request is the same whether the score
-   is ours or the database's:
-   ```csharp
-   b.ConfigureSearch<Product>(
-       (x, s) => x.SearchVector.Matches(EF.Functions.WebSearchToTsQuery("english", s)),
-       score: (x, s) => x.SearchVector.Rank(EF.Functions.WebSearchToTsQuery("english", s)));
-   ```
-   What each provider offers from LINQ (EF Core 9):
-
-   | | PostgreSQL (Npgsql) | SQL Server | SQLite |
-   |---|---|---|---|
-   | Match | `Matches(…TsQuery(…))` | `EF.Functions.Contains` / `FreeText` | not translated (FTS5 `MATCH`) |
-   | Rank | `Rank()` / `RankCoverDensity()` | not translated: `CONTAINSTABLE`/`FREETEXTTABLE` are table functions; needs an app-defined function mapped with `HasDbFunction`, read in a correlated subquery (to probe) | not translated (`bm25()`) |
-   | Setup | `tsvector` column (generated) and a GIN index; optional | full-text catalog and index per table; required | an FTS5 virtual table kept in sync by triggers |
-
-   - **Docs, not packages:** a tested PostgreSQL recipe, a SQL Server recipe once probed, and SQLite stated as not
-     supported. A built-in PostgreSQL strategy would need an Npgsql dependency, which the EF add-on doesn't take;
-     by 006's logic it would be its own package, considered only if apps ask for it.
-   - **Full-text changes what matches, not just the order:** whole words with stemming (`pen` finds "pens", not
-     "Pencil" or "Happens" unless the query asks for a prefix). On PostgreSQL that also gives word-by-word search
-     (see "Out of scope"). The recipes say so.
-   - **The app owns its expression:** an expression search skips the member filter and the case and accent options
-     (as today). A `tsvector` that covers a hidden field leaks it through the ranking; the recipes say so.
-   - **Testing:** PostgreSQL runs on the `postgres:17` container already in use. The `mssql/server:2022-latest` image
-     has no full-text search (it needs `mssql-server-fts`), so the SQL Server recipe needs a custom image before it's
-     promised.
-**Out of scope:**
-- **Word-by-word search** (`red pen` finding "Pen, red", more matching words ranking higher). It changes what the
-  filter matches (every word or any word), a bigger decision than ranking; its own roadmap item. The search stays
-  one phrase.
-- **Built-in provider full-text strategies:** see 9; apps reach full-text through an expression search with a score.
-**Considered:**
-- **A full-text strategy per provider in the library:** a provider dependency (Npgsql) or a package per provider,
-  for what an app can write in two expressions; and SQL Server's ranking and SQLite's FTS5 aren't reachable from
-  LINQ anyway.
-- **Implicit relevance when a search is present and no order is given,** alone or as a `QueryShaperOptions` switch:
-  what users expect from a search box, but it changes today's default order, and the same request would order
-  differently on different servers.
-- **Weights from the request:** clients could rank by fields the server doesn't mean to favour; weights are the
-  server's design of its search (config over request fields).
-**Consequence:** additive.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 086: Method names say what they return; completion is `Complete` (2026-12-04)
 **Status:** accepted (owner review, 2026-12-04); implemented 2026-12-04, unreleased: every name in the mapping,
@@ -3432,45 +2108,7 @@ release as the `GroupRequest` → `TableRequest` move, so clients migrate once. 
 and the Shapely Shop upgrade notes change with it. Leaves `Next` free for 084.
 
 ### 087: `Validate` in the root namespace; no table modes (2026-12-04)
-**Status:** accepted (owner, 2026-12-04); implemented 2026-12-04, unreleased.
-**Context:** the Shapely Shop demo's move to `0.8.0-preview` (roadmap, "Against `0.8.0-preview`") found two gaps left by
-083 and 086:
-- **N10.** A `GroupRequest` required `groupBy`; a `TableRequest` without it is a per-row table (083.6). An endpoint that
-  serves only grouped reports had to copy the old check, and lost the `MaxGroupKeys` wording.
-- **N12.** Checking a saved view when it's stored, without running it, took `Query` / `QueryTable` plus
-  `QueryShaperPipeline.For(shaper).ResolvePage(…)` for the page, so an endpoint imported
-  `Steverzag.QueryShaper.Extensibility`, which 086 made for the paging plumbing, not for endpoints.
-
-**Decision:**
-1. **No table modes.** An endpoint that takes only grouped (or only per-row) tables checks `request.GroupBy.Count`
-   itself before the call, one `if` that throws a `QueryRequestException` at `groupBy`; the docs show it in the
-   `GroupRequest` → `TableRequest` upgrade notes. It isn't a guard rail: a per-row table on a report endpoint still
-   goes through the member filter, the column caps and the page size, so the library has nothing to protect.
-2. **`shaper.Validate(source, request)` and `shaper.Validate(source, tableRequest)`,** extensions in the root
-   namespace: the checks `Page` / `Table` would make, page included, with the same `QueryRequestException`s at the
-   same paths, and nothing read from the source. They check the request only: whether the server can order the rows
-   (a default order, or the EF add-on's primary key) isn't part of it, so the registered shaper skips that check (a
-   hand-written one may still report it). `Validate` checks against the number-paged forms, so `page.after` is
-   rejected as `Page` rejects it.
-
-**Considered:**
-- **`TableMode` (`Any`, `Grouped`, `Rows`) per call,** on new `QueryTable` / `Table` / `TableAsync` overloads.
-  Implemented first, then dropped by the owner the same day: an interface member and three overloads, kept until 1.0,
-  for what one `if` does, and it covers only one kind of endpoint constraint. Extra configuration makes the product
-  harder to use. If endpoints need several constraints of this kind (no `let`, fewer keys, no `having`), design them
-  together as per-endpoint limits.
-- **An app-wide option** (`QueryShaperOptions.RequireGroupBy`): every table endpoint in the app would follow it, and
-  it's still configuration for a one-line check.
-- **A page check only** (`shaper.CheckPage(request)`): smallest, but an endpoint would still call `Query` /
-  `QueryTable` for the rest, and the two would have to stay in step with what `Page` / `Table` check.
-- **Checking the page in `Query` / `QueryTable`:** no new API, but a behavior change for callers that pass a request
-  whose page they ignore.
-- **Putting `ResolvePage` back on the root namespace:** undoes 086's split of endpoint methods and plumbing.
-
-**Consequence:** additive in QueryShaper only (a patch under 032, or with the next minor); the EF add-on is unchanged.
-The demo can drop its `Extensibility` import, and keeps its own `groupBy` check. N11 (error paths move from
-`aggregates[i]` to `columns[i]`) needed no decision: it's added to the `GroupRequest` → `TableRequest` upgrade notes
-in the 0.8.0 CHANGELOG entry and `query-shaper.md`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 088: Function sets in PropertySelectors; in-memory functions in QueryShaper (2026-12-04)
 **Status:** accepted (owner, 2026-12-04); PropertySelectors part (1–5) built 2026-12-04, unreleased (implementation
@@ -3600,689 +2238,16 @@ hidden values are read by QueryShaper as extra projected values.
   `TableRequestProviderTests`. Package validation passes for both packages.
 
 ### 089: Named sources and unions chosen by the request (2026-12-04)
-**Status:** accepted; implemented 2026-12-05 (named sources and unions notes below). Provider probe (10) passed 2026-12-04 (probe note below). Names accepted
-2026-12-04: `source`, `union`, `UnionRow`, `MaxUnionColumns`, `MaxUnionBranches`.
-**Context:** a report-builder UI should let a user compose a report with no data source fixed per report: today
-"leads in the last six months", tomorrow a three-row table with the count of Leads, Tours and Contracts. The second
-needs a union. QueryShaper already shapes any `IQueryable<T>`, so the server can build the union
-(`db.Leads.Select(…).Concat(db.Tours.Select(…))`), but then every new report is a code change, which defeats the
-report builder (083's custom reports). The rule from the roadmap stays: the server decides which tables exist and
-their row restrictions; the request decides what to do with them. Joins stay open (roadmap, Phase 6): they change
-the row shape and a to-many join multiplies rows; unions go first.
-**Decision:**
-1. **Named sources, registered by the server.** Each allowed table is registered once under a name, built per request
-   with its row restrictions (tenant, soft delete):
-   ```csharp
-   sources.Add("Leads",     sp => db.Leads.Where(l => l.TenantId == tenant));
-   sources.Add("Tours",     sp => db.Tours.Where(…));
-   sources.Add("Contracts", sp => db.Contracts.Where(…));
-   ```
-   A request never names anything else. A table request can name one source (`"source": "Leads"`) instead of the
-   endpoint passing one, so a single-source report needs no server code either.
-2. **A union in the request.** Each branch names a source and fills the union's columns with selectors on that
-   source; the union is the row set the rest of the table request (filters, `let`, `groupBy`, columns, order, page)
-   runs on, unchanged:
-   ```json
-   {
-     "union": [
-       { "source": "Leads",     "columns": { "Kind": "\"Leads\"",     "At": "CreatedAt", "Rep": "RepId" },
-         "filters": [{ "field": "Status", "condition": "Equals", "value": "Won" }] },
-       { "source": "Tours",     "columns": { "Kind": "\"Tours\"",     "At": "Date",      "Rep": "RepId" } },
-       { "source": "Contracts", "columns": { "Kind": "\"Contracts\"", "At": "SignedAt",  "Rep": "RepId" } }
-     ],
-     "filters": [{ "field": "At", "condition": "GreaterThanOrEqual", "value": "2026-06-01" }],
-     "groupBy": ["Kind"],
-     "columns": ["Count()"]
-   }
-   ```
-   Read: won leads, all tours and all contracts since June, counted by kind; three rows, `Kind` and the count. With
-   `groupBy` the keys are already columns (083), so `columns` lists only the aggregates. A branch's `filters` (12)
-   use the source's own fields; the request's `filters` use the union's aliases. Every branch fills the same column
-   names; a missing or extra name is a 400 at the branch.
-3. **`Concat`, not `Union`:** branches are appended. Removing duplicates would merge identical rows and miscount, and
-   reports rarely want it.
-4. **One fixed row type with typed slots, no runtime types.** EF needs one CLR type on both sides of a set operation,
-   and the columns are known only per request. Like `GroupByKeys`, a fixed class (`UnionRow`) holds numbered slots,
-   but typed, since the rest of the pipeline filters, orders, aggregates and pipes functions on them, and those choose
-   their behavior by type (an `object` slot, as in `GroupByKeys`, would lose that, and likely not translate inside a
-   set operation). All slots are nullable, so a branch can leave a column `null`. A branch's projection sets the
-   same slots in every branch; slots no branch uses never reach the SQL. No `Reflection.Emit`, which keeps trimming
-   and AOT (the Phase 6 source generator) open.
-5. **Slot types:** `string`, `long` (every integer type widens to it), `decimal`, `double` (`float` widens to it),
-   `bool`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `Guid`. A column's type is settled
-   across branches: the same family widens (`int` and `long` → `long`; `T` and `T?` → `T?`), an integer with a
-   `decimal` widens to `decimal`, anything else is a 400 naming the branch and column. Enums go by name in a `string`
-   slot (11).
-6. **Aliases:** the client writes its column names (`At`), never slot names (`D0`). The names resolve to slots before
-   parsing, in filters, `let`, `groupBy`, columns and order (close to how `let` variables resolve), and every error
-   and description uses the client's name.
-7. **One real limit.** The number of slots per type equals the largest allowed value of
-   `QueryShaperOptions.MaxUnionColumns`, so the configured cap is the only one a client can hit; the option can be
-   lowered, not raised past the class (as `MaxGroupKeys` against `GroupByKeys.MaxKeys`). Unused slots cost nothing
-   in SQL, only the size of one hidden class. `MaxUnionBranches` caps the branches. Both go in `QueryLimits`.
-8. **Each branch is checked as its source:** its selectors parse against the source's type, under the member filter
-   for that type (a hidden member stays hidden inside a union), with the usual caps and 400s at
-   `union[i].columns.Name`.
-9. **Description:** the source catalog is describable (each source's name and fields, as `DescribeFields` does), so
-   a builder UI can offer the sources; a union describes its columns by alias and settled type.
-10. **Probe before the API:** on SQLite, SQL Server and PostgreSQL, a `Concat` of three sources projected into one
-    slot class, with a constant column, integers widened to `long`, slots left `null` in some branches, then filter,
-    group, count, order and page on top; also check that a wide class doesn't affect EF's query compilation or
-    caching. If EF can't translate constants or nullable slots inside set operations, this decision is revisited.
-11. **Settled with the owner (2026-12-04):**
-    - **Enums by name:** an enum column goes in a `string` slot, readable in reports and compared by member name as
-      conditions do (079). It orders alphabetically, not as declared.
-    - **Numbers:** an integer with a `decimal` widens to `decimal`; a `decimal` with a `double` (or `float`) is a 400
-      naming the branch and column, since precision would be lost silently.
-    - **Sources are app-wide configuration:** registered on the configuration builder, each with a factory run per
-      request (which gets the `DbContext` and the tenant), so there's one catalog to describe (9).
-    - **Tables only:** `union` is on the table request, not on `QueryRequest`; a union has no DTO to map to. Grids
-      can come later if needed.
-12. **Settled with the owner (2026-12-04), second round:**
-    - **Filters per branch:** a branch takes its own `filters` (same format, caps and checks as the request's,
-      against that branch's source), applied before the rows are appended: "won leads and all tours" can't be a
-      union-wide filter, since the other branches have `null` in that column. The request's `filters` still apply to
-      the union.
-    - **A stable order without a primary key:** after the request's order, hidden tiebreakers are appended: the
-      branch index, then the branch's source key, found as for a single source (081.5: the primary key the EF add-on
-      reads through `PrimaryKeyOrder`, otherwise the source's default order, whose last field is unique). They live in
-      **reserved members of `UnionRow`** apart from the 20 slots per type (a branch index and key slots by type;
-      their number, which bounds a composite key's parts, is settled at implementation), so they count toward no cap
-      and a request using every slot of a type still has room for its key. A branch's key fills its own key slots and
-      leaves the others `null`; the branch index already separates branches, so that doesn't matter. A per-row union
-      pages like any table; grouped union tables keep the group keys (088.11). Cursor paging on a union is a 400 at
-      first.
-    - **Base search per branch:** the search text applies inside each branch with that source's own search
-      configuration (lookups, member filter, case and accent options), before the rows are appended; no union-level
-      search configuration. A source with no search configuration is a 400 naming the branch. Ordering by relevance
-      (085) on a union comes later.
-    - **Caps:** 20 slots per type, so `MaxUnionColumns` is 20 by default and at most; `MaxUnionBranches` is 10. Both
-      can be lowered.
-    - **`Previous` / `Next`:** the same rules as any table; the probe already runs one on a union.
-13. **Implementation leans** (written 2026-12-04 so a later session can start; not owner-reviewed, confirm while
-    building):
-    - **Request shape:** `source` and `union` are both optional on `TableRequest` and mutually exclusive (both is a
-      400 at `union`). With neither, the endpoint passes the source as today (`TableAsync(source, request)`); with
-      either, it calls an overload without a source that resolves it from the catalog (`TableAsync(request)`) on a
-      shaper bound to a context (14). Superseded by 14: a request naming a source at an endpoint that passes its own
-      is a 400, not an `ArgumentException`.
-    - **Unknown names:** a source not in the catalog is a 400 at `source` or `union[i].source` that lists nothing
-      (the catalog is described separately, 9, under the member filter), so a client can't probe for table names.
-    - **Registration:** on `QueryShaperConfigurationBuilder` (11); a duplicate name (case-insensitive) throws at
-      startup. The factory takes the context the shaper is bound to, not an `IServiceProvider` (14).
-    - **A source with no key and no default order:** the union can't be ordered stably; a per-row union naming it is
-      a 400 at `union[i].source`, while a grouped union is fine (the group keys order it).
-    - **Where the code goes:** the slot class next to `GroupByKeys` (`Aggregating/`), hidden from IntelliSense the
-      same way; the test-only `SlotRow` in the probe stays as the provider tests' fixture, or moves to `UnionRow` once
-      it exists.
-14. **The per-request context (settled with the owner, 2026-12-05):** `IQueryShaper` is a singleton and a source
-    needs the request's scoped `DbContext` and tenant, so the endpoint binds the shaper to them per request:
-    ```csharp
-    builder.AddSource<AppDb>("Leads", db => db.Leads.Where(l => l.TenantId == db.TenantId));
-    app.MapPost("/reports", (IQueryShaper shaper, AppDb db, TableRequest req, CancellationToken ct)
-        => shaper.WithContext(db).TableAsync(req, ct));
-    ```
-    - **Name:** `WithContext`, accepted 2026-12-05: `With…` as for a derived copy (`WithMemberFilter`); `For` read
-      like an entity type (`For<AppDb>`) and is already `ProviderMemberFilters.For(db)`'s provider lookup.
-    - **Generic, in core:** `WithContext<TContext>(TContext context)` takes any object, so it needs no EF add-on seam into
-      the internal shaper, and an app whose tenant isn't on the `DbContext` passes its own
-      (`record ReportContext(AppDb Db, Guid Tenant)`). Sources register as `AddSource<TContext>(name, factory)`.
-    - **A cheap derived shaper,** like `WithMemberFilter`: it composes in either order with a member filter
-      (`factory.Create(filter).WithContext(db)`), and lives for the request only, never cached or held by a singleton.
-    - **Errors:** a request naming `source` or `union` on an unbound shaper, or at an endpoint that passes its own
-      source, is a 400 at that field (the client chose to send it; it must not become a 500). A source registered for
-      another context type than the bound one is an `InvalidOperationException` (a server bug); this also rules out a
-      union across two contexts, which wouldn't translate.
-    - **Describing the catalog (9)** needs no context, so it works on the unbound singleton.
-    - **Considered:** passing the request's `IServiceProvider` per call (a service locator in the signature);
-      `IHttpContextAccessor` in the shaper (ties core to ASP.NET, hidden ambient state); `IServiceScopeFactory` in the
-      shaper (creates a new scope rather than reaching the request's, so the tenant set by middleware is lost and a
-      second `DbContext` misses the request's transaction); a scoped shaper (changes a lifetime consumers rely on).
-Nothing left for the owner to settle before implementation: literals as parameters inside a set operation were
-checked (probe note), and the leans in 13 are confirmed or changed while building.
-**Considered:**
-- **The server builds each union:** works today, but every report is a code change; no report builder.
-- **`object` slots, as in `GroupByKeys`:** loses typed filters, aggregates and functions, and the store type inside
-  the set operation.
-- **A class emitted at runtime per column set** (as Dynamic LINQ does): flexible, but clashes with trimming and AOT and
-  needs a type cache.
-- **A cap per type below the column cap:** a second limit a client could hit with an all-text report; one configured
-  cap is simpler to explain.
-**Consequence:** additive.
-
-**Probe note (2026-12-04, 089.10):** passed on SQLite, SQL Server and PostgreSQL; the slot design stands. 12 tests per
-provider in `tests/Steverzag.ProviderTests/UnionProviderTests.cs`, over three unrelated tables (`Lead`, `Tour`,
-`Contract`) appended into a test-only `SlotRow` (20 nullable slots for each of the 11 types in 5).
-- **What translates:** `Concat` becomes `UNION ALL`; the constant kind column, a `null` slot, `int` → `long` and
-  `int` → `decimal` (as a `CAST`), a nullable date next to non-nullable ones, and an enum by name (`ToString()` becomes
-  a `CASE` over the members, `ELSE` the number as text) all translate. A table request on top (filters on a date, a
-  number and the enum name, `groupBy` on one and two slots, `Count()`, `Sum`, `Max`, arithmetic, order, page,
-  `Previous`) gives the same rows as LINQ to objects over the same union.
-- **Width is free:** slots no branch sets never appear in the SQL, and EF drops the union's slots the outer query
-  doesn't read (a grouped count reads only the kind, the date and the money). A second run of the same request
-  shape with another value compiles nothing (counted through EF's `QueryCompilationStarting` diagnostics).
-- **Provider limits that carry over, not the union's:** SQLite stores `decimal` as text (the widened `Fee` is
-  `CAST(… AS TEXT)`), can't order by it or `Max`/`Min` it (already in `UnsortableTypes` and the SQLite aggregate
-  limits); SQL Server reads a widened integer back with the decimal column's scale (`50.00`), the same value.
-- **Literals as parameters (checked 2026-12-04):** the request's branch literals will be parameters (079), so the
-  probe also builds the union with each literal behind a holder, as `ParameterHolder` does: a `string` kind per
-  branch, a `decimal` in one branch, a `bool` and a `DateTime` in every branch (`null` stays a constant). On all
-  three providers the values reach the SQL as parameters (no literal in the text), a table request on top
-  (group by the kind or the flag, filter on the kind, compare two dates, arithmetic, order, page) matches LINQ to
-  objects, and other labels and values reuse the compiled query: a report builder's variations share one plan.
-  7 more tests per provider. Base search, order and cursor on a union were settled in 12.
-- **Found on the way (general, not the union's):** in LINQ to objects, the string filter conditions (`Equals`,
-  `Contains`, `StartsWith`, `EndsWith` and their negations) call the method on the value, so a `null` string throws
-  `NullReferenceException`; databases treat it as no match. A union makes `null` strings common, but any nullable
-  string column hits it in memory. The probe filters by enum name in the database only. **Fixed 2026-12-05:** the
-  condition is now `value != null && value.Method(…)`, and the probe filters by enum name in both. On SQLite, SQL
-  Server and PostgreSQL a negated condition matches a `null` string, and memory now does as well. The base search
-  guards each lookup the same way (a `null` lookup never matches, in memory as in the database).
-
-**Named sources note (2026-12-05, 089.1, 9, 13, 14):** implemented, unions not yet. 15 tests in
-`tests/Steverzag.QueryShaper.Tests/Requests/NamedSourceTests.cs`. How the leans of 13–14 came out:
-- **Registration is `AddSource<TContext, T>(name, Func<TContext, IQueryable<T>>)`,** written
-  `b.AddSource("Leads", (AppDb db) => db.Leads.Where(…))`: the typed lambda parameter infers both types. 14's
-  `AddSource<AppDb>("Leads", db => …)` can't compile, since C# doesn't infer a second type argument once one is given,
-  and the source type must be known at startup to describe the catalog without a context (9). **Confirmed by the owner
-  2026-12-05.**
-- **Entry points:** `IQueryShaper.WithContext<TContext>`, `QueryTable(request, fallbackOrder)` (the fallback is a
-  function of the source built for the request, so the EF add-on passes its primary-key lookup), `Table(request)`,
-  `Validate(request)`, and the add-on's `TableAsync(request, ct)`. New `IQueryShaper` members are default interface
-  members that throw `NotSupportedException`.
-- **Errors as 13–14 say:** no `source`, an unknown one (message names only what the client sent), or one sent to an
-  unbound shaper is a 400 at `source`; so is a `source` at an endpoint that passes its own. Another context type is an
-  `InvalidOperationException` when the source is used; a duplicate name (ignoring case) throws at startup.
-- **Description:** `DescribeSources(depth)` (new `SourceDescription`: name and the `QueryDescription` of its type) and
-  `DescribeSource(name, from, depth)` for one level deeper by name; an unknown name there is a 400 at `source`.
-- **Not done yet:** the per-row union's case of a source with no key and no default order (13) comes with unions; a
-  single named source with neither is the existing server error, as with a source the endpoint passes.
-
-**Unions note (2026-12-05, 089.2–8, 12):** implemented. 27 tests in
-`tests/Steverzag.QueryShaper.Tests/Requests/UnionTests.cs`; 9 per provider in
-`tests/Steverzag.ProviderTests/UnionRequestProviderTests.cs` (the same requests over the database and over lists in
-memory). They pass on SQLite, SQL Server and PostgreSQL (all 969 provider tests, 2026-12-05). The
-probe's `SlotRow` stays as its own fixture. Its two compilation-counting tests now use a private query cache
-(`ProviderFixture.WithPrivateQueryCache`): EF's default cache is shared by every test class on a provider and capped,
-and a full cache drops new entries, which most likely made the reuse check fail once on PostgreSQL (not reproduced).
-Choices made while building, not reviewed by the owner:
-- **Aliases resolve by rewriting the text before parsing (6).** A name that starts a chain (at the start, or after an
-  operator, `(`, `,` or `||`) becomes its slot. Names after `.`, `|` or `:`, function names, `true` / `false` /
-  `null` and string contents are left alone. Any other name there is a 400 ("'X' isn't a column of the union") at the
-  part that uses it, so a client can't reach a slot (`S0`) or a reserved member by its name. Error details map slot
-  names back to aliases, and the result's columns carry the client's text. PropertySelectors has no hook for bare
-  names (only `:name`), and adding one would have changed that package's API, so the rewrite stays in QueryShaper.
-- **`UnionRow`** is public in `Steverzag.QueryShaper.Linq` (next to `GroupByKeys`, hidden from IntelliSense), a class
-  rather than a record. Slots are named as in the probe (`S`, `L`, `M`, `F`, `B`, `D`, `O`, `Day`, `Time`, `Dur`, `G` +
-  0–19). Reserved: `Branch` and **4 key slots per type** (`KeyL0`…), so a key has at most 4 parts of one type, an
-  `InvalidOperationException` past that.
-- **The key comes from the primary key first, then the default order** (12): the EF add-on's `TableAsync` passes the
-  primary-key lookup, so it reads a branch's key from the source it built; sync `Table` uses the default order.
-- **Found while building: a branch must read its row.** If a branch's projection reads nothing from its row (only
-  literals or `null`, as in `{ "Kind": "\"Tours\"" }`), EF evaluates the whole `new UnionRow { … }` on the client as
-  one parameter, so a `GroupBy` over it can't be translated, and in a set operation the two sides no longer match.
-  The probe didn't hit this, since every branch read a date. So every branch also sets its source's key slots in both
-  modes; EF drops them from the SQL when nothing reads them. A branch of only literals over a source with no key is a
-  400 at `union[i].columns`. `Branch` is set only on a union read row by row.
-- **Paths:** `union` (no branches, too many, with `source`, unbound shaper, endpoint with its own source),
-  `union[i].source`, `union[i].columns` (missing alias, too many, literals only without a key),
-  `union[i].columns.Name` (bad name, wrong type, mismatched types), `union[i].filters[…]`, and `search` for a branch
-  whose source has no search.
-- **Description (9):** a union's columns are described by the result's `TableColumn`s (alias and settled type); no
-  separate describe call for a union yet.
-- **Still open:** the null-string bug in LINQ to objects (probe note) affects in-memory unions, whose empty text
-  columns are common.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 090: Relations between named sources; joins in the request later (2026-12-05)
-**Status:** accepted (owner, 2026-12-05): relations (B) first, targets registered sources only, one-to-one included;
-open points a–f settled the same day (below). Relations implemented and released 2026-12-05 (PropertySelectors
-`0.9.0-preview`, QueryShaper `0.10.0-preview`; implementation note below). Joins in the request (A′) recorded as the
-next step, not built.
-**Context:** the report builder (089) can pick a source and stack sources, but not combine two sources side by side
-when the model doesn't relate them. In a CRM, `WebVisit`, `FormSubmission` and `Communication` point at a contact by
-id (`ContactId`) but aren't navigations of `Contact`: they belong to other parts of the business. "How many visits
-come from contacts created in a period" needs a join. The roadmap (Phase 6, "Joins and unions between database
-sources") weighed a server-side `ApplyJoin` (Option A: the row type changes per join, so rows become dynamic) and
-virtual navigations (Option B). Unions (089) since showed how a request can compose sources without runtime types.
-What stands from the roadmap: the server decides which sources can be combined and on which keys; a request never
-names an arbitrary table or chooses join keys.
-**Decision:**
-1. **Relations are declared by the server, and the target is always a registered source** (089.1), so the related
-   side carries its source's row restrictions (tenant, soft delete): a relation can't reach a row its source wouldn't
-   return. A relation belongs to its row type (e). Declared once, on the configuration builder:
-   ```csharp
-   c.AddSource("Contacts",  (CrmDb db) => db.Contacts.Where(x => x.TenantId == tenant.Id));
-   c.AddSource("WebVisits", (CrmDb db) => db.WebVisits.Where(x => x.TenantId == tenant.Id));
-
-   // one-to-many: a contact's visits
-   c.AddRelationMany("Visits",  to: "WebVisits", (Contact c) => c.Id,         (WebVisit v) => v.ContactId);
-
-   // one-to-one: a visit's contact
-   c.AddRelationOne ("Contact", to: "Contacts",  (WebVisit v) => v.ContactId, (Contact c) => c.Id);
-   ```
-2. **Typed end to end.** Every generic argument is inferred from the typed lambdas; the keys must share an underlying
-   type (`int?` with `int` is lifted, b). When the shaper is built, the target source must exist with row type `TTo`,
-   and the relation's name can't clash with a member of `TFrom` (or differ from one only by case): each is a startup
-   error, never a 400 (e).
-3. **A relation reads like a navigation.** For a request bound with `WithContext` (089.14), the related source's
-   restricted queryable is built and the relation becomes a correlated subquery:
-
-   | Selector | Built as | Type |
-   |---|---|---|
-   | `Visits` on a `Contact` | `visits.Where(v => v.ContactId == contact.Id)` | `IQueryable<WebVisit>` |
-   | `Visits\|Count()` | that, then `.Count()` | `int` |
-   | `Contact` on a `WebVisit` | `contacts.Where(c => c.Id == visit.ContactId).FirstOrDefault()` | `Contact?` |
-   | `Contact.CreatedAt` | member access on that, null-propagated (076) | `DateTime?` |
-
-   After the relation everything is ordinary selector work: pipes, aggregates, conditions, `If`. The source's row
-   type never changes, so the rest of the pipeline is untouched. Only a bound shaper has relations (d).
-4. **Left semantics by nature.** A relation never drops the row it starts from: a contact with no visits has
-   `Visits|Count()` = 0, a visit with no contact has `Contact.Email` = `null`. There is no join kind to choose.
-5. **The related source's rules apply.** Through a relation, fields are checked against the related source's member
-   filter (a field hidden on `WebVisits` stays hidden through `Contacts.Visits`), with the usual caps and 400s at the
-   request path.
-6. **Description and completion.** A bound shaper's descriptions list a relation as a field with
-   `Relation = RelationKind.Many` (a collection of the related row) or `RelationKind.One` (a reference); its
-   `Complete` offers relations as members, and after `Visits|` the collection functions (d, f).
-7. **A PropertySelectors hook, no EF dependency.** PropertySelectors resolves a member name on a type to an
-   expression the caller supplies, through `SelectorMembers` (f), passed to the parse like `SelectorNames` and
-   function sets. QueryShaper supplies the relations. The `:name` hook (083.5) doesn't fit: a per-row name works only
-   on the root row and can't follow `|`, so `Visits|First()|Contact` would fail (a).
-8. **Probe before the API**, on SQLite, SQL Server and PostgreSQL, as 089.10 did:
-   - the captured restricted queryable inlined as a correlated subquery in columns, filters, order, `groupBy`,
-     `having`, paging and cursor paging;
-   - one-to-one: several members of one relation in one request (`Contact.CreatedAt`, `Contact.Email`), one subquery
-     each or merged (`OUTER APPLY` / `LEFT JOIN LATERAL`), with timings; if the cost is high, a one-to-one relation
-     may later be built as a join;
-   - the plans use the key's index (`ContactId`): a seek per row, not a scan;
-   - a relation inside a union branch (089) and inside an aggregate's argument (`Sum(Visits|Count())` per group).
-9. **Joins in the request (A′): direction recorded, not built.** For reports that need one row per matched pair,
-   which a relation can't give:
-   - **Rows from the "one" side with their unmatched partners as rows** (a contact once per visit, and once with no
-     visit), and flat rows through two hops (contact → visit → campaign). Most flat reports don't need A′: they start
-     from the "many" side with a one-to-one relation (`source: WebVisits`, columns `Contact.Email`, `Contact.Source`).
-   - **Joins only along declared relations** (1): a request names a relation and an alias, never keys.
-   - **The row is a typed pair**, `JoinRow<TLeft, TRight>` (`Left`, `Right`; `Right` is `null` on a left join with no
-     match), hidden from IntelliSense like `UnionRow`. Unlike a union, a join has no single-type constraint, so no
-     slots: both sides keep their types, and every selector (members, navigations, relations, aggregates) keeps
-     working after the join. Closed with `MakeGenericType` over registered row types, not emitted (089.4).
-   - **More than two sides nest left-deep:** `JoinRow<JoinRow<Contact, WebVisit>, Campaign>`; each join's relation
-     starts from an earlier alias. No fixed-arity overflow classes (as `ValueTuple`'s `TRest`): nesting has no limit,
-     and the client never sees the shape. `QueryShaperOptions.MaxJoins` caps the depth, for the database's sake.
-   - **Aliases** are rewritten before parsing, as union aliases become slots (089.6): `v.Page` → `Right.Page`, the
-     source's own fields → `Left.…`, deeper sides → `Left.Right.…`. Errors and descriptions use the aliases.
-   - **Kinds:** `inner` and `left`. No right join (swap the sides) and no full outer join (EF 9 doesn't translate it).
-   - **Tables only,** like unions. A union of joins projects each branch's join into `UnionRow`, as any source.
-   - Built when a real report hits one of the cases above; its own probe first (projecting whole entities into the
-     pair without client evaluation, filter/order/group/page on both sides, two-level nesting, AOT with
-     `MakeGenericType` over reference types).
-
-**Open points:**
-a. ~~Syntax~~ **Settled (owner, 2026-12-05): member syntax.** A relation is written as a member (`Visits|Count()`,
-   `Contact.Email`) and resolves on any type, at any depth, not as a caller-supplied name (`:Visits`, root row only).
-   One-to-one reads as a navigation, relations work from a related row and from A′'s aliases, and descriptions list
-   them as fields.
-b. ~~Nullable keys~~ **Settled (owner, 2026-12-05): lifted at registration.** With `int` on one side and `int?` on the
-   other (`Contact.Id` vs `WebVisit.ContactId`, an optional link), registration lifts both keys to the nullable type;
-   the caller writes no cast. A `null` key matches nothing. Keys whose underlying types differ are a startup error.
-c. ~~Depth cap~~ **Settled (owner, 2026-12-05):** `QueryShaperOptions.MaxRelationDepth` caps the relations one
-   selector crosses (`Visits|First()|Contact|Visits` crosses three), each a subquery; in `QueryLimits`, a 400 at the
-   field when exceeded. Its default is set from the probe (8).
-d. ~~Where relations work~~ **Settled (owner, 2026-12-05): wherever a shaper bound with `WithContext` parses.** A
-   relation's target is a source factory that needs the request's `DbContext`, so only a bound shaper has relations:
-   table requests (named source, union branches, explicit source), `QueryRequest` filters and order, `let` and
-   `having`. An unbound shaper doesn't offer them: using one is a 400 ("'Visits' can't be used here."), and its
-   `Complete` and descriptions don't list them, so a plain grid never sees them, with no separate completion API. A
-   bound endpoint that shouldn't expose a relation hides it with the per-call member filter, like any member. Later,
-   each a clear error until then: DTO maps and base search lookups (both configured once at startup, with no context;
-   they'd need a placeholder swapped for the bound queryable per request). Not now: the EF add-on reading the
-   `DbContext` from an EF source to bind automatically (implicit, EF-only, can be added later without breaking).
-e. ~~Registration shape~~ **Settled (owner, 2026-12-05): keyed by row type, typed lambdas, checked at build.**
-   Member syntax (a) resolves a relation mid-chain (`Visits|First()|Contact`), where no source name is known, so a
-   relation belongs to its row type ("every `WebVisit` has a `Contact`") and applies to derived types; only the
-   target is a named source, which is where the row restrictions come from. Two sources with the same row type share
-   its relations; an endpoint hides one with the member filter (d). One method per kind, every generic argument
-   inferred from typed lambdas (`TFrom`, `TTo`, `TFromKey`, `TToKey`; two key types so `int` and `int?` both infer,
-   lifted per b); this supersedes the `Relate<TFrom, TTo, TKey>` sketch in 1:
-   ```csharp
-   c.AddRelationMany("Visits",  to: "WebVisits", (Contact c) => c.Id,         (WebVisit v) => v.ContactId);
-   c.AddRelationOne ("Contact", to: "Contacts",  (WebVisit v) => v.ContactId, (Contact c) => c.Id);
-   ```
-   Checked once everything is registered (a relation may name a source registered after it), each a startup error:
-   the target source exists and its row type is `TTo`; the name isn't a member of `TFrom` nor differs from one only
-   by case, and is declared once per type; the keys share an underlying type. The fluent form
-   (`c.Relation<Contact>("Visits").ToMany(…)`) was set aside: two calls and more surface for the same thing.
-f. ~~Names~~ **Settled (owner, 2026-12-05):**
-   - `AddRelationMany` / `AddRelationOne` on the configuration builder, with the target source as `to:`.
-   - `QueryShaperOptions.MaxRelationDepth`, also in `QueryLimits`.
-   - Descriptions mark a relation with a `Relation` property of type `RelationKind { Many, One }` (`null` for a
-     plain member), so a UI knows whether to offer aggregates or members.
-   - The PropertySelectors hook (7) is `SelectorMembers`, shaped like `SelectorNames`:
-     `members.Add<Contact, IQueryable<WebVisit>>("Visits", contact => …)`, passed to the parse.
-   - A′'s names (`JoinRow`, `MaxJoins`, the request's `join`, `relation`, `as`, `kind`) stay open until A′ is built.
-
-**Probe note (2026-12-05, 090.8):** passed on SQLite, SQL Server and PostgreSQL; the design stands. 29 cases per
-provider in `RelationProviderTests` (87 in all), each comparing the database with LINQ to objects over the same
-restricted rows. Relations were built as per-row names (`SelectorNames.Add<TRow, TValue>`) over restricted sources
-captured in a closure, as a bound shaper will hold them, so PropertySelectors built the aggregates and null handling
-on top. The model gained `Visit` (nullable `LeadId`, indexed; a `Bot` flag the restricted source leaves out; a visit
-with no lead, one whose lead doesn't exist, one whose lead the `Leads` restriction leaves out).
-- **Translates everywhere it was asked to:** many relations in columns (`Count`, `Max`, `Min`, `Sum`, arithmetic over
-  two relations, `If`), in filters (including two relations compared), in the order with paging, ordered by a nullable
-  value, inside an aggregate per group, in `having`, and as a group key; one-to-one in columns, in filters and as a
-  group key; two hops (a tour's lead's visits); a one-to-one value in a union slot, filtered and grouped.
-- **The restrictions reach the SQL:** each subquery carries its source's `Where` (`Status <> 2`, `Bot = 0`), with the
-  lifted key (`l.Id = v.LeadId`, b) as the correlation.
-- **Compiled once:** a different restriction value (the closure's date) reuses the compiled query.
-- **One-to-one is one subquery per member:** `Contact.CreatedAt` and `Contact.RepId` in one row give two
-  `SELECT … LIMIT 1` / `TOP(1)` subqueries; EF doesn't merge them into `OUTER APPLY` / `LATERAL`. Each is keyed on the
-  target's key (here its primary key), so it's a lookup per row and member. Acceptable for report columns; if it
-  shows in real use, a one-to-one relation can later be built as a left join (as A′'s pair). The design stays (owner,
-  2026-12-05); the join is tracked in the roadmap's Phase 6 "Query optimization", to measure at volume first.
-- **Null handling comes for free:** a one-to-one member through a name with no explicit guard was null-safe in memory
-  and gave the same SQL as the guarded form: PropertySelectors' null propagation (076) moves the member into the
-  subquery (`Select(l => (DateTime?)l.CreatedAt).FirstOrDefault()`). The hook needs no nullability flag.
-- **Known provider rules, not relation-specific:** PostgreSQL needs UTC date literals (`DateTime("…Z")`), and null
-  placement in an order differs by provider (073, `OrderNulls`); the probe follows both.
-- **Probe pitfall, for later probes:** EF can't translate a member of a type built through its constructor
-  (`new KeySum(g.Key, …)` then `OrderBy(k => k.Key)`). The first runs failed every grouped case that way, which looked
-  like a grouping limit. Order before projecting, or project with member initializers.
-- **Not measured:** query plans and timings (the seed is tiny); index use is assumed from the keys (primary key, and
-  the index on `LeadId`), not read from plans. Cursor paging is covered only as its parts (filter and order on a
-  relation value).
-
-**Amendment (owner, 2026-12-05), f and 7: members ride on the `MemberFilter`.** `SelectorMembers` isn't passed to the
-parse as its own argument; it's attached to a filter, `filter.WithMembers(members)`, which returns a new filter. The
-filter already decides which members a selector may reach and is passed to every parse, `Complete` and the property
-explorer, in PropertySelectors and throughout QueryShaper, so relations reach filters, order, groups, unions,
-completion and descriptions with no new overloads or parameters, and hiding a member through a relation (5) sits in
-the same class. A filter with members is no longer `IsAll`.
-**Amendment (owner, 2026-12-05), 5 and d: a member reaches the filter as a stand-in `PropertyInfo`.** Each member is
-seen by filter rules as a read-only property declared on its row type (no attributes, no getter or setter), so
-`MemberContext` is unchanged and existing rules apply: `Except(c => c.Property.Name == "Visits")` hides a relation, and
-`c.Source` names the relation for a field read through it (`IpAddress` after `Visits`). Lambda rules
-(`Hide<Contact>(x => x.Visits)`) can't name one, since it isn't a C# member. Set aside: a nullable `Property` with a
-separate member field (breaks every rule), and members outside the filter (no way to hide a field behind one).
-**Amendment (owner, 2026-12-05), c: the depth cap lives in PropertySelectors.** A `SelectorMembers` set carries an
-optional cap on nested members (`WithMaxDepth`, working name); the parser counts members along a chain, with a
-function's arguments nested in the chain they're piped from (`Visits|Sum(Contact|Visits|Count())` is 3 deep), and the
-member past the cap is a `SelectorParseException` at its position, which QueryShaper already turns into a 400 at the
-field. Siblings don't add up: `Visits|Count() + Tours|Count()` is 1 deep. QueryShaper sets the cap from
-`MaxRelationDepth`. Set aside: counting relation subqueries in the built expression after each parse (no position,
-and a check at every parse site), and a total count per selector (doesn't match "depth").
-**Implementation note (2026-12-05):** built, released in PropertySelectors `0.9.0-preview` and QueryShaper
-`0.10.0-preview`. PropertySelectors: `SelectorMembers`, `WithMembers`, `WithMaxDepth` (55 cases in
-`SelectorMembersTests`). QueryShaper: `AddRelationMany` / `AddRelationOne` stored with the
-sources (`SourceCatalog`); `WithContext` adds them to the bound shaper's filter, each target's queryable read through
-a holder constant on first use, so EF inlines it as the probe's closures did; `MaxRelationDepth`,
-`FieldDescription.Relation` (22 SQLite tests in `RelationTests`). Choices made while building:
-- The target source's context type must accept the bound context, or the relation isn't offered on that shaper: a
-  request using it gets the unknown-field 400, and descriptions and completion leave it out (kept by the owner,
-  2026-12-05). Unlike a named source of another context, which is an `InvalidOperationException`: relations follow
-  their row type into every part of an app, so an endpoint bound to another context shouldn't fail, or offer a field
-  it can't serve. Set aside: throwing when a request uses it (a 500 on an offered field), and throwing when binding
-  (breaks apps where contexts share row types).
-- Name checks (identifier, a property of `TFrom`, a duplicate on `TFrom`) and key types throw when registering; the
-  target's existence and row type throw when `IQueryShaper` is first resolved, once every source is in.
-- When both keys can be null, the match also requires the target's key to be non-null, so a `null` key matches
-  nothing in memory as in SQL (b).
-- Found: a filter's field stayed non-generic when the request had no `let`, and was built later without the members;
-  a bound shaper with relations now resolves filter fields when it checks them.
-**Provider tests (2026-12-05):** the real API passes on SQLite, SQL Server and PostgreSQL, 14 cases per provider in
-`RelationRequestProviderTests`, each a table request compared with the same request over LINQ to objects: many and
-one-to-one relations in columns, filters, order with paging, `groupBy`, aggregates in `having`, `let`, a union
-branch, two hops (a tour's lead's visits), `OrderByDescending(At)|First()|Page` through a relation, and the lifted
-key (`Visit.LeadId` is `int?`). The target's restrictions reach the SQL, and a different restriction value (the
-bound context's date) reuses the compiled query, so the holder constant inlines as the probe's closures did.
-- **`MaxRelationDepth` (c):** each hop is one more correlated subquery on a key, and two hops translated. Default 3
-  (owner, 2026-12-05).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 091: Joins in the request (2026-12-05)
-**Status:** accepted (owner, 2026-12-05): the request shape (1), multiplying joins (2) and open points a–h are
-settled; the probe passed (probe note below; the pair is a struct). Built 2026-12-06, unreleased (build note below),
-descriptions and completion with aliases (c) included, through 092's data source (092 build note). Builds on
-090.9, whose direction stands except where a amends it: joins along declared relations, the row as a typed
-`JoinRow<TLeft, TRight>` nested left-deep, `inner` and `left` only, tables only, a probe before the API.
-**Context:** a relation (090) gives a row's related rows as a member, so it never adds rows: a contact's visits are
-an aggregate or a first match, not one row per visit. Reports that need one row per matched pair, or a contact with
-no visit as a row of its own, need a join.
-**Decision:**
-1. **Request shape (owner, 2026-12-05).** A table request takes a `join` list, applied in order:
-   ```json
-   {
-     "source": "Contacts",
-     "join": [
-       { "relation": "Visits",      "as": "v" },
-       { "relation": "v.Campaign",  "as": "c" },
-       { "relation": "Submissions", "as": "f", "kind": "left" }
-     ],
-     "columns": ["Email", "v.Page", "c.Name", "f.FormName"]
-   }
-   ```
-   - Each entry's `relation` starts from the source (`Visits`) or from an earlier alias (`v.Campaign`), so any number
-     of sides join, each nesting the row one level: `JoinRow<JoinRow<JoinRow<Contact, WebVisit>, Campaign>,
-     FormSubmission>`.
-   - The source's own fields stay unprefixed; a joined side's fields are `alias.Field`. Aliases are rewritten to the
-     pair's paths before parsing (`Email` → `Left.Left.Left.Email`, `v.Page` → `Left.Left.Right.Page`,
-     `f.FormName` → `Right.FormName`), so the client never sees the nesting.
-   - An alias is a plain identifier, unique in the request, and can't be a member of the source (case ignored), so
-     `v.Page` reads one way only; otherwise a 400 at `join[i].as`.
-   - `kind` is `inner` (the default, as SQL's bare `JOIN`) or `left`.
-2. **Joins multiply, as in SQL (owner, 2026-12-05).** Two one-to-many joins from the same side are allowed: a contact
-   with 5 visits and 3 submissions gives 15 rows. The docs say so, and point to a relation's aggregates
-   (`Submissions|Count()`) for counts per row. Rejecting a second one-to-many branch was set aside: it blocks valid
-   reports (pairs of visit and submission per contact).
-
-**Open points:**
-a. ~~What a join follows~~ **Settled (owner, 2026-12-05): declared relations and the model's collection
-   navigations.** `{ "relation": "Orders", "as": "o" }` on `Products` joins along EF's `Product.Orders`, built as
-   `SelectMany(p => p.Orders, (p, o) => new JoinRow<Product, Order>(p, o))`, with no registration. A navigation
-   carries no source restrictions, only what the provider applies (EF global query filters), as
-   `Orders|Sum(Quantity)` does today; an app that needs restrictions declares a relation instead. The member filter
-   decides as for any navigation: a hidden navigation is a 400 at `join[i].relation`, and a hidden field on the
-   joined side a 400 at the part that uses it, reported by alias (`o.CustomerEmail`). Through a navigation the
-   request shaper's rules for the joined type apply; through a relation, the target source's (090.5). Amends 090.9's
-   "joins only along declared relations": a client that can already read a navigation's values gains nothing new
-   from one row each.
-b. ~~One-to-one relations as joins~~ **Settled (owner, 2026-12-05): allowed**, for `AddRelationOne` and reference
-   navigations (`Order.Product`). On `WebVisits`, `{ "relation": "Contact", "as": "ct", "kind": "left" }` gives the
-   same rows as the relation's members (`Contact.Email`), as one `LEFT JOIN` instead of a subquery per member (the
-   cost the 090 probe noted); `inner` keeps only the visits whose contact exists and passes the `Contacts`
-   restriction. A path through more sides starts from the "many" side (`Contact`, then `ct.Submissions`). A
-   one-to-one relation reads the first match, but a join gives a row per match, so a key that isn't unique multiplies
-   rows; the docs say so, since uniqueness can't be checked.
-c. ~~Rules per side~~ **Settled (owner, 2026-12-05).**
-   - Each side is checked where it came from: the source under its own rules, a relation's side under its target
-     source's (090.5), a navigation's side under the shaper's rules for its type (a). The per-call filter applies on
-     top of every side. On `Contacts` joined to `Visits` as `v` and `Orders` as `o`: `v.IpAddress` hidden on the
-     `WebVisits` source, `o.CustomerEmail` hidden on the shaper and `Phone` hidden per call are each a 400 at the
-     column that uses them.
-   - Errors use the client's text and positions (`'v.IpAddress'`), never the rewritten paths (`Right.IpAddress`).
-   - `MaxRelationDepth` counts relations within a selector from its alias (`v.Contact|Visits|Count()` crosses 2);
-     the join itself doesn't count. Joins have their own cap (f).
-   - Descriptions and completion offer the aliases as prefixes and each side's fields after them (`v.` then
-     `WebVisit`'s fields under the rules above). They need the request's `join` list, so they take it as input (e.g.
-     `Complete(request, prefix)`, working name); the exact API is settled in the build.
-d. ~~Paging and search~~ **Settled (owner, 2026-12-05).**
-   - Row-by-row reads are ordered by the request's order, then by each side's key in join order (`Contact.Id`, then
-     `v.Id`): the primary key on EF Core, otherwise the type's default order, as unions do (089.12). On a `left`
-     join's unmatched rows a side's key is `null`, placed per `OrderNulls`. A side with no key is a 400 at
-     `join[i].relation` for row-by-row reads; grouped requests are ordered by their keys and need none.
-   - Cursor paging (`page.after`) on a join is a 400 at first, as on a union; it comes with tables by cursor, and the
-     side keys above are what its cursor holds.
-   - `search` uses the source's own search configuration only, applied before the join: "contacts matching 'jose',
-     with their visits". A joined side is searched with filters (`v.Page` `Contains`). Searching every side with its
-     own configuration (a row matches if any side does) was set aside for now: harder to predict and an `OR` across
-     tables; it can be added later without breaking.
-e. ~~Unions and joins~~ **Settled (owner, 2026-12-05).**
-   - A union branch may join: `{ "source": "WebVisits", "join": [{ "relation": "Campaign", "as": "c" }], "columns":
-     { "Detail": "c.Name", … } }`. The branch's joined row is projected into `UnionRow`'s slots, as 090.9 expected.
-     Aliases are scoped to their branch. The branch's hidden tiebreaker is every side's key (d), in reserved key
-     slots; how many it takes is settled in the build.
-   - A join after a union (`join` next to `union`) is a 400 at `join`: relations belong to row types (090.e) and
-     `UnionRow` has only slots, so a relation would have to be keyed on a slot, a new feature. Joining inside each
-     branch and filling a slot (`"Rep": "r.Name"`) covers the case.
-f. ~~`MaxJoins`~~ **Settled (owner, 2026-12-05).** `QueryShaperOptions.MaxJoins`, also in `QueryLimits`, counts
-   the `join` entries of one source: the request's, or each union branch's on its own (`MaxUnionBranches` already
-   caps the branches; no total per request). Default 3, four sides in a row; each join multiplies rows (2), so the
-   default stays low and an app raises it. Past the cap is a 400 at the first entry over it (`join[3]`), as the other
-   list caps report. `MaxJoins = 0` turns joins off for the app, with no separate switch.
-g. ~~The probe's scope~~ **Settled (owner, 2026-12-05).** Before the API, plain LINQ in `JoinProviderTests` on
-   SQLite, SQL Server and PostgreSQL, each case compared with LINQ to objects over the same restricted rows, on the
-   lab model (`Lead` ← `Visit` with its nullable `LeadId`, and a model navigation):
-   1. Whole entities into `JoinRow<TLeft, TRight>` with no client evaluation: a navigation `inner` (`SelectMany`) and
-      `left` (`SelectMany` + `DefaultIfEmpty`); a relation over a restricted source, `inner` and `left`.
-   2. Filter, order, `groupBy`, aggregates, `having` and paging on both sides, through `Left.…` / `Right.…` and two
-      levels deep (`Left.Right.…`).
-   3. Unmatched `left` rows: a member of the missing side is `null` in memory (076) as in SQL; in a grouped table,
-      what `Count()` gives for a row with no match (the row counts, as `COUNT(*)`; the docs say so).
-   4. Tiebreakers (d): the request's order, then each side's key, nullable side keys per `OrderNulls`; pages that
-      neither repeat nor skip rows.
-   5. One-to-one (b): a `left` join gives the relation's rows, as one `LEFT JOIN` rather than a subquery per member.
-   6. Restrictions: the target source's `Where` in the SQL; a different restriction value reuses the compiled query.
-   7. A union branch that joins (e): `Concat` of joined projections into `UnionRow` slots, with a key per side.
-   8. `JoinRow` closed with `MakeGenericType`, three levels over registered row types, builds and translates;
-      trimming and AOT noted as unchecked, as in 089.
-h. ~~Names~~ **Settled (owner, 2026-12-06): accepted as proposed.** The request's `join`, `relation`, `as` and
-   `kind` (values `inner` / `left`), the pair `JoinRow<TLeft, TRight>` (a struct in `Steverzag.QueryShaper.Linq`,
-   hidden from IntelliSense like `UnionRow`), and `QueryShaperOptions.MaxJoins`. The build added the C# types
-   `TableJoin` (one entry) and `JoinKind` (`Inner`, `Left`), named after `TableOrder` and `RelationKind`.
-
-**Probe note (2026-12-05, 091.g):** passed on SQLite, SQL Server and PostgreSQL; the design stands, with one change to
-the pair (below). 25 cases per provider in `JoinProviderTests` (75 in all), each comparing the database with LINQ to
-objects over the same restricted rows. Joins are written as the build would write them: `SelectMany` into the pair
-(plus `DefaultIfEmpty` for `left`), then read through selectors as the alias rewrite produces them (`Left.…`,
-`Right.…`). The model gained one navigation, `Lead.Contracts` / `Contract.Lead` (leads 2 and 3 have none).
-- **The pair is a struct.** With `JoinRow` as a class, PropertySelectors' null guard (076) wraps a nested pair
-  (`Left.Right.Page` reads `Left == null ? null : …`), and EF can't translate `new JoinRow { … } == null` in a filter
-  or an order ("could not be translated"). A nested pair is always the left side (left-deep), which is never null, so
-  a struct removes the guard with no PropertySelectors API; the right side, an entity, keeps its guard, which
-  translates. Set aside: a class plus a PropertySelectors marker for types that are never null.
-- **Real joins in the SQL:** EF turns each `SelectMany` over a correlated `Where` into an `INNER JOIN` or `LEFT JOIN`
-  (no `APPLY` / `LATERAL` on any provider); a relation joins a subquery that carries its source's restriction
-  (`WHERE NOT Bot`), a navigation joins the table. Three levels closed with `MakeGenericType` give one statement with
-  three joins.
-- **Both sides everywhere:** filters (including a column of each side compared, and a relation aggregate on the
-  left), order with paging, `groupBy` on either side, aggregates of the right side, `having`, two levels deep
-  (`Left.Left.Id`, `Left.Right.Page`).
-- **Unmatched `left` rows:** a member of the missing side is `null` in memory as in SQL (the entity's guard, 076). In
-  a grouped table `Count()` counts the unmatched row (lead 5: 1), as `COUNT(*)`; counting matches needs a condition
-  on the right side (`Count(Right != null)`: 0). The docs say so (091.g.3).
-- **Tiebreakers (d):** the request's order, then each side's key with nulls last, gives pages that neither repeat nor
-  skip rows.
-- **One-to-one (b):** a `left` join gives exactly the relation's rows, as one `LEFT JOIN` (2 `SELECT`s, the second
-  being the restricted source) instead of a subquery per member (3 for two members). A reference navigation as a pair
-  (`Select` for `left`, `Where(Lead != null)` for `inner`) translates too.
-- **Restrictions and compilation:** the target's restriction reaches the SQL, and a different restriction value
-  reuses the compiled query.
-- **A union branch that joins (e):** `Concat` of a joined branch and a left-joined one into slots, with a key per side
-  (`L0`, `L1`), ordered, paged and grouped.
-- **Not measured:** query plans and timings (tiny seed); trimming and AOT with `MakeGenericType`, as in 089. The
-  whole provider suite still passes with the new navigation (1,203 tests).
-
-**Build note (2026-12-06):** the request's `join` list, `UnionBranch.Join`, `JoinRow`, `MaxJoins` (also in
-`QueryLimits`), with 45 tests in `JoinTests` (SQLite) and 15 cases per provider in `JoinRequestProviderTests` (45 in
-all), each comparing the database with LINQ to objects. How it's built, and the choices the decision left open:
-- **Alias rewriting** is textual, before parsing, as 1 says: a head name that's an alias becomes its side's path
-  (`v` → `Left.Right`), any other head name gets the source's path (`Email` → `Left.Left.Email`). Arguments of a
-  function that reads a collection's elements (`ArgumentScope.TargetElement`: `Sum`, `Max`, the orderings…) after a
-  `|` aren't rewritten, since they belong to the element (`Visits|Max(Stars)`); a head function's arguments are
-  (`Sum(v.Seconds)` on a group). Each edit is recorded, so an error is mapped back: the client's text, the position in
-  it, and aliases for any path left in the message ("Property 'Nope' was not found on type 'Review'. Position 10 in
-  'Price + r.Nope'.").
-- **The member filter and the pair.** `JoinRow`'s `Left` / `Right` are always allowed: an app whose filter allows only
-  its own model (`Only((type, _) => type.Namespace == …)`) still joins. The per-call filter applies to every side.
-  **Amended 2026-12-10 (owner, step 4c):** the pair follows the app's rules like any other type. Exempting it meant
-  rebuilding the policy from its member rules, which dropped the function rules (096) and the preset's versions of
-  built-ins (097) in a joined table. An app that allows only its own types adds the pair's:
-  `|| type.Namespace == typeof(JoinRow<,>).Namespace`. Rejected: a public method that exempts members from every rule
-  (loosens a policy), or reaching PropertySelectors' internals (QueryShaper pins only its minor).
-- **Relation or navigation.** The name is first checked under the member filter on the side's type (a hidden one is a
-  400 at `join[i].relation`), then a declared relation wins over a property of the same name. A navigation is a
-  property whose type is a class other than `string` (one) or a collection of one (many); a value or a collection of
-  values is a 400. A relation joins `SelectMany` over its target's `Where`; a reference navigation joins `Select`
-  (`left`) or `Where(nav != null)` + `Select` (`inner`), as in the probe.
-- **Side keys.** The primary key on EF Core, else the type's default order, as unions do (d). For a navigation's side,
-  the EF add-on finds the key in the model from a projection of the pair's `Right`; its check that a source's element
-  type is its root entity is otherwise unchanged. `Validate` doesn't require the keys, as for the source's own order.
-- **In memory**, a join from a side that may be `null` (a `left` join's) is guarded, so LINQ to objects gives no row
-  for it where SQL gives none.
-- **Ordered sources.** A source whose factory orders its rows still gets the tiebreakers once joined: ordering before
-  `SelectMany` doesn't carry into the joined rows.
-- **Named sources only.** Joins need `WithContext` and a named source; an endpoint that passes its own query rejects
-  `join` (400 at `join`). Its EF overload gets the source's key as a list, which can't give a side's.
-- **Descriptions and completion (c)** were built with decision 092, which gives them the data source as input (092
-  build note).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 092: The table request's data source (2026-12-06)
-**Status:** accepted (owner, 2026-12-06). Built 2026-12-06, unreleased (build note below). Breaks the JSON of
-`source` (0.9) and `union` (0.10).
-**Context:** where a table's rows come from had become three flat fields with rules between them (`source` or
-`union`, not both; `join` only next to `source`). Completion and descriptions with aliases (091.c) need exactly that
-part of a request as input, and nothing else: passing the whole `TableRequest` would bring filters, orders and pages
-they never read.
-**Decision:**
-1. **One wrapper (owner, 2026-12-06).** The request's `dataSource` holds what decides the rows' type: `source`,
-   `join` and `union`. `let` stays outside, since a variable is computed over the filtered rows by default
-   (`VariableRows.Filtered`) and so depends on the query, not on where the rows come from; `search` stays outside,
-   as a criterion like the filters.
-   ```json
-   { "dataSource": { "source": "Contacts", "join": [{ "relation": "Visits", "as": "v" }] },
-     "let": { "total": "Count()" }, "filters": [...], "columns": ["Email", "v.Page"], "order": [...], "page": {...} }
-   ```
-2. **Names (owner, 2026-12-06).** JSON `dataSource`, C# `TableRequest.DataSource` of type `TableDataSource` (after
-   `TableJoin`, `TableOrder`; a bare `DataSource` is too generic for a public type). `from` was set aside: SQL-like,
-   but `DescribeFields` already uses `from` for the selector a description starts from. Inside, `source`, `join` and
-   `union` keep their names.
-3. **Union branches nest it (owner, 2026-12-06).** A branch has its own `dataSource`, next to its `columns` and
-   `filters`, so the request and each branch share one shape, one validation path and one completion call
-   (`Complete(branch.DataSource, prefix)`):
-   ```json
-   { "dataSource": { "union": [
-       { "dataSource": { "source": "Leads", "join": [{ "relation": "Visits", "as": "v" }] },
-         "columns": { "K": "\"visit\"", "N": "v.Id" } },
-       { "dataSource": { "source": "Tours" }, "columns": { "K": "\"tour\"", "N": "Fee" } } ] },
-     "columns": ["K", "N"] }
-   ```
-   A union inside a branch is a 400 at `…union[i].dataSource.union`, which keeps nested unions open for later
-   without a second type. Flat `source` / `join` on a branch was set aside: two shapes for one concept, and a wrapper
-   built by hand for each branch's completion.
-4. **A plain break (owner, 2026-12-06).** `TableRequest.Source`, `TableRequest.Union`, `TableRequest.Join`,
-   `UnionBranch.Source` and `UnionBranch.Join` move under `DataSource` with no obsolete members and no special 400
-   for the old fields: the only consumer is the owner's Shapely Shop. Keeping them obsolete and mapped for a release,
-   or as stubs that only give a "moved to `dataSource`" 400, was set aside. The CHANGELOG's upgrade notes show the
-   JSON before and after, for clients on 0.9 and 0.10.
-5. **Completion and descriptions take it.** `Complete(TableDataSource dataSource, string prefix)` and
-   `CompleteWithInMemory(…)` as accepted for 091.c, with the wrapper in place of the request, and
-   `DescribeSource(TableDataSource dataSource, string? from = null, int depth = 2)` with `FieldDescription.Join`
-   (`JoinKind?`) marking each alias (owner, 2026-12-06): `Root` stays the source's type, `from: "v"` describes a side.
-
-**Build note (2026-12-06):** `TableDataSource` (`source`, `join`, `union`) on `TableRequest.DataSource` and
-`UnionBranch.DataSource`, with the old members removed (a `CompatibilitySuppressions.xml` covers the six CP0002 until
-the baseline rises), and the completion and description overloads of 5. Tests: the existing request tests moved to
-the new JSON, plus 15 in `JoinTests` for completion and descriptions; 1,684 in QueryShaper.Tests and 1,248 provider
-tests pass. How it's built:
-- **Paths.** `dataSource` (missing, unbound shaper, endpoint with its own query), `dataSource.source`,
-  `dataSource.join[i]…`, `dataSource.union[i].columns…`, and a branch's `dataSource.union[i].dataSource.source` /
-  `.join[i]` / `.union` (a branch that's a union). Messages say `union[1]`, not the whole path.
-- **Completion** rewrites the prefix with the join's aliases and completes it on the joined row, under the joins'
-  member filter, then answers in the client's terms: a prefix that starts at a side's path gets its alias back, and at
-  the start of a selector (or in an argument read on the row) the members are the source's fields plus each alias,
-  with `Argument.ScopeType` the source's type. A name being typed at the start of a selector (`r`, `Na`) is completed
-  as an empty one with that `Partial`, so a whole alias isn't read as a path; the operators still come from the whole
-  text. Errors are unaliased as for requests.
-- **Descriptions** describe the source as `DescribeSource(name)` does and add one field per alias (`JoinField`), the
-  side's fields one level down with the alias as prefix; at `depth` 1 they're left out with `HasMore`. A `from` whose
-  head is an alias describes the side under that alias; any other `from` is the source's.
-- **A grouped table's columns (owner, 2026-12-06): a `grouped` flag.** On the joined row, a head aggregate (`Sum(r.`
-  in a grouped column) offers nothing, as `Complete<T>` does on a plain row; without joins a client completes those on
-  `IGrouping<GroupByKeys, T>`, which it can't name for a joined row. So both completion overloads take
-  `bool grouped = false`: with it the text starts on the group of joined rows, where the source's fields and each
-  alias read as collections (`Name` is `IEnumerable<string>`, `r` is `IEnumerable<Review>`), and an aggregate's
-  arguments start on its rows (`Average(r.` offers the side's fields). An argument's scope is reported as the source's
-  type, or `IGrouping<GroupByKeys, TSource>` on the group. A prefix maps every side's path back to its alias, in one
-  pass, so `Sum(r.Stars)|` stays in the client's text. Without joins it completes on the source's group. 2 more tests
-  in `JoinTests` (1,686 in all).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 093: Row sets, blends of data sources, and conversion functions (2026-12-06)
 **Status:** accepted (owner, 2026-12-06); not built. Takes up "Joins and unions with in-memory collections"
@@ -4667,166 +2632,13 @@ versions of functions, which weighs on its name (theme 4).
     `DateTimeOffset` and `Lines|Max(At)` aren't covered by the preset.
 
 ### 098: One preset per provider, a promise for supported providers, and a package per EF provider (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 2, item 3. Builds on 096 and 097; answers theme 6's
-"package layout" item (versioning and the repository split stay there).
-**Context:** a provider's facts were spread over three settings, each with its own class and `For(providerName)`:
-`ProviderMemberFilters` (`MemberFilter`), `ProviderUnsortableTypes` (`UnsortableTypes`) and
-`ProviderUnsupportedConditions` (`UnsupportedConditions`), with 096/097 adding function rules, provider versions and
-accent folding. The last two were one per shaper, which a blend over databases on different providers can't use.
-"Supported" was nowhere written down: in practice SQLite, SQL Server and PostgreSQL, measured by a probe and run by
-the provider tests. An unknown provider got nothing unless the app chose `MemberFilter.Portable`. The single EF
-add-on reached provider APIs by reflection (`EF.Functions.DateDiff*`, `Unaccent`, `SqlException.Number`). Some
-databases have several EF providers that translate independently (MySQL: Pomelo, Oracle's, Devart's, Microting's),
-and the server matters too (MySQL vs MariaDB).
-**Decision:**
-1. One preset object per provider (`ProviderPreset`, working name) holds what the provider can't run or runs
-   differently: the member filter with its function rules and provider versions (096, 097), unsortable types,
-   unsupported conditions, accent folding, and a hook to recognize the provider's overflow errors. It's set on the
-   shaper (`o.Provider`, working name) or on a store (099, which amends 097.5's per-source preset). The three
-   `Provider…` classes stop being separate settings; the app's own additions on top of a preset stay possible.
-2. A provider is supported when it has a preset built from the probe and the provider tests run against it. The
-   promise: with its preset configured, everything the libraries build runs and returns the right rows, or is a 400 at
-   the request's path, for the provider versions listed in the docs. A gap is a bug, fixed by a rule or a provider
-   version in the preset. The probe and the provider tests are the release gate; a new major version of EF Core or of
-   a provider is probed before it's claimed. The app's own queries and performance are outside the promise.
-3. An unknown provider gets no preset and no promise. `ProviderPresets.For(name)` throws for it; anyone can build a
-   preset from the public building blocks.
-4. `MemberFilter.Portable` is removed: an app that picks its database at deploy time uses
-   `ProviderPresets.For(name)` at startup.
-   **Amended by 109.5 (same day):** `ProviderPresets.For(name)` is removed (the base package can't see the provider
-   packages); presets live in a static class per provider package, and such an app writes a `switch` over them.
-5. A package per EF provider. The base EF add-on is provider-neutral (async entry points, `ValueOverflow` with
-   SQLSTATE `22003`, the preset type and its building blocks). Each provider package depends on its EF provider, calls
-   its API directly, and holds its presets; server variants are presets inside it. Now: SQLite, SQL Server and
-   PostgreSQL. The unit of support is the EF provider, not the database: a package can't depend on two providers, and
-   a preset describes one translator.
-6. Where a database has several EF providers, the most used one is supported; the others are served by publishing the
-   probe and the provider test kit (theme 6), so their users or vendors build and verify a preset in their own
-   package. Providers that measure the same share a preset.
-**Considered:**
-- **Keep the three settings separate:** a source would need three per-source settings, and an app three lines per
-  provider.
-- **A promise of no 500s only, wrong rows documented:** leaves the silent cases, which are the worst.
-- **A "Portable" preset for unknown providers:** the common ground of three providers isn't safe on a fourth; it
-  would promise what isn't measured.
-- **Refuse to run without a preset:** breaks in-memory and non-EF uses, and unmeasured providers that work.
-- **One add-on with reflection:** provider renames break consumers' queries instead of our build, and the reflection
-  grows with 097.
-- **A package per database, or every EF provider of a database:** a dependency on two providers, or the probe,
-  tests and releases multiplied for one database.
-**Consequence:** breaking: `ProviderMemberFilters`, `ProviderUnsortableTypes`, `ProviderUnsupportedConditions` and
-`MemberFilter.Portable` give way to the preset; apps reference their provider's package. Four packages to release
-instead of one (versioning: theme 6). Package and type names (`.PostgreSql` or `.Npgsql`, `ProviderPreset`): theme 4.
-No new provider is planned now.
-
-**Settled in the build (2026-12-10, step 4b):**
-7. `SelectorPolicy.Portable` is removed (4), and so is `ProviderNames`, the reflection behind the interceptors: the
-   provider packages call their EF provider's API directly. The PropertySelectors tests that used `Portable`'s date
-   rules use a stand-in policy of their own.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 099: Stores group sources under one preset; in memory, the app's rules apply (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 2, item 4. Amends 097.5 (a preset per source) and
-098.1 (where the preset is set).
-**Context:** QueryShaper's core has no hidden EF Core dependency: its provider settings start empty, the primary-key
-fallback, `Navigations` and the async entry points come from the add-on, a union is one query on one context (two
-contexts are a 400 that points to blends), and row sets read their own text rows. Its XML docs still point to
-`UseAccentInsensitiveSearch()` and `MemberFilter.Portable`, which 097 and 098 remove. In memory (row sets, a blend's
-top layer), `QueryShaperOptions.InMemory()` resets the filter to `MemberFilter.All`, which after 096 would also drop
-the app's own function rules and overrides. 097.5 put a preset on each source, but a preset describes what runs the
-query, not a source: sources read from one database repeated it and could disagree, and a union or join had to pick
-one (the first branch's, the root's).
-**Decision:**
-1. The core keeps no EF Core assumption; updating its docs is part of building 097 and 098.
-2. In memory, the shaper's filter applies (the app's rules and overrides); the provider preset doesn't (no provider
-   rules, no provider versions; the built-ins run). Provider versions such as `EF.Functions.DateDiffMinute` never
-   reach in-memory evaluation.
-3. A store (`Store`, working name) groups the sources one query engine reads together, a `DbContext`, an in-memory
-   list or another `IQueryable` provider, under at most one preset:
-   ```csharp
-   b.Store("Sales", ProviderPresets.Sqlite, s => s
-           .AddSource("Leads", (ReportContext c) => c.Sales.Leads)
-           .AddSource("Tours", (ReportContext c) => c.Sales.Tours))
-    .Store("Marketing", ProviderPresets.SqlServer, s => s
-           .AddSource("Campaigns", (ReportContext c) => c.Marketing.Campaigns));
-   ```
-   A store without a preset is valid: an in-memory list (the app's rules, built-ins), or an unmeasured provider (no
-   preset, no promise, 098.3). Sources registered outside a store use the shaper's preset (`o.Provider`), so an app on
-   one database writes nothing new.
-4. A union's branches and a request's joined sources must be in one store, checked when the request is planned (a
-   400, as the context check gives today, which stays as a safety net); that store's preset checks the whole query,
-   branches, top layer and joined sources. Each blend side uses its store's preset; the top layer follows 2.
-5. Describing and completing read the store's preset from the registration, so they need no context.
-6. `MappedOnly(model)` moves to the preset (`ProviderPresets.Sqlite.MappedOnly(salesModel)`), so each store is
-   narrowed by its own model; it doesn't apply in memory. Today it's chained on the shaper's filter once per model
-   (Shapely Lens R1), which narrows a CLR type mapped in two models by both. How a store gets its model at startup
-   with less code (today a context from `IServiceScopeFactory` in `Configure`) is for theme 5's setup path. Added
-   the same day, from theme 2 item 5.
-**Considered:**
-- **A preset per source (097.5):** repeats one fact per source and lets sources of one database disagree; a union or
-  join must pick one.
-- **A preset per `DbContext` type:** a source's factory may take a context that holds several (`ReportContext`), and
-  only the factory knows which one a source reads; describing runs without one.
-- **Detect the provider from the query at read time:** describing and completing have no query; core can't see EF.
-  A read-time check that a store's sources really use its preset's provider (in the add-on) is left out until it's
-  known whether EF exposes the context from an `IQueryable` cleanly.
-- **`Database` as the name:** a store can be a static list or a provider that isn't a database.
-**Consequence:** `AddSource(name, factory, preset)` from 097.5 isn't built; stores are. A misregistered store (a
-SQLite context under the SQL Server preset) isn't detected. The name `Store`: theme 4.
-
-**Settled in the build (2026-12-10, step 4c):**
-7. The API is `builder.Store(name, preset, s => s.AddSource(…))`, both `AddSource` forms on `StoreBuilder` (name
-   confirmed by the owner); `preset` may be `null` (no preset, 3). Store names are unique ignoring case, as source names are, and source
-   names stay unique across stores. `SourceDescription.Store` names the store (109.4), `null` outside one.
-8. A store's policy is the app's (`QueryShaperOptions.SelectorPolicy` and a factory's policy) `And` the store's
-   preset; its options take the preset's unsortable types, unsupported conditions, navigations and fold. The shaper
-   switches to the store's when it resolves a source: a table, a cursor table, a union, describing and completing.
-9. Unions (4): every branch's source in one store, else a 400 at `dataSource.union[i].dataSource.source` naming both
-   stores ("in no store" for one outside). Relations: read from a store's source, a relation whose target is in
-   another store, or in none, is unavailable, with the reason as its error (a 400 at the column or at
-   `dataSource.join[i].relation`). From a source outside any store, the existing one-context check alone applies.
-10. Startup: a store's preset runs its startup steps with the shaper's (110.4); a store that can't fold accents
-    refuses a search with `ignoreAccents` configured on the type of one of its sources (the shaper's own preset keeps
-    the coarser check of 097.8, since the app's own queries can be of any type).
-11. In memory (2): the app's rules apply on a blend's top layer and in a row set, completion and descriptions
-    included, and neither the shaper's preset nor a store's.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 100: A table order names a column or a field (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 3, item 2. Additive.
-**Context:** a `TableRequest` orders by 0-based column (`{ "column": 2 }`, the keys first), the index the result's
-`columns` array uses; a `QueryRequest` orders by any selector (`{ "field": "Reviews.Stars|Average()" }`), shown or
-not. So a table can't order by a value it doesn't show (orders by `CreatedAt` without that column, categories by
-`Count()` without showing it): the client adds the column and hides it. Ordering by name alone isn't possible either,
-since a table's columns are selectors with no names.
-**Decision:**
-1. `TableOrder` takes `column` (the index, as today) or `field` (a selector); exactly one, else a 400 at `order[i]`.
-2. A `field` parses as a column would: on each row without `groupBy`; with it, a key or a value read on each group
-   (`Count()`, `Sum(Amount)`), as `having` is. On a union it uses the union's column names, on a blend's top layer
-   `alias.Column`. Errors point to `order[i].field`.
-3. The usual order guards apply (`MaxOrders`, `UnsortableTypes`, the member filter with 096's function rules); it
-   counts toward no column cap.
-4. The result is unchanged: a `field` that isn't shown doesn't appear in `columns`.
-5. A cursor table carries a hidden order value in its cursor, as it does the key tiebreakers (how the cursor encodes
-   it is checked when building).
-**Considered:**
-- **Keep the index only:** the gap stays, and tables and grids keep two meanings of an order.
-- **Replace `column` with `field`:** one form, but sorting by a shown, complex column means writing it twice, and
-  every client breaks.
-- **Named columns in table requests (`"columns": { "Share": "…" }`), ordering by name:** a larger feature (names in
-  results); for theme 4 if it's ever wanted.
-**Consequence:** two ways to order by a shown column (`column: 1` or `field: "Quantity"`). Saved reports that order by
-`field` survive reordered columns. Theme 4's "generic vs. table methods" check notes that orders are aligned.
-
-**Settled in the build (2026-12-10, step 4g):**
-6. `TableOrder.Column` becomes `int?` (no longer `required`), with `Field` beside it and a `TableOrder(string field,
-   direction)` constructor. An order with neither is a 400 at `order[i]` where it was a `JsonException`: a source
-   break for code that reads `Column` as `int`, noted in the upgrade guide.
-7. A field isn't a hidden column: it's an order on its own value (SQL `ORDER BY` on the expression), so it's never
-   read unless a cursor needs it. In a cursor table it's one of the keyset's values, which is 5's hidden value.
-8. With `groupBy`, a field written as a `groupBy` key is that key (so ordering it twice is a 400); anything else is
-   read on the group, and a key in another form is the "reads the group's key" 400 with an order's advice. A
-   collection gets the per-group message ("not one per group").
-9. A field that's computed after reading (an in-memory function, `Previous`) is a 400, as an order on such a column
-   is. Union, row set and blend rewrites, and join aliases, rewrite `order[i].field` like the other selectors.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 101: The numeric promise, and `Round` rounds half away from zero everywhere (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 3, item 5. Complements 098.2's promise; changes
@@ -4940,119 +2752,16 @@ holds in arithmetic too.
     the literal as written (`Price * 1.1`, not `1.1m`).
 
 ### 104: A cursor is for stable paging; it covers grouped tables and joins (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 4, feature matrix, cursor gap. To build.
-**Context:** a cursor table needs an order that ends in a unique key, and today that key comes only from the source
-entity's default order (`ConfigureDefaultOrder<T>`) or the `uniqueKey` callback. So grouped tables, joins, unions,
-row sets and blends are a 400 that says "page by number", with no reason given beyond that.
-**Decision:**
-1. A cursor's purpose is stable paging: no row repeated or skipped when data changes between pages, and one paging
-   style for infinite scroll. It's offered wherever the engine can know a unique key, even where it reads no less
-   than paging by number.
-2. A grouped table can be paged by cursor. The group keys together are the unique key, appended to the order as the
-   default order is for rows. The `after` condition applies to the grouped rows (after `having`).
-3. A table with joins can be paged by cursor. The unique key is each joined source's key (its default order or the
-   `uniqueKey` callback) in join order. A joined source without one is the same configuration error as a lone
-   source without one.
-4. Row sets and blends stay refused on purpose: they're read whole in memory and don't change between pages, so
-   paging by number is already stable. The 400 says so.
-5. Unions come later (a branch tag plus each branch's key): the 400 stays until then, as a ROADMAP item.
-6. `Previous` / `Next` in a cursor table stays refused (the page has no rows before it).
-**Considered:**
-- **A cursor only where it reads less (single sources and joins):** a client's infinite scroll would have to switch
-  paging styles as soon as a report groups.
-**Consequence:** additive. Cursors issued today keep working (the fingerprint covers the order, which is unchanged
-for per-row tables without joins).
-
-**Settled in the build (2026-12-10, step 4g):**
-7. A grouped cursor orders by the request's orders and then every key, through the keyset (so the order and the
-   `after` condition place empty values the same way), and applies `after` to the groups after `having`. A key that
-   can't be ordered (`UnsortableTypes`) is a 400 at `groupBy[i]`; a key filled in after reading is constant and left
-   out.
-8. `Keyset<T>` is built from order expressions as well as selectors, and sorts by its own keys; a selector order's
-   fingerprint is unchanged, so cursors issued before still work.
-9. A joined cursor reads the sides' keys (`ConfigureDefaultOrder`, or the primary key through the reader's
-   `uniqueKey`), as a number-paged join does; a side with none is the lone source's `InvalidOperationException`,
-   naming its type. Grouped joins need no side keys.
-10. The 400s: a row set or blend says it's read whole and paging by number is already stable; a union says "not yet"
-   (a Phase 6 item in the ROADMAP).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 105: Trusted keyset paging; no trusted `let` or `Previous` / `Next` (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 4, feature matrix, trusted-layer gap. To build.
-**Context:** the trusted extensions on `IQueryable` (`Where`, `WhereSearch`, `OrderBy`, `Paginate`, `GroupBy`,
-`Having`, `SelectValues`, `Map`) lack three request features: `let`, `Previous` / `Next` and cursor paging.
-**Decision:**
-1. A trusted keyset method (working name `CursorPaginate`, with `CursorPaginateAsync` in the EF add-on) pages an
-   `IQueryable<T>` by cursor and returns a `CursorPage<T>`. It takes the order itself (as `Paginate` takes the page),
-   rather than reading it from an earlier `OrderBy`, and reuses `Keyset<T>`: the comparison over several keys, null
-   ordering and the encoded cursor. The order must end in a unique field; trusted code is responsible for that, and
-   the docs say so.
-2. No trusted `let`: trusted code has C# variables, and `let` exists because a client can't send them.
-3. No trusted `Previous` / `Next`: comparing a read row with its neighbor is a few lines of C# (no API for
-   one-liners).
-**Consequence:** additive. The query-shaper docs' trusted-layer section lists what has no trusted form and why.
-
-**Settled in the build (2026-12-10, step 4g):**
-4. `CursorPaginate(order, pageSize, after = null)` in `Steverzag.QueryShaper.Linq`, and `CursorPaginateAsync` in the
-   EF add-on's same class as `PaginateAsync`. No `PageRequest` overload: a client's page is `page.Size` and
-   `page.After`, one line.
-5. The add-on can't see the core's internals, so the shared building block is public: `ForCursor(order, pageSize,
-   after)` returns the existing `CursorQuery<T>`, as `TableQuery.ForPage` does for tables (working name).
-6. Empty values sort last, fixed: the order and the cursor's comparison must agree, and there are no options here.
-   The cursor's fingerprint is the shaper's for the same order, so the two read each other's cursors.
-7. A wrong call is an argument error (an empty order, a page below 1, binary values); a cursor that isn't this
-   order's is a `QueryRequestException` (path empty), since a client sent it.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 106: Neighbors and in-memory functions in union branches and blend sides (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 4, feature matrix, the cells the docs left open.
-To build.
-**Context:** a union branch is parsed by the member filter alone, so `Previous`, `Next` and the app's in-memory
-functions there are an "unknown function" 400, although they exist. A blend side reads through the full table path,
-so its columns appear to accept both, untested; but a side has no order of its own, so a neighbor follows whatever
-order it was read in.
-**Decision:**
-1. A union branch keeps refusing in-memory functions, `Previous` and `Next`; the 400 names the function and says to
-   use it in the union's columns (which run after the branches are stacked and ordered).
-2. A blend side refuses `Previous` and `Next`, with a 400 that says to use them in the blend's columns (ordered by
-   the client). The app's other in-memory functions are allowed in a side: they read only their own row. Both get
-   tests.
-3. Confirmed: `Previous` / `Next` stay in columns only, also where everything runs in memory (row sets, the blend's
-   top layer). A neighbor depends on which rows a filter keeps, so a neighbor in a filter would be circular; SQL
-   refuses window functions in `WHERE` for the same reason. A client adds a column (`Revenue - Previous(Revenue)`)
-   instead.
-**Consequence:** a side column using `Previous` / `Next` becomes a 400 (it ran before, in an order nobody chose).
-Branch errors change wording only.
-
-**Settled in the build (2026-12-10, step 4g):**
-4. A branch column that parses only with the in-memory functions is a 400 at it: "'Previous' is computed after the
-   rows are read, and a branch's rows are read in the database. Use it in the union's columns, which are computed
-   after the branches are stacked and ordered." The function named is the first in-memory one the column uses.
-5. A side's neighbor column is found from the side's read plan (which columns read neighbor rows), so the 400 is at
-   `dataSource.blend[i].columns.Name`, naming the column's text. `Format` and the parse family run in a side.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 107: What the client chooses is read asynchronously (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 4, sync vs. async. To build.
-**Context:** every core read has an EF async form and the reverse. But the sync forms that read named sources
-throw `InvalidOperationException` (a 500) when the request reaches something read asynchronously: a row set (its
-resolver is async), a blend (it reads its sides while planning) or a source with an async factory. The client
-decides what a request reaches, so a client can make a working sync endpoint fail. A sync row-set resolver
-overload was considered and set aside: the static case is already `ValueTask.FromResult(…)` (no API for one-liners),
-and an endpoint would still fail or not depending on the key the client sends.
-**Decision:**
-1. When the client chooses what's read (a request's `dataSource`), only async forms exist. Removed: the sync
-   `IQueryShaper.QueryTable(TableRequest, …)`, `QueryCursorTable(TableRequest, …)`, `Complete(TableDataSource, …)`,
-   `CompleteWithInMemory(TableDataSource, …)` and `DescribeSource(TableDataSource, …)`; the sync extensions
-   `Table(shaper, request)`, `CursorTable(shaper, request)` and `Validate(shaper, request)`. Their async forms stay.
-2. When the app chooses (it passes its own `IQueryable<T>`, or a type), sync forms stay: `Query<T>`, `Page`,
-   `CursorPage`, `Table<T>(source, request)`, `CursorTable<T>(source, request)`, `Validate<T>`,
-   `Complete(Type, …)`, the trusted extensions, and the catalog reads (`DescribeSources`, `DescribeSource(name)`).
-3. The "read it asynchronously" exceptions go away with the sync paths that threw them.
-4. The static row-set case is documented: `(db, key, ct) => ValueTask.FromResult(…)` costs no wait and no
-   allocation.
-**Considered:**
-- **A 400 on the sync path:** the client gets a sensible error, but a sync endpoint quietly supports less.
-- **A sync row-set resolver overload:** see Context.
-**Consequence:** breaking for apps calling the removed sync forms; the fix is the async form (and `await`). The
-async forms' default interface implementations no longer delegate to sync ones.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 108: QueryShaper builds generic selectors only; PropertySelectors keeps both forms (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 4, PropertySelectors generic vs. non-generic.
@@ -5132,32 +2841,7 @@ names from this sprint (unreleased); B, released working names; C, consistency a
 type can't forward), and the upgrade notes list every one.
 
 ### 110: A preset reads its model from the context type (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 5, the setup path. To build.
-**Context:** both demos open a DI scope in `Configure` only to get a `DbContext`'s model for `MappedOnly` and
-`NavigationsOf` (Shapely Lens about 15 lines, Shapely Shop 8). 098 folds the three `Provider…` settings into one
-preset; the model is what's left. Lens also applies the Sales preset to the Events database.
-**Decision:**
-1. `preset.MappedOnly<TDbContext>()` (EF add-on) records the context type; the add-on reads its model once from DI,
-   on first use, as the demos do by hand. One database: `o.ProviderPreset = PostgreSqlPresets.Default.MappedOnly<AppDbContext>()`.
-   Several: one preset per store (`b.Store("Sales", SqlServerPresets.Default.MappedOnly<SalesDbContext>(), …)`).
-2. `NavigationsOf` folds into it: once a preset knows its model, joins follow that model's navigations. The separate
-   option goes away.
-3. `MappedOnly(model)` stays for apps that already hold a model (tests, compiled models).
-4. The hook through which the core hands `IServiceProvider` to the add-on is settled in the build; the app writes no
-   call for it.
-**Consequence:** the scope-in-`Configure` pattern disappears from the docs and demos (demo changes go through their
-own sessions). Breaking for `NavigationsOf`.
-**Settled in the build (2026-12-10, step 3c):**
-5. The hook (point 4) is `QueryPreset.AtStartup(Func<IServiceProvider, QueryPreset, QueryPreset> step)` (working
-   name), public so the EF add-on uses it like any third party (118). `AddQueryShaper` registers a post-configure of
-   `QueryShaperOptions` that runs the steps once, when the options are first built; a shaper given a preset whose steps
-   never ran refuses to start.
-6. `MappedOnly<TDbContext>()` reads the model through `IDbContextFactory<TDbContext>` when one is registered, else from
-   a scoped `TDbContext`; neither registered is a startup error that says so.
-7. Navigations live on the preset (`QueryPreset.Navigations`); `QueryShaperOptions.Navigations` and `NavigationsOf`
-   are removed, and `MappedOnly` sets both the policy and the navigations from one model.
-8. `MappedOnly` is on the preset only (099.6): `SelectorPolicy.MappedOnly` and the `DbContext` overloads are removed.
-   The extension class is `ModelPresets`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 111: Namespaces for the sprint's new types (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 5, namespaces. To build with the types.
@@ -5171,18 +2855,7 @@ its building blocks, `MappedOnly<TDbContext>()` and every provider package's pre
 `CursorPaginateAsync` in `Steverzag.QueryShaper.Linq`; `CursorTablePage` / `CursorTableQuery` stay in the root.
 
 ### 112: `PaginatedList<T>` carries its items in `Items` (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 5, demo helpers. To build.
-**Context:** `PaginatedList<T>` implements `IReadOnlyList<T>`, so System.Text.Json writes it as a bare array and
-drops `PageIndex`, `TotalCount` and the rest. Shapely Shop wrote `QueryPage<T>` and `ToResponse()` to get them back.
-`CursorPage<T>` and `TablePage` are plain objects and serialize whole.
-**Decision:**
-1. `PaginatedList<T>` is no longer a list: its rows are in `Items` (`IReadOnlyList<T>`), like `CursorPage<T>`, and
-   it serializes as `{ items, pageIndex, pageSize, totalCount, totalPages, hasPreviousPage, hasNextPage }` with no
-   converter. The name stays (109.10); its "it's a list" reason no longer holds, the concept does.
-2. `TablePage` gains `HasPreviousPage` / `HasNextPage`, matching `PaginatedList` field for field.
-**Considered:** a JSON converter that writes the list as an object: the type would serialize unlike how it reads in
-C#.
-**Consequence:** breaking for code that enumerates or indexes the page (`page.Items` instead).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 113: The function catalog through a policy; `IQueryShaper.Policy` (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 5, demo helpers. To build with 096.
@@ -5198,169 +2871,22 @@ rules.
 **Consequence:** additive.
 
 ### 114: The in-memory function set is public (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 5, demo helpers. To build.
-**Context:** to mark in-memory functions in completion, Shapely Lens rebuilds the set from
-`SelectorRegistry.Set<IInMemoryFunctionSelector>()`, importing `PropertySelectors.Registration` and
-`QueryShaper.Extensibility` for a question the library answers internally (`InMemoryFunctions.Set`).
-**Decision:** the set is public in QueryShaper's root as `QueryShaperFunctions.InMemory` (`f.Set ==
-QueryShaperFunctions.InMemory`). No `IsInMemory()` extension on top (no API for one-liners).
-**Consequence:** additive.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 115: Contracts kept apart inside one package, ready to split (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 6, non-relational sources. To build.
-**Context:** a non-relational source such as Elasticsearch is another provider, and QueryShaper shouldn't know which
-provider runs a request. QueryShaper holds two layers: the contracts (requests, the filter tree, results,
-descriptions, limits, exceptions), plain data and already source-neutral, and the engine that turns a request into
-an `IQueryable`. A second engine would read the same contracts (grids map to a search DSL; grouped tables to
-aggregations; joins and unions would be refused by its preset; blends would work if they read sides through the
-engine). A `MediatR.Contracts`-style package now means another package to release with no second engine to need it.
-**Decision:**
-1. No `Abstractions` package and no new namespace now. A type moved to another assembly keeps its full name through
-   `[TypeForwardedTo]`, so the namespace needn't change; a new one would break every `using` and undo 082's single
-   `using`.
-2. The contract types move into a `Contracts/` folder of `Steverzag.QueryShaper` (folders needn't match namespaces,
-   082.7).
-3. An architecture test fails if a contract type exposes an engine type (`IQueryable`, `Expression`, anything from
-   EF) in a public member, or depends on a non-contract QueryShaper type. It stands in for the compile-time check a
-   separate package would give.
-4. "Contracts carry no engine types" is part of the 1.0 promise.
-5. When a second engine exists: create `Steverzag.QueryShaper.Abstractions`, move `Contracts/` into it, forward each
-   type from `Steverzag.QueryShaper`, and extract the engine interface from the two real engines (a store, 099, would
-   carry an engine besides its preset). No user code changes.
-**Considered:** the package now (another package to version and release); an `IQueryEngine` interface now (shaped by
-one implementation, likely wrong).
-**Consequence:** none for users.
-**Settled in the build (owner, 2026-12-10, step 3a):**
-6. `ConditionNode.Field` is a `string`, like `OrderParameters.Field` and every field of `TableRequest`; the engine
-   parses it. A parsed `PropertySelector` exposes `Expression` (`PropertyAccess`). Rejected: allowing PropertySelectors
-   types in contracts. Breaking.
-7. `PaginatedList<T>.Create(IQueryable<T>, …)` is removed: a result doesn't read queries; `Paginate` does the same.
-8. The descriptions keep `FunctionMatch` and `OperatorMatch` (PropertySelectors.Metadata): the grammar's catalog,
-   shared by any engine. The architecture test allows these two by name and follows any other PropertySelectors type
-   through its public members. Rejected: a QueryShaper-owned function description (breaking for describe consumers,
-   duplicates the catalog).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 116: The provider recipe: tests assert the preset, probes draft it (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 6, more EF providers. To build.
-**Context:** adding a provider today takes a fixture, one test subclass per test class (about 26), presets in three
-classes (one under 098), reading four probes' failures by hand, and editing 32 expectations that branch on a closed
-`Provider` enum. The enum is what stops a third party from using the test kit (098.6): they can't add their provider
-to it.
-**Decision:**
-1. Provider tests assert the promise against the fixture's preset, not a provider name: the request runs and returns
-   the right rows, or the preset refuses it with a 400. Branches on `Provider` become preset lookups.
-2. Genuine data quirks (SQL Server's datetime precision, for example) are properties the fixture declares. The
-   `Provider` enum goes away.
-3. The probes write a draft preset: what failed, in preset terms ("hide `AddDays` on `DateTimeOffset`", "`TimeSpan`
-   unsortable"), instead of raw test failures.
-4. The recipe is documented: a fixture, the probes, the preset from their draft, one test subclass per test class,
-   the kit.
-5. How the kit is published goes with versioning (theme 6, package layout).
-**Consequence:** internal to the test project; the 32 branches are rewritten.
-**Settled in the build (owner, 2026-12-10, step 3d):**
-6. The fixture (`ProviderFixture`) declares `Name` (for report lines) and `Preset`; a test that depends on what the
-   database can run reads the preset (`UnsortableTypes`, `UnsupportedConditions`, `Policy`).
-7. Data quirks are virtual properties on the fixture, defaulting to the common behavior: `UtcOnlyTimestamps`,
-   `DurationsWithinOneDay`, `ReadsDateLiteralColumns`, `FailsOnOverflow`, `ComparesComputedDecimals`, `NullsSortHigh`,
-   `ComparesCase`, `FoldsNonAsciiCase`, and `OnCreatedAsync` for setup such as PostgreSQL's `unaccent` extension. The
-   seeds take the quirks they need, not a provider.
-8. What the interceptors cover today (decimal rounding, double rounding to digits, `DateTimeOffset` adds, date
-   differences and their fallback SQL, accent folding SQL) are fixture properties too, until presets carry function
-   rules (097); then they move into the preset. 116.3, the probes' draft preset, is built with those rules (step 4).
-9. Every provider fact sits on the fixture, so a provider's test subclasses are empty: one file per provider holds the
-   fixture and its subclasses (`tests/Steverzag.ProviderTests/SqliteTests.cs`). The checks that compare the three
-   presets (`PresetConsistencyTests`) stay in the repository's test project, which references all three packages.
-
-**Settled in the build (2026-12-10, step 4b):**
-10. The gap properties of 8 are gone: the tests run through `fixture.Shaper`, a shaper with the fixture's preset, and
-    count a selector as refused only on the function rule's error ("isn't available for"). `DateDifferenceSql` and
-    `AccentFoldingSql` stay, as the SQL each preset's version is expected to write.
-11. The draft (3) is `PresetDraftProviderTests`: it runs the probes without a preset and writes C# lines
-    prefixed `DRAFT|<name>|`: `Only<T>(…)` with the members that pass on every column of each framework type,
-    `ExceptFunctions(…)` per built-in and piped type that fails (a new `FunctionProbe`, which checks translation only),
-    `UnsortableTypes` and `UnsupportedConditions`. It never fails; choosing a provider version (`RewriteBuiltIn`)
-    over a refusal is the preset author's call. On the three supported databases, its output matches what their
-    presets hide or rewrite.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 117: The EF family versions in lockstep; the test kit is a package (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 6, package layout. Applies from 1.0.
-**Decision:**
-1. The EF base package and every provider package (`.Sqlite`, `.SqlServer`, `.PostgreSql`) share one version
-   number, its major following EF Core's (037), as EF Core's own provider packages do. A preset fix for one provider
-   releases the family with a patch. Lockstep is the number, not the day: a provider package can ship a major later
-   when its EF provider does (Npgsql's usually follows EF by weeks).
-2. The repository split stays as 039: PropertySelectors in one repository; QueryShaper and the whole EF family in
-   the other.
-3. The provider test kit (116) is published as `Steverzag.QueryShaper.EntityFrameworkCore.Specification.Tests`:
-   the abstract xUnit test classes, the fixture base and the probes, versioned with the EF family, after EF Core's
-   own `…Specification.Tests` packages.
-**Settled in the build (owner, 2026-12-10, step 3d):**
-4. The kit is in `src/` and packs like the family's packages: it references the EF base, `xunit.extensibility.core`
-   and `xunit.assert`, and no provider or Testcontainers. Its namespaces are
-   `Steverzag.QueryShaper.EntityFrameworkCore.Specification.Tests` (test classes) and `….Infrastructure` (fixture
-   base, seed model, probes). Only the fixture base is documented; CS1591 is off for the test classes.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 118: Provider packages are built on public API only (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 6, extension points. To build with 098.
-**Context:** `InternalsVisibleTo` appears once, for PropertySelectors' own tests; the EF add-on is built on
-QueryShaper's public API (`IQueryShaperPipeline`), so a third party could write it today. After 096–098 a provider
-package also builds a preset, defines provider versions of built-ins, and verifies them.
-**Decision:**
-1. Our provider packages (`.Sqlite`, `.SqlServer`, `.PostgreSql`) use only the EF base's and the core's public API;
-   never `InternalsVisibleTo`. Whatever they need that's internal becomes public, so a third party has it too. The
-   architecture test (115) checks that no library grants `InternalsVisibleTo` to a provider package.
-2. Provider versions of built-ins are defined with the same public registration API apps use (`FunctionSignature`,
-   `FunctionOptions` with `Override`, 109.3), scoped to the preset instead of the global registry: one way to define
-   a function, for an app or a provider.
-3. The preset's building blocks are public (098.3); the published kit (117) verifies the result.
-**Consequence:** additive; it fixes what "public building blocks" has to cover when 098 is built.
-**Settled in the build (owner, 2026-12-10, step 3b), amending 098.1, 109.5 and 111:**
-4. The preset type is in the core, in the root namespace: the shaper's options, stores (099), describing and
-   completing read it without EF, and nothing in it is EF-specific (a policy, sets of types and conditions; later
-   function rules, provider versions, accent folding, an overflow hook). Only the provider packages' presets classes
-   stay in `Steverzag.QueryShaper.EntityFrameworkCore`.
-5. The core doesn't say "provider": the type is `QueryPreset` and the option `QueryShaperOptions.QueryPreset` (working
-   names). It holds `Policy`, `UnsortableTypes` and `UnsupportedConditions`; an app adjusts one with `with`.
-6. `QueryShaperOptions.UnsortableTypes` and `UnsupportedConditions` are removed: what the database can't run is one
-   setting (098.1). The app's own rules stay on `QueryShaperOptions.SelectorPolicy`; the shaper allows a member only if
-   both allow it.
-7. An architecture test checks that no library grants `InternalsVisibleTo` to a provider package (118.1).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 119: Three kinds of error; failures caused by the data are a 400 (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 7, the error rule. To build with 098.
-**Context:** the checked layer turns every request problem into `QueryRequestException` with a path; app mistakes
-throw `InvalidOperationException` / `ArgumentException`; the trusted layer throws raw exceptions, its caller owning
-its input. What still reaches a 500 depends on the data: only overflow is caught (`ValueOverflow`: SQLSTATE 22003,
-SQL Server 8115 / 232). Division by zero is a 500 on SQL Server and PostgreSQL, `null` on SQLite, a 500 in memory on
-`int` and `null` in in-memory columns; a date out of range (SQL Server 517, PostgreSQL 22008) is a 500.
-**Decision:**
-1. **The request's fault, found before running:** `QueryRequestException`, a 400 at the request's path (as today).
-2. **The app's fault:** `InvalidOperationException` / `ArgumentException`, at startup wherever possible (as today).
-3. **The data's fault while running:** a `QueryRequestException` (400) at the request level that names what failed
-   on the data (overflow, division by zero, a date out of range) and lists the selectors that could cause it, as the
-   overflow hint does. `ValueOverflow` becomes a general data-error guard; each preset's hook (098) recognizes its
-   provider's codes, and in memory the matching .NET exceptions (`OverflowException`, `DivideByZeroException`, an
-   `ArgumentOutOfRangeException` from date math) map the same way.
-4. What's left as a 500 is a server problem (connection, timeout) or a provider without a preset (no promise, 098.3).
-**Consequence:** the known data 500s become 400s; division by zero's own semantics are decided apart (120).
-**Amended by 120 (same day):** division by zero gives `null` everywhere, so it never reaches this guard.
-
-**Settled in the build (2026-12-10, step 4e):**
-5. The kinds are `DataError` (`Overflow`, `DateOutOfRange`) and the preset's hook `QueryPreset.RecognizeDataError`
-   (`Func<Exception, DataError?>`; names confirmed by the owner, with `IQueryShaperPipeline.DataErrorOf`), in the core: stores and in-memory reads use it, and nothing in it is
-   EF's. The SQL standard's codes (`DbException.SqlState` `22003`, `22008`) and .NET's `OverflowException` are
-   recognized without a hook; a hook is asked first, about the exception and each inner one.
-6. .NET's date arithmetic is recognized by `ArgumentOutOfRangeException.ParamName` (`value`, `months`, `years`), the
-   names `DateTime`, `DateTimeOffset` and `DateOnly` give: the BCL hides its throwing frames, so the stack can't tell.
-7. The shaper answers through `IQueryShaperPipeline.DataErrorOf(exception)`, with a default implementation for a
-   hand-written pipeline; the registered shaper asks its preset and its stores' presets. The EF add-on's readers wrap
-   their reads in it (the former `ValueOverflow`). A date error lists the request's `Add…()` date functions, as an
-   overflow lists the casts.
-8. SQL Server's numbers (8115, 232, 220; 517 for a date) move into `SqlServerPresets.Default`'s hook, calling
-   `SqlException` directly (098.5); the base add-on no longer matches type names. PostgreSQL's codes are the SQL
-   standard's, so its preset needs no hook. SQLite gives `null` for a date past its range, and wraps or saturates
-   numbers, so it rarely reaches the guard (`ProviderFixture.FailsOnDateOutOfRange` is `false` there).
-9. A `let` value computed in memory (one that reads no rows) maps the same way, at its path (`let.far`).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 120: Division by zero gives `null` everywhere (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 7. To build. Amends 119.3: division by zero is no
@@ -5390,64 +2916,10 @@ author writes `If(Orders == 0, null, Revenue / Orders)`.
    `Max(DateOnly("2000-01-01"))` still fail on SQL Server: after 1.0.
 
 ### 121: A client reads only messages the libraries wrote (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 7, message style. To build.
-**Context:** the style is consistent (one or two sentences, what's wrong then what to do, names in single quotes,
-paths like `filters[0].value`). Fifteen sites forward a wrapped exception's `Message`; most wrap our own
-`SelectorParseException`, but some forward .NET's text (`FilteringExtensions`: `InvalidCastException`,
-`FormatException`, `ArgumentException`; `RequestVariables`: also `InvalidOperationException`,
-`ArithmeticException`), which can name an internal type or mean nothing to a client.
-**Decision:**
-1. A wrapped exception's `Message` reaches the client only when it's ours (`SelectorParseException`,
-   `QueryRequestException`, or one of our internal types). Anything else gets a fixed message for its path ("This
-   value can't be read as a date."), and stays in `InnerException` for logs, as a hidden member's reason does.
-2. Our own throws of .NET types in value conversion (`InvalidCastException`, `FormatException` with our messages)
-   become an internal exception type of ours, so the rule is a type check.
-3. A test sends bad values of every kind (filters, `let`, cursors, casts) and checks no message carries a .NET
-   type's full name or a framework phrase.
-4. The style is written into both libraries' error docs: sentences, quoted names, paths.
-**Consequence:** some 400 messages change wording; no shape change.
-
-**Settled in the build (2026-12-10, step 4e):**
-5. Ours are `SelectorParseException`, `QueryRequestException`, `FilterNotSupportedException`,
-   `FilterConditionAndValueNotSupportedException`, the in-memory column error, and the internal `ValueCastException`,
-   `ValueFormatException`, `ValueOverflowException` and `ValueArgumentException`, which derive from the .NET types
-   they replace: `FilterValue`'s public casts still throw `InvalidCastException` and the rest.
-6. The fixed messages: "This value can't be used with '{field}'." at a filter's `value`; "This value can't be
-   computed." at a `let`, unless it's a data error (119.9).
-7. The sweep found no .NET message reaching a client today; it found our own message printing a list's .NET type
-   (`System.Collections.Generic.List`1[…]`), now "A list cannot be used for type int; use 'In' …". The JSON
-   converter checks an empty group itself instead of forwarding `ArgumentException`'s "(Parameter 'Filters')".
-8. `MessageLeakTests` sends 29 bad requests (filter values of every kind, `let`, casts, cursors) and checks no
-   detail carries a .NET type name or a framework phrase.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 122: Safe defaults for a public endpoint; blends are opt-in (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 8, guard rails. To build.
-**Context:** the limits on what the database does (selector length 2,000 and depth 32, 50 filters, 100 list values,
-10 orders, page 100, 5 group keys, 3 joins, relation depth 3, 10 branches, describe depth 5) are safe for a public
-endpoint. What a request holds in server memory isn't: a blend row is a fixed slot type of about 1 KB, so the
-defaults (4 sides of 50,000 rows, 100,000 blended rows) let one request hold some 250–300 MB.
-**Decision:** these are defaults only; every one is a `QueryShaperOptions` property an app sets to any value, with
-no ceiling (startup checks only that a value makes sense).
-1. Blends are opt-in: `MaxBlendSides` defaults to 0 and a blend is a 400 ("This endpoint doesn't blend.") until the
-   app sets it; 0 is a valid value. Row sets are already opt-in (`AddRowSets`).
-2. When enabled, the in-memory defaults are 10,000 rows per side (`MaxBlendSideRows`) and 20,000 blended rows
-   (`MaxBlendRows`), some 30–50 MB at worst.
-3. The docs give the worst-case memory beside each in-memory limit.
-4. `MaxAggregates` caps every table column, not just aggregates: it becomes `MaxColumns` (and in `QueryLimits`).
-5. Command timeouts, rate limiting and request body size are ASP.NET's and EF's settings, listed in "What the
-   libraries leave to you".
-**Consequence:** breaking for apps that blend (they set `MaxBlendSides`) and for those that rely on the larger
-defaults or on `MaxAggregates`.
-
-**Settled in the build (2026-12-10, step 4f):**
-6. Only the three blend options changed defaults; the row-set caps (`MaxRowSetRows` 50,000) stay, since a row set
-   is already opt-in and a table reads it through one source. 4 is named as the usual `MaxBlendSides` in its docs.
-7. The worst-case memory sits in the XML docs of `MaxBlendSideRows` (about 10 MB) and `MaxBlendRows` (about 20 MB),
-   and in the blend section of `query-shaper.md`.
-8. "Time, rate and size" is a row of "What the libraries leave to you": EF's `CommandTimeout`, ASP.NET's
-   `AddRateLimiter`, Kestrel's `MaxRequestBodySize`.
-9. The test helpers that blend opt in with `MaxBlendSides = 4`, as an app would. Shapely Lens blends, so it sets
-   `MaxBlendSides` when it moves to this release (its own session).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 123: Property-based tests for the parser and the request binder (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 8, fuzzing. To build.
@@ -5498,26 +2970,7 @@ item if the property tests keep finding bugs.
    is needed.
 
 ### 124: The trust model in one place; `MaxValueLength` (2026-12-09)
-**Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 8, the trust model. To build (docs and one option).
-**Context:** what the libraries promise about client input is spread over `query-shaper.md`'s Security section, the
-"two layers" section, PropertySelectors' "What's left to you", and decisions 047, 060, 108, 119 and 121. The
-Security section also says no option limits the length of a single filter value.
-**Decision:**
-1. A "Trust model" section opens Security in `query-shaper.md`; PropertySelectors' docs link to it and keep a short
-   version for apps that use it alone. Four parts: who is trusted (app code and configuration, not anything in a
-   request); what the libraries promise for client input (only what the policy allows is reachable on every path
-   client input takes, a hidden member reads as missing, the guard rails hold, only the libraries' messages reach a
-   client, with a preset a request runs right or is a 400); where the promise stops on purpose (the trusted layer
-   and plain parses, row-level access and navigations, query cost, custom functions and `ConfigureSearch`
-   expressions, HTTP); and a checklist for a public endpoint.
-2. `QueryShaperOptions.MaxValueLength` (default 1,000 characters, configurable like every limit, 122) caps a single
-   filter value, as `MaxSearchLength` caps `search`; it's in `QueryLimits` too.
-**Consequence:** a filter value longer than 1,000 characters becomes a 400 unless the app raises the limit.
-
-**Settled in the build (2026-12-10, step 4f):** 2 is built: a text value, and each text in a list on its own, is
-checked where the list count is (`filters`, `having`, groups, union branches and blend sides alike), a 400 at the
-`value`: "A value can be at most 1000 characters long, not 1001.". Numbers, dates and the rest aren't text, so they
-aren't measured. The startup check wants at least 1. Part 1, the trust model section, goes with step 7.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 125: An app's function shadows a built-in of the same name; no `Override` flag (2026-12-09)
 **Status:** accepted (owner, 2026-12-09). Prerelease sprint, theme 9, grammar freeze. To build with 096. **Amends
@@ -5700,69 +3153,10 @@ Server) aren't inlined; widening the kit's probe to them is the way to find out 
 column losing Unicode characters isn't fixed by a constant and stays out of this decision.
 
 ### 133: A condition field compared with true or false is the condition itself (2026-12-11)
-**Status:** accepted (owner, 2026-12-11). Prerelease sprint, step 6g (database side). An exception to 127.2 for
-condition fields.
-**Context:** a filter on a condition field (`{ "field": "Fee > 50", "condition": "Equals", "value": true }`) compared
-the condition with a bool parameter: `WHERE CASE WHEN [Fee] > @v THEN 1 ELSE 0 END = @p` on SQL Server,
-`WHERE (Fee > @v) = @p` on PostgreSQL and SQLite. No database can use an index on `Fee` for that, so each such filter
-scanned the table. The rest of the SQL read in 6g was already lean: counts without order or values, paging, cursor
-predicates an index can seek, joins as joins, `UNION ALL`.
-**Decision:**
-1. When a filter's or a having's field is a non-nullable `bool` computed from an expression (a condition, a logical
-   operator, a function such as `Text|Contains("x")`), and its condition is `Equals` or `NotEquals`, the predicate
-   is the field itself (`Equals true`, `NotEquals false`) or its negation (`Equals false`, `NotEquals true`).
-2. The true/false value is then part of the query's shape, not a parameter: a condition field compiles at most two
-   queries. The values inside the condition (`50`) stay parameters (079.7).
-3. A plain bool member (`Flag`) keeps its parameter: `[Flag] = @p` can already use an index. A nullable condition
-   keeps it too: `NotEquals true` keeps the null rows, which `NOT (…)` would drop.
-4. The provider kit's `AConditionField_IsThePredicateItself` checks the SQL equals the bare condition's (or its
-   negation's) and the rows equal memory's.
-**Considered:** keeping the parameter (every condition-field filter scans); a sargable form that keeps it
-(`(cond AND @p = 1) OR (NOT cond AND @p = 0)`, which planners don't reliably split).
-**Consequence:** found in 6g and left as is: group keys read back through a same-type cast (`CAST(RepId AS int)`, from
-`GroupByKeys`' object slots, kept in 6e); a grouped cursor's position in `HAVING`, which the planners move to
-`WHERE` (not checked against plans); a case-insensitive search's second `LIKE` on the lowered text, which a preset
-could replace (`ILIKE` on PostgreSQL, nothing on a case-insensitive SQL Server collation).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 134: Selectors the app writes in code are parsed under the preset of the store they read (2026-12-11)
-**Status:** accepted (owner, 2026-12-11). Shapely Shop finding N22 against `0.16.0-preview`; closes 097.11's first
-open point. Amends 097: a preset's versions of the built-ins reach every selector the shaper builds.
-**Context:** 097 moved the provider fixes from EF interceptors, which rewrote every query, into the preset, which
-rewrites a built-in when a selector is parsed under its policy. A client's selector is parsed under the request's
-policy (the store's preset or the app-wide one, with the caller's rules). Selectors the app writes in code were not:
-a map's `ForMember` selector is parsed and built at `AddMap`, before any preset exists, and default orders, fallback
-orders and unique keys are parsed with no policy. So the same text built two expressions: the shop's
-`ShipmentRow.DaysToShip` (`…|Round(1)`) ran `Math.Round` in .NET after EF read the raw value, while a filter on the
-same text ran `round(::numeric)` in PostgreSQL. On 0.15 the interceptor had translated both.
-**Decision:**
-1. App-written selectors are parsed under the **preset's policy** of the store being read (the store's preset, or
-   the app-wide `QueryPreset`; none means `SelectorPolicy.All`): its versions of the built-ins, its hidden members
-   and functions, its "can be null" hints. The caller's rules (`o.SelectorPolicy`, `Create(policy)`) don't apply:
-   the app's code is trusted, and a map that reads a member hidden from some callers works for all of them.
-2. It covers a map's members (`ForMember` and same-name), default orders (`ConfigureDefaultOrder`), and the orders and
-   unique keys an app passes per call (`fallbackOrder`, `uniqueKey`), wherever the shaper reads them.
-3. (Amended by 150.) Which preset: in a store's shaper (a request on a store's source), the store's; elsewhere, the preset of the store
-   whose sources read the type, when exactly one store does, and otherwise the app-wide `QueryPreset`. `IMapper`
-   (injected) and `IQueryShaper.Map` follow the same rule, by the map's source type.
-4. Maps and default orders are built once per preset and cached; `AddMap` still checks the types at registration.
-   They are checked when the root shaper is created, with the other option checks (after the presets' startup steps,
-   110.4): under each store's preset when the store has a source of the map's or order's type, and under the app-wide
-   preset otherwise. A failure is an `InvalidOperationException` naming the map and member (or the order), the
-   reason, and the store. Fallback orders and unique keys are parsed per call, under the same preset.
-5. The trusted layer (`Steverzag.QueryShaper.Linq` on the app's own `IQueryable`) has no preset and is unchanged; an
-   app that wants the preset's versions there parses with `preset.Policy.Parse<T>(text)`.
-**Considered:** parsing under the request's full policy, the caller's rules included (one path for every selector, but
-a per-caller policy would break maps for some callers, and nothing could be cached per request); applying only the
-preset's rewrites, not its hides (a hidden function would still fail in EF, as a 500 on first use).
-**Consequence:** built 2026-12-11: `Mapper` keeps each map's configuration and builds one expression per preset
-(`MappingConfiguration.Build(policy)`); `DefaultOrderConfiguration.For<T>(policy)`; `AppOrders` re-parses an order's
-text under a policy; `SourceCatalog.PresetOf(type, appPreset)`. Tests: `AppSelectorPresetTests` (core) and the kit's
-`MapProviderTests` (a map's `Round` is in the SQL on SQLite, SQL Server and PostgreSQL). Found while testing: the
-preset's version of `Round` evaluated in .NET (an in-memory source under a preset) rounds half to even on all three
-presets, the cause of Lens finding R21. A map member or default order that reads something the preset hides
-now stops startup where it used to run, a `[NotMapped]` property under `MappedOnly` included (EF ran such a map
-member in .NET in the final projection); the app writes the computation as a selector or drops `MappedOnly` for that
-type. 097.11's second point (aggregate argument types, 096.8) stays open.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 135: A preset's versions apply only where the database runs them (2026-12-11)
 **Status:** accepted (owner, 2026-12-11). Shapely Lens finding R21 against `0.16.0-preview`, and the in-memory case
@@ -5795,29 +3189,10 @@ math dropped the argument too). Core tests that showed a preset on an in-memory 
 loses them there; its own `SelectorPolicy` still applies.
 
 ### 136: `PaginatedList<T>` is renamed `Page<T>` (2026-12-11)
-**Status:** accepted (owner, 2026-12-11). Shapely Shop's 1.0 wish against `0.16.0-preview`.
-**Context:** since 1.0's results became plain values, `PaginatedList<T>` is no list: it holds `Items` and the counts.
-Its neighbors are `CursorPage<T>` (from `CursorPage`) and `TablePage` (from `Table`).
-**Decision:** the type is `Page<T>`, returned by `Page` and `PageAsync`; members and JSON are unchanged. No obsolete
-alias (the class is sealed); the upgrade guide has the row. Decisions and changelogs before this one keep the old name.
-**Considered:** keeping the name to 1.0 and renaming later (two names for a major version).
-**Consequence:** built 2026-12-11: `Contracts/Results/Page.cs`; QueryShaper 1994 and provider tests 1592 pass.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 137: With stores and no app-wide preset, every source needs a store with a preset (2026-12-11)
-**Status:** accepted (owner, 2026-12-11). Shapely Lens's 1.0 wish against `0.16.0-preview`. Amends 099.
-**Context:** a source registered outside every store, or in a store whose preset is null, falls back to
-`QueryShaperOptions.QueryPreset`. An app with a store per database (Lens) sets none, so a source registered one line
-too low got no rules: what its database's preset turns into a 400 reached the database, with no signal.
-**Decision:** when stores exist and `QueryPreset` is null, the shaper doesn't start (`InvalidOperationException`, when
-the root shaper is created) if a store has no preset ("The store 'X' has no preset…") or a source is in no store
-("The source 'X' is in no store…"). A source meant to have no database rules goes in a store with `new QueryPreset()`.
-An app with no stores, or with `QueryPreset` set, is unaffected: its outer sources use `QueryPreset`.
-**Considered:** a compile-time form (a builder that has no `AddSource` once `Store` is called): it only stops chained
-calls (the same builder takes separate statements) and would forbid the safe mix of `QueryPreset`'s outer sources with
-a store for a second database; the configuration runs the same on every start, so the check fails on the first start,
-in tests and CI. An option that requires stores (an API for one check).
-**Consequence:** built 2026-12-11 in `CheckStores`; `StoreTests` (3 new; the store tests' helper now states
-`QueryPreset = new QueryPreset()`). Lens's registration passes as it is.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 138: `Round` is C#'s `Math.Round`; the database's `ROUND` is the database's (2026-12-11)
 **Status:** accepted (owner, 2026-12-11). C# semantics review, point P1 with R1–R3. Reverses 101. Amends 135.
@@ -5893,96 +3268,10 @@ Each preset adapts to its database; where a database's function means something 
 say so and the kit asserts it.
 
 ### 144: Stores are required and bound to their context; sources and relations live in them (2026-12-12)
-**Status:** accepted (owner, 2026-12-12); built 2026-12-15. Configuration rethink after the 0.17 reports. Amends 090, 099, 137
-(and takes up the compile-time form 137 declined).
-**Context:** a preset comes from `QueryShaperOptions.QueryPreset` or a store; sources and relations are registered by
-name with a factory over the bound context, so a source can read another database than its store's, a relation can
-target another store's source (a 400 at request time), and 137's checks run when the shaper is first created.
-**Decision:**
-1. Every named source is in a store. A store is bound to its context type through a selector from the bound context:
-   `Store<TContext, TDb>(ctx => ctx.Sales, preset, s => …)` (shape: 10).
-2. The store's name is optional and defaults to `TDb`'s type name (shown as is in descriptions and messages; name the
-   store if clients see them). Two stores with the same `TDb` must be named.
-3. The app-wide preset stays, as the default store: the one direct `IQueryable` reads use when they pick no store.
-4. Direct reads pick a store with `InStore<TDb>()` or `InStore("name")`; the type form throws when more than one store
-   uses `TDb`.
-5. Source factories and relation lambdas receive only `db` (async factories `(db, ct)`). Request values (tenant,
-   region) live on the `DbContext`, such as global query filters. Reading another database's ids before scoping (the
-   async example in the docs) is no longer possible; the app sets them on the context or uses a blend. Additive later:
-   a typed scope selected from the context, `(scope, db)`, or `(ctx, db, ct)` for async factories with an EF check
-   that the returned query's provider is the store context's.
-6. `AddSource(name, factory)` keeps chaining; `AddSource(name, factory, out var handle)` also gives a typed handle
-   (carrying `TDb`). An async source's handle is another type, which relations don't accept.
-7. Relations take a handle (they read through the target source, so its factory's filters apply) or a lambda
-   `db => …` (a private target, not a named source; its scoping is the app's): `AddRelationMany` / `AddRelationOne`,
-   two overloads each. A lambda target gets a neutral label (its row type) where descriptions name a target.
-8. A relation applies to every source of its `TFrom` row type in its store.
-9. Relation checks move to the builder: same database, target row type and synchronous target are compile-time; key
-   types and names throw at registration, inside `AddQueryShaper` (the configuration class runs there). 137's checks
-   and the cross-store relation reason go away.
-**Considered:** handles only (every relation target public, more ceremony), lambdas only (no reuse of a source's
-scoping), `(ctx, db)` factories (reopen the other databases), relations per source (repeated per source of a type).
-**Consequence:** breaking configuration change: another preview before 1.0. Still lazy: `MappedOnly<TDb>()` (reads the
-model from DI) and 134's selector checks, left to N24/R24.
-
-**Signature settled (owner, 2026-12-15), before the build:**
-10. The shape of 1, with every type argument inferred (checked with a compiled stub):
-    ```csharp
-    b.Store((ReportContext c) => c.Sales, SqlServerPresets.Default.MappedOnly<SalesDb>(), s => s
-        .AddSource("Contacts", db => db.Contacts.Where(c => c.TenantId == db.TenantId), out var contacts)
-        .AddSource("WebVisits", db => db.WebVisits, out var visits)
-        .AddRelationMany("Visits", visits, (Contact c) => c.Id, v => v.ContactId)
-        .AddRelationMany("Notes", db => db.Notes.Where(n => !n.Deleted), (Contact c) => c.Id, n => n.ContactId))
-     .Store("Archive", (ReportContext c) => c.Archive, archivePreset, s => s
-        .AddSource("OldContacts", db => db.Contacts));
-    ```
-    The name, when given, comes first. An app bound to its one `DbContext` writes `(AppDb db) => db`. `AddSource` and
-    the relation methods leave `QueryShaperConfigurationBuilder` for `StoreBuilder<TDb>`. The handle is
-    `SourceHandle<TDb, T>` (name confirmed by the owner).
-11. A store's preset is required and not null; `new QueryPreset()` for no database rules. It replaces 137's check.
-12. An async source gives no handle (amends 6): nothing would accept one. Additive later.
-13. A handle from another store with the same `TDb` (a replica) compiles, so it throws at registration (completes 9).
-14. A second store with the same name, given or defaulted, throws, also from another configuration class. An app that
-    splits its configuration calls extension methods on `StoreBuilder<TDb>` from one `Store` block. Reopening a store
-    would need a rule for presets or selectors that differ; additive later.
-
-**Settled in the build (2026-12-15):**
-15. A preset stays required (owner): omitted, it would mean no database rules with no signal (137's problem), and read
-    as if it inherited `QueryPreset`.
-16. A relation's name is unique per row type within its store, so two stores can repeat it. In another store it's a
-    member that wasn't found, not a cross-store error.
-17. `WithContext` gives access to every store that reads the bound context. When the context is itself a store's
-    database (`Store((AppDb db) => db, …)`), that store is also the current one: the queries an endpoint passes itself
-    get its preset and relations with nothing else to call (amends 3: `QueryPreset` applies when no store is picked).
-    `InStore` is for when the context doesn't say which store: it holds several databases, two stores read it, or
-    nothing is bound (the preset only, since relations need the context). A store picked with `InStore` stays picked
-    when the shaper is bound again; one picked by binding is picked anew. `DescribeFields`, `Complete` and `Policy`
-    follow the current store. (Owner, 2026-12-15: needing `InStore` after binding the store's own database, as first
-    built, didn't feel right.)
-18. The check that a relation, join or union reads one context stays at request time: a selector that returns the whole
-    composite (`(ReportContext c) => c`) lets one store read two databases. A lambda target is named there by its row
-    type ("Review rows").
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 145: The shaper's checks run when the host starts (2026-12-15)
-**Status:** accepted (owner, 2026-12-15); built 2026-12-15. Settles N24/R24; completes 134 and 144.
-**Context:** what needs the final options or the app's services (limits, startup steps such as `MappedOnly<TDb>()`, 134's
-map and default order checks, `ignoreAccents`) was checked when the shaper was first resolved. In ASP.NET the app
-started, `/health` was 200, and every shaper request was a 500. Both demos reported it.
-**Decision:**
-1. `AddQueryShaper` registers the checks with `ValidateOnStart`, so a generic host fails in `StartAsync`, before its
-   hosted services (the web server included) start. The app calls nothing; no new package or public API.
-2. All of them run there, in one place: the host start creates the `IQueryShaperFactory` singleton, whose constructor
-   runs them. It validates an internal options type rather than `QueryShaperOptions`: `ValidateOnStart` reads
-   `IOptionsMonitor`, a different instance from the `IOptions` the shaper uses, so presets would start twice.
-3. Exceptions and messages don't change: an `InvalidOperationException` that names the culprit.
-4. With no host, they run at the first resolve, as before; documented.
-5. What throws inside `AddQueryShaper` (names, relation keys, invalid maps) stays there.
-
-**Considered:** running the checks that need no services at the end of `AddQueryShaper` (the roadmap's proposal): it can
-be called again and a later configuration of a type wins, so it could refuse a map the next call replaces, and the
-options aren't final there. An opt-out: an app that starts with a broken shaper is the complaint.
-**Consequence:** a behavior change. The EF model of `MappedOnly<TDb>()` is built at host start: a slower start and a
-faster first request.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 146: `Round`'s digits are C#'s range, everywhere (2026-12-15)
 **Status:** accepted (owner, 2026-12-15); built 2026-12-15. Settles N25; follows 138.
@@ -6004,15 +3293,7 @@ faster first request.
 message blames casts, the shop's complaint).
 
 ### 147: A hidden member is named as hidden to the app, never to a client (2026-12-15)
-**Status:** accepted (owner, 2026-12-15); built 2026-12-15. Settles N26.
-**Context:** a member the policy hides reads "was not found", with "is not allowed" only in the innermost exception, so a
-client can't tell a hidden member from a misspelled one (Lens counts on it). The shop met the same text in the startup
-error of its own map (134), where it misleads: the property is there.
-**Decision:**
-1. A client's error doesn't change: "was not found", the same as for a misspelled name.
-2. The selectors the app writes (maps, default orders, fallback orders, unique keys) are parsed under the preset alone,
-   and their `InvalidOperationException` gives the reason: "Property 'Price' on 'Product' is not allowed. The preset hides
-   it." Only the app's code and logs see it.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 148: An app's own functions: one C# lambda per type, and a preset's override where a database differs (2026-12-16)
 **Status:** accepted in discussion (owner, 2026-12-16); built 2026-12-16. `OverrideFunction` confirmed by the owner.
@@ -6089,130 +3370,31 @@ be added later.
 - For rounding alone: presets that strip `AwayFromZero` from a rewritten built-in, or a switch; this covers it and more.
 
 ### 149: A query that ran with no preset says so when it fails (2026-12-16)
-**Status:** accepted (owner, 2026-12-16); built 2026-12-16. Settles N28; keeps 144.17.
-**Context:** with the preset on the store and no `o.QueryPreset`, an endpoint's own query on an unbound shaper has no
-database rules and nothing says so. The shop's 96 tests passed, and one selector was a 500.
-**Decision:**
-1. The preset is the one the app picks: the current store's (`WithContext`, `InStore`), otherwise `o.QueryPreset`. A row type
-   picks nothing.
-2. When EF Core can't translate an endpoint's query, no preset was in effect and a store has a source of its rows, the async
-   readers add a hint to the message that names the store and how to pick it. The exception keeps its type
-   (`InvalidOperationException`, `NotSupportedException`), with the original inside. It stays a 500: the client did nothing wrong.
-3. `new QueryPreset()` counts as a preset: the app said it wants no rules.
-4. The shaper answers through `IQueryShaperPipeline.PresetHint(rowType)`, which returns null by default.
-
-**Considered:** taking the preset of the only store that has a source of the row type. Built, then reverted (owner, 2026-12-16):
-rules chosen out of sight, which change when another store adds that type, and which override an `o.QueryPreset` set on
-purpose. A startup warning (a new logging dependency, and noise for an app that only names sources). Refusing to start without
-`o.QueryPreset` (a line those apps don't need).
-**Open, closed by 150:** maps and default orders still took the preset of their type's only store when none was picked (134).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 150: One rule picks the preset, for the client's selectors and the app's (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Amends 134.3; completes 149.1.
-**Context:** in no store, a client's selectors used `o.QueryPreset`, but a map or default order used the preset of the only store with a
-source of its type. One query could mix two presets, `o.QueryPreset` was ignored there, and adding a second store changed it silently.
-**Decision:**
-1. The preset is the current store's (`WithContext`, `InStore`), otherwise `o.QueryPreset`, for every selector of a query: the
-   client's, maps, default orders, fallback orders and unique keys. The use of a preset is always explicit (owner).
-2. `IMapper` is in no store, so it uses `o.QueryPreset`.
-3. Startup checks stay as they were: a type in stores under each of those stores' presets, any other under `o.QueryPreset`. Checking
-   the first under `o.QueryPreset` too would stop an app with two databases whose map is only used in its own store; it fails when used.
-
-**Considered:** documenting the old rule; throwing when no store is picked (it rejects apps that only need `o.QueryPreset`).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 151: In memory, a value one row can't give is what the databases agree on, or a 400 (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Settles R34. Extends 119.
-**Context:** on an upload or a blend, `Name|Substring(0, 12)` with one shorter name was a 500 for the whole report. SQLite, SQL Server and
-PostgreSQL return the text there is.
-**Decision:**
-1. Over rows QueryShaper reads in memory (row sets, a blend's top layer), where the three databases agree on a result, it's the result:
-   `Substring` past the end, a null argument, `Replace` of an empty text, `Contains` and its kind of `null`.
-2. Where they don't, or fail, it's a 400 at the part that has it: a negative start or length, a date or a number out of range. `IndexOf` of
-   `null` too, as its type can't hold the `null` a database gives.
-3. PropertySelectors on its own keeps C#'s behavior (138), and so does a list an app passes itself.
-4. `DataError.InvalidArgument`: a value a function can't take, on a database. SQLSTATE `22011`, `2201E`, `2201F`; SQL Server's 537 and 3623.
-**Considered:** a 400 for a short text (closer to C#, but one name still blocks a report that works on a database).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 152: A date filter value is sent as the kind its field takes (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Settles N35.
-**Context:** PostgreSQL has a timestamp with a time zone and one without, and Npgsql refuses a `DateTime` of the other's kind. A client
-had to know which form (`Z` or not) each field wants, and the wrong one was a 500. SQL Server and SQLite take both.
-**Decision:**
-1. `QueryPreset.DateTimeKindOf` says which kind a field is compared with, and the core converts the value. A value with `Z` or an offset
-   is converted to UTC; one with neither is read as UTC there. The core names no database.
-2. PostgreSQL's preset answers for computed fields (`.Date`, `UtcDateTime`, `Now()`, `Max(…)`), and for columns from the model `MappedOnly`
-   reads. A field it doesn't know gets the value as written, as before.
-   `MappedOnly` gives the model to a public `IDateTimeKinds`, so another provider package can do the same.
-3. The library guesses no time zone. A user's own day is two moments with offsets, which the client sends (documented).
-**Limits:** a union's own filters still need the form its columns take (`Z` on a `timestamptz`), and so does a date written in a selector
-(`DateTime("2026-01-01T00:00:00Z")`).
-**Considered:** a 400 that names the form to send (the client still has to know each field's); the server's time zone (a hidden choice).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 153: `Max` and `Min` of a `bool` run on every database (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Settles R35.
-**Context:** `Max(IsGift)` asks whether any is a gift, `Min(IsGift)` whether all are. SQLite and memory answer; SQL Server and PostgreSQL have no
-such aggregate, so it was a 500. PostgreSQL has none for a `Guid` either.
-**Decision:**
-1. The SQL Server and PostgreSQL presets run it over 1 and 0 and cast the result back. A `null` is skipped and no rows give `null`, as in memory.
-2. `Max` and `Min` of a `Guid` are a 400 on PostgreSQL: the highest id means little, and a cast to text would be a hidden cost.
-3. The preset refuses it from the rewrite, with a `SelectorParseException`: a function rule sees the rows `Max` works on, not its argument.
-**Considered:** a 400 that says to write `Max(If(IsGift, 1, 0)) == 1` (a question SQLite and uploads answer would fail on the other two).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 154: A whole number that overflows in memory is a 400 (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Extends 151.
-**Context:** `Number * 2000000000` fails on SQL Server and PostgreSQL (a 400), but on an upload or a blend C# wraps it around, and the
-report shows a wrong number with no sign of it.
-**Decision:**
-1. Over rows QueryShaper reads in memory, `+`, `-`, `*` and unary `-` on `int`, `long`, `uint` and `ulong` are checked: a 400 at the part that has it.
-2. So is a value QueryShaper computes itself before the query: a column, a key or a `let` made only of literals, on any source.
-3. PropertySelectors on its own, and a list an app passes itself, keep C#'s behavior (138, 151.3).
-**Limit:** literals inside a value a database computes (`Number + 2000000000 * 2`) are computed by EF, in C#, and still wrap.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 155: A filter reads `.DateTime` of a `DateTimeOffset` as `UtcDateTime` on PostgreSQL (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Settles N37; amends 152.
-**Context:** 152 gives each field's value one kind. EF sends `AtOffset.DateTime` as a `timestamp` on its own and as a `timestamptz` inside `Max`,
-`If` or `AddDays`, so no kind fits both, and 0.19.1 made those filters a 500.
-**Decision:**
-1. `QueryPreset.ComparableDateTime` gives the form of a field to compare with a value; the core asks it before `DateTimeKindOf`. Filters,
-   `having` and cursors use it. Columns, keys and other orders keep the field as written. Rows in memory have no preset, so nothing changes there.
-2. PostgreSQL's preset answers `UtcDateTime`: the same moment there, since a `timestamptz` is read in UTC, and always a `timestamptz`.
-3. Next to a `timestamp` (a column, `.Date` of a `DateTimeOffset`, `Now()`) or a date of unknown kind, the field stays as written: Npgsql refuses to mix
-   the two, and those filters worked.
-4. `IDateTimeKinds.Comparable` does it with the model's columns, and returns the field itself by default.
-5. A cursor (N41) sorts by, stores and compares that same form. Changing only the comparison skips rows when the session's time zone isn't UTC,
-   since PostgreSQL then casts `.DateTime` through that zone.
-**Limits:** an aggregate that mixes the two (`Max(If(Paid, ShippedAt.DateTime, PlainColumn))`) is still a 500.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 156: A column or key of a `DateTimeOffset`'s date is a UTC `DateTime` on PostgreSQL (2026-12-17)
-**Status:** accepted (owner, 2026-12-17); built 2026-12-17. Settles N42; amends 155.1.
-**Context:** EF casts `.DateTime` of a nullable `DateTimeOffset`, or one inside `Max` or `First()`, back to `timestamptz` through the session's time
-zone, so a column or key showed it off by that zone's offset when the session wasn't in UTC, with no error. `UtcDateTime` alone came back as a
-`DateTimeOffset`, in a column typed `DateTime`.
-**Decision:**
-1. Columns, group keys and union columns use `ComparableDateTime` too. Other orders keep the field as written: the offset moves every row alike.
-2. PostgreSQL's preset reads `.DateTime` and `UtcDateTime` of a `DateTimeOffset` as `UtcDateTime` through a `DateTime?`: EF then reads the
-   `timestamptz` as a UTC `DateTime`, with no cast through the session's zone.
-3. So every such column or key is a UTC `DateTime` (JSON with `Z`), required or nullable. A required `.DateTime` had no `Z`, and `UtcDateTime`
-   was a `DateTimeOffset`. Predicting where EF casts, to keep those, is what caused the bug.
-**Limits:** next to a `timestamp` (155.3) the field stays as written, so `Max(If(Paid, ShippedAt.DateTime, PlainColumn))` is still off in another
-zone. `ShippedAt.DateTime|Coalesce(CreatedAt)`, with `CreatedAt` a `timestamptz` `DateTime`, is right but comes back as a `DateTimeOffset`.
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 157: A real number computed in C# that is `NaN` or infinite is a 400 (2026-12-18)
-**Status:** accepted (owner, 2026-12-18); built 2026-12-18. Settles N38; extends 154, keeps 142.
-**Context:** `Sqrt` of a negative, `Log` of zero, `Exp(1000)` or `x * 1e308` give `NaN` or infinity in C#, which System.Text.Json refuses: a
-500 in the app. On an upload or a blend that's every such value; on any source, a value of literals only (`Sqrt(-1)`), which QueryShaper
-computes itself, and which SQL Server also refuses as a parameter. SQL Server and PostgreSQL fail the same functions with an error a read
-already turns into a 400.
-**Decision:**
-1. Where 154 checks whole numbers, a `double` or `float` computed from finite values is checked too: `+`, `-`, `*`, `/`, each `Math` function,
-   `Sum` and `Average`. A 400 at the part that has it: `DataError.InvalidArgument` for `NaN`, the logarithm of zero and zero to a negative
-   power (as PostgreSQL), `DataError.Overflow` for any other infinity.
-2. `NaN` or infinity already in the data (a row set's `"NaN"`) is read as it is: the app writes it, or not.
-3. A `let` of literals only is checked as a column is, so its messages are a column's (`Round(2.5, 50 + 49)` names the digits).
-4. SQL Server's preset recognizes its divide-by-zero error (8134), which `Pow(0, -1)` raises, as `InvalidArgument`.
-**Limits:** SQLite gives infinity for `Exp`, `Pow(0, -1)` and `x * 1e308` it computes, and has no way to fail. Literals inside a value a database
-computes (`Real + Sqrt(-1)`) are computed by EF, as in 154: a 500 on SQL Server and SQLite, `NaN` on PostgreSQL, which System.Text.Json's default
-options refuse to write (a 500 in the app). Inside an aggregate (`Max(Sqrt(-1))`) it's a 500 on all three (N43, after 1.0). Division by zero stays `null` (142).
+A query-shaper decision: see [its record](https://github.com/steverzag/query-shaper/blob/main/docs/decisions.md).
 
 ### 158: PostgreSQL rounds a `double` in `numeric` through its text, keeping every digit (2026-12-18)
 **Status:** accepted (owner, 2026-12-18); built 2026-12-18. Amends 138.3.

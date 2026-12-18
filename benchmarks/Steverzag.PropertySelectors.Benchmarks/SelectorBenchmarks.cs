@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using BenchmarkDotNet.Attributes;
 using Steverzag.PropertySelectors;
 
-namespace ExpDataWorker.Benchmark.Baseline
+namespace Steverzag.PropertySelectors.Benchmarks
 {
 	[MemoryDiagnoser]
 	public class SelectorBenchmarks

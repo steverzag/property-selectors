@@ -24,7 +24,7 @@ var selector = policy.Parse<Order>("Total|RoundAway(1)");
 ```
 
 With QueryShaper, add it once with `b.AddFunction(AppFunctions.RoundAway)` instead; see
-[your own functions](../../query-shaper/guides/configuration.md#your-own-functions).
+[your own functions](https://github.com/steverzag/query-shaper/blob/main/docs/query-shaper/guides/configuration.md#your-own-functions).
 
 - **Only a policy that carries the function knows it.** It isn't in `SelectorRegistry`, so two parts of an app can have
   different ones.

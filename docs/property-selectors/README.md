@@ -5,7 +5,7 @@ PropertySelectors turns text such as `Address.City`, `Lines|Sum(Quantity * UnitP
 a UI, saved report definitions, dynamic filters. If the value is known when you compile, a plain lambda is the better
 tool.
 
-It doesn't run queries, filter or page: [QueryShaper](../query-shaper/README.md) does that on top of it. And it isn't
+It doesn't run queries, filter or page: [QueryShaper](https://github.com/steverzag/query-shaper/blob/main/docs/query-shaper/README.md) does that on top of it. And it isn't
 a general expression language: the grammar stays small and translatable to SQL.
 
 ## Start here
@@ -35,4 +35,4 @@ a general expression language: the grammar stays small and translatable to SQL.
   forms.
 - [Null propagation](concepts/null-propagation.md): how null flows through a chain, as C#'s `?.` does.
 
-Moving from a preview? See [Upgrading to 1.0](../upgrading-to-1.0.md).
+Moving from a preview? See [Upgrading to 1.0](https://github.com/steverzag/query-shaper/blob/main/docs/upgrading-to-1.0.md).

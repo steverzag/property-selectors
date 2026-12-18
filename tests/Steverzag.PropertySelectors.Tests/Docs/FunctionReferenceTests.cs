@@ -39,9 +39,9 @@ public class FunctionReferenceTests
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "Steverzag.Lab.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "Steverzag.PropertySelectors.sln")))
                 return dir.FullName;
         }
-        throw new InvalidOperationException("The repository root (Steverzag.Lab.sln) wasn't found above the test's folder.");
+        throw new InvalidOperationException("The repository root (Steverzag.PropertySelectors.sln) wasn't found above the test's folder.");
     }
 }
