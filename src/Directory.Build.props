@@ -8,8 +8,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <VersionPrefix>0.14.1</VersionPrefix>
-    <VersionSuffix>preview</VersionSuffix>
+    <VersionPrefix>1.0.0</VersionPrefix>
     <Authors>steverzag</Authors>
     <Copyright>Copyright (c) 2026 steverzag</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

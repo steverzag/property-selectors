@@ -1520,6 +1520,9 @@ reflection where possible, and go through every trick in the book.
     GitHub repositories and pushes, then 1.0.0.
   - [x] 9c. Survey of similar libraries again (2026-12-18; kept out of the docs, owner). One change for 1.0: PropertySelectors targets `net10.0`
     (159, unreleased); `net9.0` went out of support on 2026-11-10.
+  - [ ] 9d. PropertySelectors `1.0.0` (prepared 2026-12-18): `VersionPrefix` `1.0.0` with no suffix, changelog dated, validation passes against
+    `0.14.1-preview` (PKV006 suppressed for `net9.0`); 3179 tests pass. Then: tag `propertyselectors-v1.0.0`, push to nuget.org, and once nuget.org
+    serves it, raise `PackageValidationBaselineVersion` to `1.0.0` and drop `CompatibilitySuppressions.xml`. QueryShaper then moves to it.
 
 ### Before 1.0 (wanted for the production release)
 

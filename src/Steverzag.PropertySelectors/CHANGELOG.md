@@ -1,14 +1,22 @@
 # Changelog: Steverzag.PropertySelectors
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[SemVer](https://semver.org/) as set by decision 032: while the major is 0, a release that breaks anything bumps the
-minor and an additive or fix-only release bumps the patch. Pre-releases (`0.1.0-preview.N`) may break each other.
+[SemVer](https://semver.org/) as set by decision 032. From `1.0.0`, a release that breaks anything bumps the major, an
+additive one bumps the minor and a fix-only one bumps the patch. Before 1.0, a break bumped the minor.
 
 Each release lists **Grammar** changes (what selector text means, the contract in 032.2) separately from **API**
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-18
+
+The first stable release: grammar 1.0 (shipped since `0.12.0-preview`) and the API of `0.14.1-preview` now come under
+SemVer. Targets `net10.0`. Package validation passes against `0.14.1-preview`, with the framework change suppressed
+(`CompatibilitySuppressions.xml`).
+
+Moving from a preview: [Upgrading to 1.0](https://github.com/steverzag/query-shaper/blob/main/docs/upgrading-to-1.0.md), one guide for every package.
 
 ### Breaking
 - Targets `net10.0` (decision 159). `net9.0` went out of support on 2026-11-10; `0.14.1-preview` is the last release for it.
