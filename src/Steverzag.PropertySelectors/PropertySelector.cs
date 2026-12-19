@@ -1,6 +1,9 @@
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using Steverzag.PropertySelectors.Registration;
+using Steverzag.PropertySelectors.Serialization;
 using Steverzag.PropertySelectors.ValueSelectors;
 using System.Linq.Expressions;
 using System.Text;
@@ -225,9 +228,26 @@ namespace Steverzag.PropertySelectors
 	/// Property paths are resolved when the expression is built, so an unknown property is reported then, not when the
 	/// text is parsed; the error is the same <see cref="SelectorParseException"/> the generic form reports. Convert to the
 	/// generic form with <see cref="PropertySelectorExtensions.ToGeneric{T}(PropertySelector)"/> once the type is known.
+	/// <para>
+	/// This form binds from selector text by itself: System.Text.Json (<see cref="PropertySelectorJsonConverter"/>),
+	/// configuration and MVC binding (a <see cref="TypeConverter"/>), and minimal API route and query values
+	/// (<see cref="IParsable{TSelf}"/>). The generic form doesn't, because binding can't know which
+	/// <see cref="SelectorPolicy"/> applies (decision 161).
+	/// </para>
 	/// </remarks>
-	public record PropertySelector : SelectorBase
+	[JsonConverter(typeof(PropertySelectorJsonConverter))]
+	[TypeConverter(typeof(PropertySelectorTypeConverter))]
+	public record PropertySelector : SelectorBase, IParsable<PropertySelector>
 	{
+		static PropertySelector IParsable<PropertySelector>.Parse(string s, IFormatProvider? provider)
+		{
+			ArgumentNullException.ThrowIfNull(s);
+			return PropertySelectorBinding.ParseValue(s);
+		}
+
+		static bool IParsable<PropertySelector>.TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out PropertySelector result)
+			=> PropertySelectorBinding.TryParse(s, out result);
+
 		internal override Type? InitPartType()
 		{
 			return PartType;
