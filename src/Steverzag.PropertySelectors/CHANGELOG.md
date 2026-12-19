@@ -46,6 +46,17 @@ validation must pass against `1.0.0`.
   binding can't know which `SelectorPolicy` applies: convert with `policy.Parse<T>` or `ToGeneric<T>`. Guide:
   `docs/property-selectors/guides/json-and-binding.md`.
 
+### Tooling
+
+- The package includes an analyzer (decision 162) that checks selector text written as a string constant and
+  converted to `PropertySelector<T>` or `PropertySelector`: PSEL001 (error) for a syntax error, PSEL002 (error) for a
+  property the type doesn't have in the member paths before the first function, and for a function it doesn't know,
+  PSEL003 (warning) when the name is close to a known one, a likely typo (`Summ`), or PSEL004 (suggestion) otherwise,
+  a likely function registered at run time, so it doesn't break a build by default. Functions declared with `[SelectorToken]` in the project or a referenced library are known, and more
+  can be listed in `.editorconfig` (`propertyselectors.functions = Discount, Margin`). `SelectorPolicy.Parse<T>` is
+  checked for syntax only. Nothing changes at run time and the package gains no dependency. Guide:
+  `docs/property-selectors/guides/analyzer.md`.
+
 ## [1.0.0] - 2026-12-18
 
 The first stable release: grammar 1.0 (shipped since `0.12.0-preview`) and the API of `0.14.1-preview` now come under
