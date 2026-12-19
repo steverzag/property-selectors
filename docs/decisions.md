@@ -3506,3 +3506,51 @@ expression. 079 listed `Where(cond)`, `Any(cond)`, `All(cond)` and `Count(cond)`
 **Consequence:** the docs state the scope rule once, in general ("a function that builds a lambda over the elements"),
 rather than listing the kinds, and the function reference marks element-scoped functions. QueryShaper gets "has a
 line that …" filters and per-row filtered aggregates as ordinary `bool` and number fields, with no change of its own.
+
+### 161: JSON and binding support covers the non-generic `PropertySelector` only (2026-12-19)
+**Status:** accepted (owner, 2026-12-19); built 2026-12-19. Wish list item 13.
+**Context:** System.Text.Json, ASP.NET binding and configuration binding ignore implicit operators, so a DTO field or
+an options property can't be a selector today: callers take a `string` and parse it themselves, catching
+`SelectorParseException` to turn it into a 400. Item 13 adds the converters. The generic form looked like the better
+fit (`PropertySelector<Order>` in a DTO, unknown properties rejected while binding, names resolved), but binding runs
+before the caller's code and can't know which `SelectorPolicy` applies. Parsing without one accepts members the policy
+hides.
+**Decision:**
+1. Converters and binding support are added for the non-generic `PropertySelector` only. It checks syntax and
+   functions when bound; members are checked once a policy parses it against a type.
+2. `PropertySelector<T>` gets no binding support. A caller binds the non-generic form and converts it where the type
+   and policy are known: `policy.Parse<T>(selector.ToString())`, or `ToGeneric<T>()` when no policy applies.
+3. This matches 108.3: fields that carry a selector stay non-generic and are converted before anything is built.
+**Considered:**
+- A generic converter factory given a policy when registered in `JsonSerializerOptions`: one policy for every endpoint
+  that shares the options.
+- An attribute naming the policy per property (`JsonConverterAttribute` subclass): ties DTOs to the security setup and
+  needs the policy as a static field.
+- A policy found through the request (`IHttpContextAccessor`): hidden ambient state, against the direction of wish
+  list item 22.
+- Each of these needs a rule for a DTO with no policy configured. Together they were judged too much machinery for
+  what `ToGeneric<T>` already does in one line.
+**Consequence:** the non-generic path parses twice (binding, then the generic parse of `ToString()`), which costs
+little next to a query; no benchmark measures it yet. Generic binding stays additive if a need appears.
+QueryShaper's DTOs carry selectors as `string` (its `SelectorTextJsonConverter` only checks for a string), so nothing
+there changes; whether it moves to this converter is its own decision.
+**Settled in the build (2026-12-19):**
+4. Three ways in, one parse: a public `PropertySelectorJsonConverter` named on the type with `[JsonConverter]` (public,
+   so System.Text.Json source generation and an app's own options can use it), an internal `TypeConverter` for
+   configuration and MVC binding, and an explicit `IParsable<PropertySelector>` for minimal API route and query values
+   (owner, 2026-12-19). Explicit, so `PropertySelector<T>` shows no `Parse` that returns the non-generic form.
+5. An invalid selector is a `JsonException` with the selector's message and the `SelectorParseException` inside; the
+   type converter and `IParsable.Parse` throw the `SelectorParseException` itself; `TryParse` gives `false`. A JSON
+   value that isn't a string is "A selector must be a string, not …", QueryShaper's wording.
+6. The generic form: System.Text.Json doesn't apply a base type's `[JsonConverter]`, so `PropertySelector<T>` gets its
+   own "could not be converted" `JsonException`. `TypeDescriptor` does inherit `[TypeConverter]`, so the converter
+   refuses `PropertySelector<T>` with a message that says what to bind instead, rather than return the wrong type.
+7. The empty selector (`""`, the root itself) is `null` in the non-generic form, so JSON and the type converter give
+   `null`, as the implicit operator does. `IParsable` promises a value: `TryParse("")` is `false`, `Parse("")` a
+   `SelectorParseException`. Minimal APIs treat an empty query value as missing before either is called.
+8. No trimming attributes on the converters or `IParsable`: the framework calls them by reflection, so they would warn
+   no one, and the analyzer is off in the libraries (128.5). As in 128.6, the warning comes when the selector is built.
+**Built:** `Serialization/` (the converters and the shared parse), `PropertySelectorBindingTests` (28 cases), guide
+`docs/property-selectors/guides/json-and-binding.md`. The ASP.NET behaviour (400s for a bad body or query value,
+configuration binding) was checked in a scratch app, not in the test project, which doesn't reference ASP.NET.
+PropertySelectors 3231 tests pass; package validation passes against 1.0.0.

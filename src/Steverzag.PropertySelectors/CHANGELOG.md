@@ -39,6 +39,13 @@ validation must pass against `1.0.0`.
   gives an `Expression<Func<T, TResult>>` and checks that the selector produces `TResult` (or converts to it without
   changing the query). `CreateLambda<T>` gives a `LambdaExpression` typed by the selector, for a result type known only
   at run time.
+- `PropertySelector` binds from selector text by itself (decision 161): System.Text.Json reads and writes it
+  (`PropertySelectorJsonConverter`, named on the type), configuration and MVC binding use its `TypeConverter`, and
+  minimal APIs bind route and query values through `IParsable<PropertySelector>`. An invalid selector is a
+  `JsonException` (a 400 in ASP.NET) wrapping the `SelectorParseException`. `PropertySelector<T>` doesn't bind, because
+  binding can't know which `SelectorPolicy` applies: convert with `policy.Parse<T>` or `ToGeneric<T>`. Guide:
+  `docs/property-selectors/guides/json-and-binding.md`.
+
 ## [1.0.0] - 2026-12-18
 
 The first stable release: grammar 1.0 (shipped since `0.12.0-preview`) and the API of `0.14.1-preview` now come under

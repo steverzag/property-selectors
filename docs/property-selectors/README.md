@@ -21,6 +21,7 @@ a general expression language: the grammar stays small and translatable to SQL.
 - [Names and members the caller supplies](guides/names-and-members.md): `:total` values and members a type doesn't
   declare.
 - [Metadata for UIs](guides/ui-metadata.md): field pickers, the function catalog and completion as the user types.
+- [JSON and binding](guides/json-and-binding.md): selectors in request bodies, query strings and configuration.
 
 ## Reference
 
