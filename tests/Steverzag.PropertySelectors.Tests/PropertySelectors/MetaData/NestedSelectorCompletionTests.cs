@@ -217,6 +217,37 @@ public class NestedSelectorCompletionTests
         Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Complete<Product>(prefix));
     }
 
+    // R42 (Shapely Lens): an empty part before a separator threw a NullReferenceException.
+    [Theory]
+    [InlineData("|")]
+    [InlineData("|Name")]
+    [InlineData(".")]
+    [InlineData(" |")]
+    [InlineData("Price + |")]
+    [InlineData("Price + .")]
+    [InlineData("(|")]
+    [InlineData("Reviews|Sum(|")]
+    [InlineData("Reviews|OrderByDescending(.")]
+    [InlineData("|Sum(")]
+    [InlineData("|Count()|")]
+    public void AnEmptyPartBeforeASeparator_ThrowsAParseError(string prefix)
+    {
+        Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Complete<Product>(prefix));
+        Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Complete(typeof(Product), prefix));
+    }
+
+    [Theory]
+    [InlineData("|", "Empty part: '|' must sit between two parts.")]
+    [InlineData(".", "Empty property name: '.' must sit between two names.")]
+    public void AnEmptyPartBeforeASeparator_GivesTheReadsError(string prefix, string detail)
+    {
+        var completion = Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Complete<Product>(prefix));
+        var read = Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Parse<Product>(prefix));
+
+        Assert.Equal(read.Message, completion.Message);
+        Assert.StartsWith(detail, completion.Detail);
+    }
+
     [Fact]
     public void TheNonGenericForm_GivesTheSameAnswerInArguments()
     {

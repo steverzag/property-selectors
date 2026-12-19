@@ -237,7 +237,7 @@ namespace Steverzag.PropertySelectors.Metadata
 				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), start) { Names = Names(policy, root) };
 			}
 
-			var chainType = TypeOf(root, Parse(policy, root, head));
+			var chainType = TypeOf(root, ParseHead(policy, root, head, text));
 			var functions = separator == SelectorSeparator.Pipe ? FunctionsOn(policy, chainType) : [];
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
@@ -342,7 +342,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			var piped = before.EndsWith(SelectorDefaults.PropertyDelimiter, StringComparison.Ordinal);
 			var target = scope;
 			if (piped && scope is not null)
-				target = TypeOf(scope, Parse(policy, scope, before[..^SelectorDefaults.PropertyDelimiter.Length]));
+				target = TypeOf(scope, ParseHead(policy, scope, before[..^SelectorDefaults.PropertyDelimiter.Length].Trim(), before.TrimStart()));
 			else if (before.Trim().Length > 0 && scope is not null)
 				Parse(policy, scope, before + token);
 
@@ -401,6 +401,15 @@ namespace Steverzag.PropertySelectors.Metadata
 		private static PropertySelector Parse(SelectorPolicy policy, Type root, string text) =>
 			Parsers.GetOrAdd(root, static type =>
 				ParseAsMethod.MakeGenericMethod(type).CreateDelegate<Func<SelectorPolicy, string, PropertySelector>>())(policy, text);
+
+		private static PropertySelector ParseHead(SelectorPolicy policy, Type root, string head, string text)
+		{
+			if (head.Length > 0)
+				return Parse(policy, root, head);
+
+			_ = Parse(policy, root, text);
+			throw new SelectorParseException($"Empty part: '{text}' has nothing before its separator.", text, 0, text[..1]);
+		}
 
 		private static PropertySelector ParseAs<T>(SelectorPolicy policy, string text) => policy.ParseWithActiveSets<T>(text, SelectorNames.Active);
 
