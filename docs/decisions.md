@@ -3419,3 +3419,31 @@ on an unsupported framework would be the first thing a reader notices.
 `netstandard` targets for reach: both are out of support or would limit the code to older APIs.
 **Consequence:** package validation's PKV006 suppressed against `0.14.1-preview` (`CompatibilitySuppressions.xml`), as in 094.
 PropertySelectors 3179 and QueryShaper 2184 tests pass; every project builds.
+
+### 160: `SelectorExpressions.CreateLambda` builds the whole lambda (2026-12-19)
+**Status:** accepted (owner, 2026-12-19); built 2026-12-19.
+**Context:** `CreateMemberAccess` gives only a body. Every caller made a parameter, built the body and wrapped it with
+`Expression.Lambda<Func<T, TResult>>`, guessing a result type the selector already knows (`Type`). A wrong guess was a
+bare `ArgumentException` from `System.Linq.Expressions` that didn't name the selector. QueryShaper doesn't build lambdas
+this way; this is for any caller of PropertySelectors.
+**Decision:**
+1. Two overloads on `SelectorExpressions`, the expression helper 049.3 made public, rather than members of
+   `PropertySelector<T>`:
+   - `CreateLambda<T, TResult>(PropertySelector<T>, string parameterName = "x")` gives `Expression<Func<T, TResult>>`;
+   - `CreateLambda<T>(PropertySelector<T>, string parameterName = "x")` gives a `LambdaExpression` typed by the selector,
+     for a result type known only at run time.
+2. `TResult` must be the selector's type, with two exceptions that don't change the query: a value type's nullable form
+   (a `Convert` is added, `decimal` → `decimal?`, common since 102 and 120), and a base type or interface of a reference
+   type (no node is added). Anything else, including a value type boxed to `object`, is an `ArgumentException` on
+   `selector` that names the selector and both types.
+3. A `null` selector is an `ArgumentNullException`. `CreateMemberAccess` still treats it as empty.
+**Considered:**
+- Members of `PropertySelector<T>` (`ToLambda<TResult>()`): one more member on a public record that package validation
+  freezes, while the expression helpers already have a home.
+- Boxing to `object` for a dynamic `OrderBy`: the untyped overload covers a type not known when you compile, and a
+  boxing `Convert` is one more node a provider must strip.
+- Widening numeric conversions (`int` → `long`): they change the value's type in SQL; a selector can cast instead.
+- A non-generic `CreateLambda(Type, PropertySelector)`: nothing needs it yet, and it's additive when something does.
+- A compiled-delegate helper: `Compile()` on the result is one call.
+**Consequence:** additive, so a minor release. The package README and getting-started use it. 11 new tests in
+`SelectorExpressionsTests`; PropertySelectors 3203 tests pass.

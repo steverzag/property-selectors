@@ -269,6 +269,90 @@ public class SelectorExpressionsTests
 
     #endregion
 
+    #region CreateLambda
+
+    [Fact]
+    public void CreateLambda_Untyped_TakesItsResultTypeFromTheSelector()
+    {
+        var lambda = SelectorExpressions.CreateLambda((PropertySelector<TestPerson>)"Phones|Count()");
+
+        Assert.Equal(typeof(Func<TestPerson, int>), lambda.Type);
+        Assert.Equal(2, lambda.Compile().DynamicInvoke(new TestPerson { Phones = [new(), new()] }));
+    }
+
+    [Fact]
+    public void CreateLambda_Untyped_NamesItsParameter()
+    {
+        var lambda = SelectorExpressions.CreateLambda((PropertySelector<TestPerson>)"Name", "p");
+
+        Assert.Equal("p => p.Name", lambda.ToString());
+    }
+
+    [Fact]
+    public void CreateLambda_Typed_WithTheSelectorsType_ReadsTheValue()
+    {
+        var lambda = SelectorExpressions.CreateLambda<TestPerson, string>("Name");
+
+        Assert.Equal("x => x.Name", lambda.ToString());
+        Assert.Equal("Ann", lambda.Compile()(new TestPerson { Name = "Ann" }));
+    }
+
+    [Fact]
+    public void CreateLambda_Typed_LiftsAValueTypeToItsNullable()
+    {
+        var lambda = SelectorExpressions.CreateLambda<TestPerson, int?>("Id");
+
+        Assert.Equal(7, lambda.Compile()(new TestPerson { Id = 7 }));
+    }
+
+    [Fact]
+    public void CreateLambda_Typed_TakesABaseTypeOfAReferenceType()
+    {
+        var phones = SelectorExpressions.CreateLambda<TestPerson, IEnumerable<TestPhone>>("Phones");
+        var name = SelectorExpressions.CreateLambda<TestPerson, object>("Name");
+
+        Assert.IsNotType<UnaryExpression>(phones.Body);
+        Assert.IsNotType<UnaryExpression>(name.Body);
+    }
+
+    [Theory]
+    [InlineData("Id", typeof(long))]
+    [InlineData("Id", typeof(object))]
+    [InlineData("Name", typeof(int))]
+    [InlineData("Nickname", typeof(TestPhone))]
+    public void CreateLambda_Typed_WithAnotherType_Throws(string text, Type resultType)
+    {
+        var method = typeof(SelectorExpressions).GetMethods()
+            .Single(m => m.Name == nameof(SelectorExpressions.CreateLambda) && m.GetGenericArguments().Length == 2)
+            .MakeGenericMethod(typeof(TestPerson), resultType);
+
+        var ex = Assert.Throws<System.Reflection.TargetInvocationException>(
+            () => method.Invoke(null, [(PropertySelector<TestPerson>)text, "x"]));
+
+        var inner = Assert.IsType<ArgumentException>(ex.InnerException);
+        Assert.Equal("selector", inner.ParamName);
+        Assert.Contains($"'{text}'", inner.Message);
+    }
+
+    [Fact]
+    public void CreateLambda_WithNullSelector_Throws()
+    {
+        Assert.Throws<ArgumentNullException>(() => SelectorExpressions.CreateLambda<TestPerson>(null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorExpressions.CreateLambda<TestPerson, int>(null!));
+    }
+
+    [Fact]
+    public void CreateLambda_Typed_OrdersAQueryable()
+    {
+        var people = new[] { new TestPerson { Id = 1, Phones = [new()] }, new TestPerson { Id = 2, Phones = [new(), new()] } };
+
+        var ordered = people.AsQueryable().OrderByDescending(SelectorExpressions.CreateLambda<TestPerson, int>("Phones|Count()"));
+
+        Assert.Equal([2, 1], ordered.Select(p => p.Id));
+    }
+
+    #endregion
+
     #region Test Helper Classes
 
     private class TestPerson
