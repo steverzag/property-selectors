@@ -23,5 +23,7 @@ namespace Steverzag.PropertySelectors
 		Conditional,
 		/// <summary>Converting a value to another type: <c>ToInt()</c>, <c>ToText()</c> and the like.</summary>
 		Conversion,
+		/// <summary>Filtering or testing the elements of a collection by a condition: <c>Where()</c>, <c>Any()</c>, <c>All()</c>.</summary>
+		Filtering,
 	}
 }

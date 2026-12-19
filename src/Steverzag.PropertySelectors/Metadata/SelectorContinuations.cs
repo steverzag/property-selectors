@@ -69,6 +69,14 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// </summary>
 		public IReadOnlyList<NameContinuation> Names { get; init; } = [];
 
+		/// <summary>
+		/// The type of the element reference, <see cref="SelectorDefaults.ElementReference"/> (<c>$</c>), where it can be written:
+		/// at the start of an operand inside the argument of a function that reads each element, such as <c>Where(</c> or
+		/// <c>Sum(</c>. It's the innermost element's type. <see langword="null"/> everywhere else, and after a <c>|</c> or a
+		/// <c>.</c>. A UI offers <c>$</c> then; after <c>$.</c>, <see cref="Members"/> are the element's.
+		/// </summary>
+		public Type? ElementReferenceType { get; init; }
+
 		/// <summary>The element type when <see cref="ChainType"/> is a collection, or <see langword="null"/>.</summary>
 		public Type? ElementType => ChainType is null ? null : MemberContinuation.ElementOf(ChainType);
 
@@ -207,10 +215,13 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			Type? scope = root;
 			SelectorArgument? argument = null;
+			var elementScoped = false;
 			foreach (var level in levels.Skip(1).Where(level => level.Token is not null))
 			{
-				argument = ArgumentOf(policy, scope, text, level);
+				var outer = scope;
+				argument = ElementReference.Within(elementScoped, () => ArgumentOf(policy, outer, text, level));
 				scope = argument.ScopeType;
+				elementScoped |= argument.Function.Arguments == ArgumentScope.TargetElement;
 			}
 
 			if (openQuote is { } quote)
@@ -224,17 +235,23 @@ namespace Steverzag.PropertySelectors.Metadata
 				return new(head, separator, partial, null, [], []) { Argument = argument };
 			}
 
-			return Chain(policy, scope, segment) with { Argument = argument, Operators = OperatorsAfter(policy, scope, text, levels[^1]) };
+			Type within = scope;
+			return ElementReference.Within(elementScoped, () => Chain(policy, within, segment, elementScoped)
+				with { Argument = argument, Operators = OperatorsAfter(policy, within, text, levels[^1]) });
 		}
 
-		private static SelectorContinuations Chain(SelectorPolicy policy, Type root, string text)
+		private static SelectorContinuations Chain(SelectorPolicy policy, Type root, string text, bool elementScoped = false)
 		{
 			var (head, separator, partial) = Split(text);
 
 			if (separator == SelectorSeparator.None)
 			{
 				var start = MemberContinuation.ElementOf(root) is null ? [] : FunctionsOn(policy, root);
-				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), start) { Names = Names(policy, root) };
+				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), start)
+				{
+					Names = Names(policy, root),
+					ElementReferenceType = elementScoped ? root : null,
+				};
 			}
 
 			var chainType = TypeOf(root, ParseHead(policy, root, head, text));

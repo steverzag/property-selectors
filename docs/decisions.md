@@ -3447,3 +3447,62 @@ this way; this is for any caller of PropertySelectors.
 - A compiled-delegate helper: `Compile()` on the result is one call.
 **Consequence:** additive, so a minor release. The package README and getting-started use it. 11 new tests in
 `SelectorExpressionsTests`; PropertySelectors 3203 tests pass.
+
+### PS-160: Filters on collections, `Where`, `Any`, `All` and `Count(cond)`, and `$` for the element (2026-12-19)
+**Status:** accepted (owner, 2026-12-19); built 2026-12-19, unreleased. Amends 063.4; gives `$` (030.3) its meaning.
+**Context:** the grammar can aggregate and order a collection but can't filter or test it, so "orders with a returned
+line", "count of late shipments" or "sum of the returned quantities" need a database column or a hand-written
+expression. 079 listed `Where(cond)`, `Any(cond)`, `All(cond)` and `Count(cond)` as follow-ups of conditions; `Sum(If(…))`
+(080) covers only part of it. Item 1 of the post-1.0 wish list.
+**Decision:**
+1. **Four functions,** piped on a collection, each taking a `bool` condition read on the element:
+   - `Lines|Where(cond)` keeps the elements that match: same element type, so it chains like the orderings
+     (`Lines|Where(Returned)|Sum(Quantity)`, `Reviews|Where(Stars > 3)|OrderByDescending(CreatedAt)|First()`).
+   - `Tags|Any(cond)` and `Lines|All(cond)` give `bool`. EF translates them to `EXISTS` / `NOT EXISTS`.
+   - `Orders|Any()`, with no condition, is "not empty". `All()` with no condition is left out for now: it only means
+     something on a collection of `bool`s, and `All($)` covers that.
+2. **`Count(cond)` and `LongCount(cond)` are overloads** of the existing functions, as in C#. Amends 063.4, which said
+   a "count where" would be a different function: one name for one idea is what 063 itself chose for `Sum(arg)`.
+   `CountDistinct` gets no overload.
+3. **The existing scope rule holds** (031, 063): a function that builds a lambda over the elements reads its arguments
+   on the element, and every other function reads them on the scope root. The four new functions build such a lambda,
+   so they are element-scoped, like the orderings and `Sum`/`Average`/`Min`/`Max` with an argument. Inside an element
+   argument the element is the scope root, so functions nested in it resolve against the element too. The outer row
+   can't be reached from inside; that waits for chain aliases (031.3).
+4. **`$` is the element.** In the argument of an element-scoped function, `$` is the element itself and `$.Name` one of
+   its members: `Tags|Any($ == "x")` on a `List<string>`, `Lines|Where($.Quantity > 5)`. A bare name keeps working
+   (`Where(Quantity > 5)` is the same selector); `$` is needed for a collection of values, which has no member to name,
+   and is optional elsewhere. It works in every element-scoped function, the existing eight included
+   (`Lines|Sum($.Quantity * $.UnitPrice)`, `Tags|OrderBy($)`).
+   - In nested functions `$` is the innermost element: in `Orders|Any($.Lines|Any($.Quantity > 5))` the second `$` is
+     a line.
+   - `$` outside an element-scoped argument is a parse error that says where it works. Anything else that starts with
+     `$` (`$FOO`, `$5`, `$FN_…`) keeps 030.3's "reserved" error and 077's migration hint; `$` inside quotes stays text.
+   - `$` can start a chain (`$|Round(2)`, `$.Name|Length()`) but can't follow `|`, like a literal (033).
+   - Policies apply to `$.Member` exactly as to a bare member.
+   - `ToString()` keeps the `$` as written.
+5. **Null follows 076, unchanged.** 076 treats a collection as never null, also after an optional navigation, so
+   `Customer.Orders|Any()` is `bool` and `Customer.Orders|Count(cond)` is `int`, as `Count()` already is (EF reads a
+   missing navigation's collection as empty). A null *element* value inside the condition follows 079 (`Checked == true`).
+6. **The condition must be `bool`.** A `bool?` (an optional navigation's flag) is rejected with 079.5's hint. A literal
+   compared inside the condition is a query parameter (079.7), since it's an operand, not a function argument.
+7. **Category:** a new `FunctionCategory.Filtering` for `Where`, `Any` and `All`; `Count(cond)` and `LongCount(cond)`
+   stay under `Aggregation`.
+8. **Completion** (069) offers `$` at the start of an operand inside an element-scoped argument, the element's members
+   after `$.` (the innermost element's, filtered by the policy), what follows a value of the element's type after `$`,
+   and never `$` elsewhere.
+9. **Versioning:** additive under 032.3: new function names, an overload for text that was rejected, and meaning for
+   the reserved `$`. Released as PropertySelectors `1.1.0`; package validation against `1.0.0` must pass.
+**Considered:**
+- **Root-scoped arguments for the new functions, `$` for the element:** argued for to keep "arguments read the root"
+  everywhere, but eight functions already read the element (063, the orderings), so it would make a third kind: a
+  function that runs per element but reads the row. `Lines|Sum(Quantity)` and `Lines|Count(Quantity > 0)` would read
+  `Quantity` on different types, and a name on both the row and the element (`Status`) would be read from the row,
+  the same for every line, without an error.
+- **Moving the existing eight to root scope in 2.0, so `$` is always required inside:** one rule, but it breaks every
+  stored `Sum(arg)` and ordering key for no gain in what can be written.
+- **`$root` for the outer row:** spends the reserved `$` on something narrower than aliases.
+- **`Count(cond)` as a new name (063.4):** two names for one idea, as 063 said of `SUMOF`.
+**Consequence:** the docs state the scope rule once, in general ("a function that builds a lambda over the elements"),
+rather than listing the kinds, and the function reference marks element-scoped functions. QueryShaper gets "has a
+line that …" filters and per-row filtered aggregates as ordinary `bool` and number fields, with no change of its own.

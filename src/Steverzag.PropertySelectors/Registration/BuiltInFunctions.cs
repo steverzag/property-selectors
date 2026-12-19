@@ -69,6 +69,10 @@ namespace Steverzag.PropertySelectors.Registration
 			ConversionSelectors.Casts.ToText,
 			ConversionSelectors.Casts.ToDateOnly,
 
+			FilteringSelectors.Where.Function,
+			FilteringSelectors.Any.Function,
+			FilteringSelectors.All.Function,
+
 			NullSelectors.Coalesce.Function,
 
 			ConditionalSelectors.If.Function,
