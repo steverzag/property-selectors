@@ -53,7 +53,8 @@ with 0.6, decision 083).
   turned on per call (`Parse<T>(text, names, sets)`, `CompleteWith`).
 - ✅ Metadata for UIs: `PropertiesExplorer<T>`, `FunctionCatalog` (`All`, `After`, `Next`) and completions
   (`MemberFilter.Complete`).
-- ✅ Public API curated in Phase 4; package validation against the last release.
+- ✅ Public API curated in Phase 4; package validation against the last release, run by CI on every pull request,
+  and releases published from tags ([RELEASING.md](RELEASING.md)).
 - ⚠️ Known gaps (details in Phase 3):
   - The date/time catalog is incomplete: `TimeSpan`.
   - Function arguments are typed only in the generic form (decision 018).
@@ -1702,6 +1703,16 @@ points below are the recommendations from the discussion, not yet accepted.
     (2026-12-04; `ObsoleteNamesTests` and `ObsoleteNextTests` cover the forwarders).
   - [x] Released with the table request in PropertySelectors `0.7.0-preview` and QueryShaper `0.8.0-preview`
     (2026-12-04).
+
+### After 1.0
+
+- [x] **Package validation in CI, and releases from tags** (2026-12-19). CI built and tested but never packed, and
+  package validation runs only on pack, so a breaking change against `1.0.0` passed CI. `ci.yml` now packs after the
+  tests and uploads the packages; checked by making a public constant internal, which failed the pack with `CP0002`.
+  New `release.yml` on `propertyselectors-v*` tags: it checks the tag is on `main`, matches the packed version and has
+  a dated changelog entry, then builds, tests and packs; after approval in the `nuget` environment it pushes to
+  nuget.org through Trusted Publishing and creates the GitHub Release. Steps, intended breaks and recovery in
+  [RELEASING.md](RELEASING.md). Not yet exercised by a real release.
 
 ### Phase 6: Later
 - Source generator for selector discovery (trimming/AOT).
