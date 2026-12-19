@@ -33,6 +33,12 @@ validation must pass against `1.0.0`.
   (`ArgumentScope.TargetElement`), since their new overload does. Without an argument nothing changes.
 - The functions reference marks every function whose arguments are read on each element ("per element").
 
+### API
+
+- `SelectorExpressions.CreateLambda` (decision 160) builds the whole lambda from a selector. `CreateLambda<T, TResult>`
+  gives an `Expression<Func<T, TResult>>` and checks that the selector produces `TResult` (or converts to it without
+  changing the query). `CreateLambda<T>` gives a `LambdaExpression` typed by the selector, for a result type known only
+  at run time.
 ## [1.0.0] - 2026-12-18
 
 The first stable release: grammar 1.0 (shipped since `0.12.0-preview`) and the API of `0.14.1-preview` now come under

@@ -113,6 +113,74 @@ namespace Steverzag.PropertySelectors
 				: BuildMemberAccess(target, selector));
 		}
 
+		/// <summary>
+		/// Builds a lambda over <typeparamref name="T"/> that reads the selector. Its result type is the one the selector
+		/// produces, so use it when that type is known only at run time.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from, and the lambda's parameter type.</typeparam>
+		/// <param name="selector">The selector.</param>
+		/// <param name="parameterName">The name of the lambda's parameter, which shows in its <c>ToString()</c>.</param>
+		/// <returns>The lambda, a <c>Func&lt;T, TResult&gt;</c> where <c>TResult</c> is the selector's type.</returns>
+		/// <exception cref="ArgumentNullException"><paramref name="selector"/> is <see langword="null"/>.</exception>
+		/// <example>
+		/// <code>
+		/// var lambda = SelectorExpressions.CreateLambda((PropertySelector&lt;Order&gt;)"Customer.Name");
+		/// // x => x.Customer.Name, a Func&lt;Order, string&gt;
+		/// </code>
+		/// </example>
+		public static LambdaExpression CreateLambda<T>(PropertySelector<T> selector, string parameterName = "x")
+		{
+			ArgumentNullException.ThrowIfNull(selector);
+
+			var parameter = Expression.Parameter(typeof(T), parameterName);
+			return Expression.Lambda(CreateMemberAccess(parameter, selector), parameter);
+		}
+
+		/// <summary>
+		/// Builds a typed lambda over <typeparamref name="T"/> that reads the selector, for a result type known when you
+		/// compile.
+		/// </summary>
+		/// <remarks>
+		/// <typeparamref name="TResult"/> must be the type the selector produces, or one it converts to without changing
+		/// the query: the nullable form of a value type (<c>decimal</c> as <c>decimal?</c>), or a base type or interface of a
+		/// reference type (<c>List&lt;Line&gt;</c> as <c>IEnumerable&lt;Line&gt;</c>). A value type isn't boxed to
+		/// <see cref="object"/>: use <see cref="CreateLambda{T}(PropertySelector{T}, string)"/> for a result type you don't
+		/// know.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from, and the lambda's parameter type.</typeparam>
+		/// <typeparam name="TResult">The lambda's result type.</typeparam>
+		/// <param name="selector">The selector.</param>
+		/// <param name="parameterName">The name of the lambda's parameter, which shows in its <c>ToString()</c>.</param>
+		/// <returns>The lambda.</returns>
+		/// <exception cref="ArgumentNullException"><paramref name="selector"/> is <see langword="null"/>.</exception>
+		/// <exception cref="ArgumentException">The selector produces a type that doesn't convert to <typeparamref name="TResult"/>.</exception>
+		/// <example>
+		/// <code>
+		/// var byTotal = SelectorExpressions.CreateLambda&lt;Order, decimal&gt;("Lines|Sum(Quantity * UnitPrice)");
+		/// var biggest = await db.Orders.OrderByDescending(byTotal).Take(10).ToListAsync();
+		/// </code>
+		/// </example>
+		public static Expression<Func<T, TResult>> CreateLambda<T, TResult>(PropertySelector<T> selector, string parameterName = "x")
+		{
+			ArgumentNullException.ThrowIfNull(selector);
+
+			var parameter = Expression.Parameter(typeof(T), parameterName);
+			var body = CreateMemberAccess(parameter, selector);
+			var resultType = typeof(TResult);
+
+			if (body.Type != resultType)
+			{
+				if (Nullable.GetUnderlyingType(resultType) == body.Type)
+					body = Expression.Convert(body, resultType);
+				else if (body.Type.IsValueType || !resultType.IsAssignableFrom(body.Type))
+					throw new ArgumentException(
+						$"The selector '{selector}' produces {Metadata.TypeDisplay.Name(body.Type)}, not {Metadata.TypeDisplay.Name(resultType)}.",
+						nameof(selector));
+			}
+
+			return Expression.Lambda<Func<T, TResult>>(body, parameter);
+		}
+
 		private static Expression BuildMemberAccess(Expression? target, PropertySelector selector)
 		{
 			var previousRoot = _scopeRoot;

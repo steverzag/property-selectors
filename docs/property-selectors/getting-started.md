@@ -43,18 +43,20 @@ late.Type;    // bool
 
 ## Use it in a query
 
-`SelectorExpressions.CreateMemberAccess` builds the expression on a parameter of your choice. Wrap it in a lambda and
-hand it to LINQ:
+`SelectorExpressions.CreateLambda` builds the lambda. Hand it to LINQ:
 
 ```csharp
-using System.Linq.Expressions;
-
-var order = Expression.Parameter(typeof(Order), "o");
-var body = SelectorExpressions.CreateMemberAccess(order, total);
-var byTotal = Expression.Lambda<Func<Order, decimal>>(body, order);
+var byTotal = SelectorExpressions.CreateLambda<Order, decimal>(total);   // x => x.Lines.Sum(…)
 
 var biggest = await db.Orders.OrderByDescending(byTotal).Take(10).ToListAsync();
 ```
+
+The result type must be the one the selector produces (`total.Type`), its nullable form (`decimal?`), or, for a
+reference type, a base type or interface. Any other type throws an `ArgumentException`. When the type is known only at
+run time, leave it out: `CreateLambda(total)` gives a `LambdaExpression` typed by the selector.
+
+To use the selector inside a bigger expression, `SelectorExpressions.CreateMemberAccess(parameter, total)` gives the
+body alone, built on a parameter of your choice.
 
 EF Core translates the expression to SQL as if you had written the lambda yourself. The same expression runs on a
 `List<Order>` through LINQ to Objects.
