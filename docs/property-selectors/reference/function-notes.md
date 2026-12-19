@@ -35,7 +35,34 @@ Lines|Sum(If(Returned, 0, Quantity))     a conditional sum
 ```
 
 It builds `Lines.Select(x => x.Quantity * x.UnitPrice).Sum()`, which EF Core translates to one SQL aggregate. The
-result type follows the table with the argument's type in place of the element type. `Count` takes no argument.
+result type follows the table with the argument's type in place of the element type. `Count` and `LongCount` take a
+condition instead (see [Filters](#filters)).
+
+## Filters
+
+`Where`, `Any`, `All`, `Count(cond)` and `LongCount(cond)` take a `bool` condition read on each element (decision
+PS-160):
+
+```text
+Lines|Where(Returned)|Sum(Quantity)                 a filtered aggregate
+Reviews|Where(Stars > 3)|OrderByDescending(CreatedAt)|First()
+Tags|Any(Name == "x")                                EXISTS
+Tags|Any($ == "x")                                   on a collection of values
+Lines|All(Quantity > 0)                              NOT EXISTS (… NOT …)
+Lines|Count(Returned)                                a conditional count
+Orders|Any()                                         not empty
+```
+
+- They build LINQ's `Where`, `Any`, `All`, `Count` and `LongCount` with a lambda over the element, the shape EF Core
+  translates (`Lines.Where(x => x.Returned).Sum(x => x.Quantity)`).
+- `Where` keeps the element type, so anything that takes a collection can follow it. Its result is an
+  `IEnumerable<T>`, even after an ordering: order after filtering.
+- On an empty collection, `Any` is `false`, `All` is `true` and `Count` is 0, as in C# and SQL.
+- The condition must be `bool`. A `bool?` (a nullable flag such as `Checked`, or one read through an optional navigation) is rejected with the hint
+  conditions give: write `Checked == true` (null counts as false) or `Checked != false` (null counts as true).
+- A literal compared in the condition is a query parameter, as in any condition.
+- A collection is never null (see [null propagation](../concepts/null-propagation.md)), also after an optional
+  navigation, so their results aren't lifted to nullable.
 
 **Ordering.** `ThenBy` and `ThenByDescending` need an ordered collection, so they follow `OrderBy()` or
 `OrderByDescending()`; both are checked when the selector is parsed. The ordering key is read on the element:

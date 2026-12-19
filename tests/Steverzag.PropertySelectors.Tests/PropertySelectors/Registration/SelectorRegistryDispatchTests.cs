@@ -163,10 +163,10 @@ public class SelectorRegistryDispatchTests
     [Fact]
     public void ImplicitOperator_FunctionWithUnsupportedParameterCount_ThrowsSelectorParseException()
     {
-        // COUNT takes no arguments.
+        // First takes no arguments. (Count takes a condition since PS-160.)
 
         // Act & Assert
-        Assert.Throws<SelectorParseException>(() => (PropertySelector)(SelectorDefaults.CountAggregateFunction + "(Id)"));
+        Assert.Throws<SelectorParseException>(() => (PropertySelector)(SelectorDefaults.ElementFirst + "(Id)"));
     }
 
     [Fact]

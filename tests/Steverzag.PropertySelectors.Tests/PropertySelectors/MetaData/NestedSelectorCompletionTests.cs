@@ -41,8 +41,8 @@ public class NestedSelectorCompletionTests
 
     // Finding R28.
     [Theory]
-    [InlineData("Reviews|Count(")]
-    [InlineData("Reviews|Count(St")]
+    [InlineData("Reviews|CountDistinct(")]
+    [InlineData("Reviews|CountDistinct(St")]
     [InlineData("Created|ToDateOnly(")]
     [InlineData("Price|Round(2, ")]
     public void WhereTheFunctionTakesNoMoreArguments_NothingFollows(string text)

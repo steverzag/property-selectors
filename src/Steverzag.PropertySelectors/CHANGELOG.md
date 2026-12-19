@@ -10,6 +10,29 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+Filters on collections and `$` for the element (decision PS-160): grammar 1.1. Additive, so it ships as `1.1.0`; package
+validation must pass against `1.0.0`.
+
+### Added
+- Grammar: `Where`, `Any` and `All`, piped on a collection, with a `bool` condition read on each element:
+  `Lines|Where(Returned)|Sum(Quantity)`, `Tags|Any(Name == "x")`, `Lines|All(Quantity > 0)`. `Any()` with no condition is
+  "not empty". EF Core translates `Any` and `All` to `EXISTS` / `NOT EXISTS`. A `bool?` condition is rejected with the
+  hint conditions already give (`Checked == true`).
+- Grammar: `Count(cond)` and `LongCount(cond)`, a count of the elements for which a condition is true:
+  `Lines|Count(Returned)`.
+- Grammar: `$`, the element, inside the argument of a function that reads each element (the new functions, `Sum`,
+  `Average`, `Min` and `Max` with an argument, and the orderings): `Tags|Any($ == "x")` on a collection of values,
+  `Lines|Sum($.Quantity * $.UnitPrice)`. A bare name there is already the element's, so `$.` is optional except for
+  values. Elsewhere `$` is an error that says where it works; any other use of `$` stays reserved.
+- `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll` and `ElementReference`; `FunctionCategory.Filtering`.
+- `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.
+  After `$.`, `Members` are the element's.
+
+### Changed
+- `FunctionCatalog` reports `Count` and `LongCount` as reading their arguments on the element
+  (`ArgumentScope.TargetElement`), since their new overload does. Without an argument nothing changes.
+- The functions reference marks every function whose arguments are read on each element ("per element").
+
 ### API
 
 - `SelectorExpressions.CreateLambda` (decision 160) builds the whole lambda from a selector. `CreateLambda<T, TResult>`

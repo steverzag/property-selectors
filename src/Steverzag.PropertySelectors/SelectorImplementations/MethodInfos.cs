@@ -29,6 +29,16 @@ namespace Steverzag.PropertySelectors.SelectorImplementations
 		internal readonly static MethodInfo WhereMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "Where" && m.GetParameters().Length == 2
 					&& m.GetParameters()[1].ParameterType.GetGenericArguments().Length == 2);
+		internal readonly static MethodInfo AnyMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "Any" && m.GetParameters().Length == 1);
+		internal readonly static MethodInfo AnyPredicateMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "Any" && m.GetParameters().Length == 2);
+		internal readonly static MethodInfo AllMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "All" && m.GetParameters().Length == 2);
+		internal readonly static MethodInfo CountPredicateMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "Count" && m.GetParameters().Length == 2);
+		internal readonly static MethodInfo LongCountPredicateMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "LongCount" && m.GetParameters().Length == 2);
 		internal readonly static MethodInfo DistinctMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "Distinct" && m.GetParameters().Length == 1);
 		internal readonly static MethodInfo MathPowerMethodInfo = typeof(Math).GetMethods()

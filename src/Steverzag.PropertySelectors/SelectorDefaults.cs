@@ -51,6 +51,25 @@ namespace Steverzag.PropertySelectors
 		/// <summary><c>ThenByDescending()</c>: adds a descending key to an ordering. It must follow <c>OrderBy()</c> or <c>OrderByDescending()</c>.</summary>
 		public const string ThenOrderByDescending = "ThenByDescending";
 
+		/// <summary>
+		/// <c>Where()</c>: the elements of a collection for which a condition is true, read on each element:
+		/// <c>Lines|Where(Returned)|Sum(Quantity)</c>.
+		/// </summary>
+		public const string FilterWhere = "Where";
+		/// <summary>
+		/// <c>Any()</c>: whether a collection has an element, or with a condition read on each element, an element for which it
+		/// is true: <c>Tags|Any(Name == "x")</c>.
+		/// </summary>
+		public const string FilterAny = "Any";
+		/// <summary><c>All()</c>: whether a condition, read on each element, is true for every element of a collection: <c>Lines|All(Quantity &gt; 0)</c>.</summary>
+		public const string FilterAll = "All";
+
+		/// <summary>
+		/// The element reference, <c>$</c>: inside the argument of a function that reads each element of a collection, the
+		/// element itself (<c>Tags|Any($ == "x")</c>), and with a member after a <c>.</c>, that member (<c>$.Quantity</c>).
+		/// </summary>
+		public const char ElementReference = '$';
+
 		/// <summary><c>Ceiling()</c>: rounds a number up. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathCeiling = "Ceiling";
 		/// <summary><c>Floor()</c>: rounds a number down. Exact on a <see cref="decimal"/>.</summary>

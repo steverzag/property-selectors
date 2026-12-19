@@ -100,7 +100,11 @@ policy.Complete<Product>("");          // the root's members (and Count(), Sum(â
   argument (after the last `(` or `,`) or operand (after the last operator).
   - An operand, or a group's content, is read against the root.
   - An argument is read against the function's [argument scope](../concepts/how-selectors-resolve.md#argument-scope):
-    the root for most functions, the elements of the piped collection for the orderings and aggregates.
+    the root for most functions, the elements of the piped collection for the filters, the orderings and the aggregates
+    with an argument.
+  - In such an element-scoped argument, `ElementReferenceType` is the element's type at the start of an operand, so a
+    UI can offer `$` (the element); it's `null` everywhere else. After `$.`, `Members` are the element's, filtered by the
+    policy; in nested calls (`Orders|Any($.Lines|Any($.`) they're the innermost element's.
   - `Argument` names the innermost function: its descriptor, the argument's `Index` as written, the `ScopeType`, and
     the `Constraints` at that position (the piped value counted).
   - Where only a literal fits (`Reviews|ElementAt(`), or the scope isn't known (`Price|Sum(`), nothing is offered.

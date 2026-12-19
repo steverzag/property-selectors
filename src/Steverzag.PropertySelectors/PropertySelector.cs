@@ -111,6 +111,9 @@ namespace Steverzag.PropertySelectors
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart, currentIterationType);
 					}
 
+					if (ElementReference.IsReference(selectorPart))
+						return result is null ? ElementReference.Create<T>(selectorPart) : throw ElementReference.AfterPipe(selectorPart);
+
 					if (SelectorNames.IsNamePart(selectorPart))
 						return result is null ? SelectorNames.Resolve<T>(selectorPart) : throw PropertySelectorUtils.NameAfterPipe(selectorPart);
 
@@ -259,6 +262,8 @@ namespace Steverzag.PropertySelectors
 
 		internal int SourceOffset { get; set; }
 
+		internal bool ElementPrefixed { get; init; }
+
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
 		protected PropertySelector()
 		{
@@ -308,7 +313,7 @@ namespace Steverzag.PropertySelectors
 			return sb.ToString();
 		}
 
-		private protected virtual string SegmentToString() => PlainValue;
+		private protected virtual string SegmentToString() => ElementPrefixed ? $"{SelectorDefaults.ElementReference}.{PlainValue}" : PlainValue;
 
 		/// <summary>Parses selector text without a root type.</summary>
 		/// <param name="selector">The selector text, such as <c>"Address.City"</c> or <c>"Salary|Round(2)"</c>.</param>
@@ -346,6 +351,9 @@ namespace Steverzag.PropertySelectors
 							? registeredSelector
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart);
 					}
+
+					if (ElementReference.IsReference(selectorPart))
+						return result is null ? ElementReference.Create(selectorPart) : throw ElementReference.AfterPipe(selectorPart);
 
 					if (SelectorNames.IsNamePart(selectorPart))
 					{

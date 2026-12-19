@@ -371,7 +371,7 @@ namespace Steverzag.PropertySelectors.Registration
 				};
 
 				ExceptionDispatchInfo? argumentError = null;
-				var parameters = argumentScopeType is null
+				var parameters = ElementReference.Within(factories.Arguments == ArgumentScope.TargetElement, () => argumentScopeType is null
 					? ParseParameters(selectorPart, ParseNonGeneric)
 					: ParseParameters(selectorPart, (text, offset) =>
 					{
@@ -385,7 +385,7 @@ namespace Steverzag.PropertySelectors.Registration
 						}
 						// Not in the catch: the failed parse's stack is only freed when the catch ends, and nested arguments add up.
 						return PropertySelectorUtils.ParseArgument(ParseNonGeneric, selectorPart, text, offset);
-					});
+					}));
 
 				var subject = SubjectType(factories.Piped, currentIterationType, parameters, piped);
 				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped))
@@ -417,7 +417,8 @@ namespace Steverzag.PropertySelectors.Registration
 					? TableFactories(table, null)
 					: NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType!, static type => BuildFactories(type));
 
-				var parameters = ParseParameters(selectorPart, ParseNonGeneric);
+				var parameters = ElementReference.Within(factories.Arguments == ArgumentScope.TargetElement,
+					() => ParseParameters(selectorPart, ParseNonGeneric));
 
 				var subject = SubjectType(factories.Piped, null, parameters, piped);
 				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped))

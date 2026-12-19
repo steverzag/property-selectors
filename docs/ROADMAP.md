@@ -1713,6 +1713,19 @@ points below are the recommendations from the discussion, not yet accepted.
   a dated changelog entry, then builds, tests and packs; after approval in the `nuget` environment it pushes to
   nuget.org through Trusted Publishing and creates the GitHub Release. Steps, intended breaks and recovery in
   [RELEASING.md](RELEASING.md). Not yet exercised by a real release.
+- [ ] **Filters on collections: `Where`, `Any`, `All`, `Count(cond)`, and `$` for the element** (decision PS-160,
+  agreed 2026-12-19). `Lines|Where(Returned)|Sum(Quantity)`, `Tags|Any(Name == "x")` (`EXISTS`),
+  `Lines|All(Quantity > 0)`, `Lines|Count(Returned)`, `Orders|Any()`; `$` names the element inside an element-scoped
+  argument (`Tags|Any($ == "x")`, `Lines|Sum($.Quantity * $.UnitPrice)`). The existing scope rule holds: the four
+  functions read their condition on the element, like the orderings and `Sum(arg)`. Out of scope: `All()` with no
+  condition, the outer row inside a condition (chain aliases, 031.3), `Take`/`Skip`/`Distinct` (wish list item 2).
+  - Code: the functions, `$` in the lexer and the chain parser, the element-scope check, `FunctionCategory.Filtering`,
+    completion for `$`.
+  - Docs: the scope rule stated in general in "Argument scope", `$` in the grammar, the function reference.
+  - Tests: both forms, types, errors and hints, `ToString()`, completion, policies; translation on SQLite, SQL Server
+    and PostgreSQL in the QueryShaper provider suites (`EXISTS`, filtered aggregates, `Count(cond)` per group).
+  - Built 2026-12-19: 3303 tests and the fuzz run pass; package validation against `1.0.0` passes. Left: the QueryShaper
+    provider tests, then release as `1.1.0`.
 
 ### Phase 6: Later
 - Source generator for selector discovery (trimming/AOT).

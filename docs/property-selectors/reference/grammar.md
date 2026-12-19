@@ -1,6 +1,7 @@
 # Grammar reference
 
-This page specifies the selector language, **grammar 1.0**, first shipped in PropertySelectors `0.12.0-preview`. Both forms,
+This page specifies the selector language, **grammar 1.1**: grammar 1.0 (first shipped in PropertySelectors
+`0.12.0-preview`) plus the filters on collections and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and
@@ -18,6 +19,7 @@ The functions themselves are listed in the [functions reference](functions.md), 
 - [Constructs](#constructs)
 - [Names](#names)
 - [Reserved characters](#reserved-characters)
+- [The element, `$`](#the-element-)
 - [Functions and arguments](#functions-and-arguments)
 - [Piped and static forms](#piped-and-static-forms)
 - [Numbers](#numbers)
@@ -37,8 +39,9 @@ selector   = empty | number | expression | chain ;
 empty      = "" ;                                   (* the root itself *)
 
 chain      = part , { "|" , step } ;
-part       = function | literal | reference | path ;
-step       = function | path ;                      (* a literal or a reference can't follow "|" *)
+part       = function | literal | reference | element | path ;
+step       = function | path ;                      (* a literal, a reference or "$" can't follow "|" *)
+element    = "$" , [ "." , path ] ;                (* the element, only inside an element-scoped argument *)
 reference  = ":" , identifier ;                     (* a name the caller supplies; no whitespace after ":" *)
 path       = name , { "." , name } ;
 name       = [ "@" ] , identifier ;                 (* matched exactly against a public instance property *)
@@ -46,7 +49,7 @@ identifier = ( letter | "_" ) , { letter | digit | "_" | mark | connector | form
                                                     (* a C# identifier; Unicode letters count *)
 function   = identifier , "(" , [ argument , { "," , argument } ] , ")" ;
                                                     (* no whitespace between the name and "(" *)
-argument   = selector - empty ;                     (* resolved against the scope root *)
+argument   = selector - empty ;                     (* resolved against the scope root, or the element *)
 
 literal    = number | boolean | string ;
 number     = [ "-" ] , digits , [ "." , digits ] , [ ( "e" | "E" ) , [ "+" | "-" ] , digits ] ,
@@ -167,14 +170,42 @@ the function has `(`. `@` works on any segment and anywhere a property can appea
 
 ## Reserved characters
 
-`$` and `:` are reserved outside quoted strings. An unquoted one is a `SelectorParseException`:
+`$` and `:` are reserved outside quoted strings, except where they have a meaning. An unquoted one anywhere else is a
+`SelectorParseException`:
 
 - `:`, except where it starts a reference: directly followed by a letter or `_`, at the start of the selector or after
   `(`, `,`, `|` or an operator. Anywhere else (`Age:a`, `First():a`, `: 1`, `:1`) it's "':' is reserved; write it
   inside a quoted string to use it as text."
-- `$`, kept free for a later use: "'$' is reserved; write it inside a quoted string to use it as text."
+- `$`, except where it's the [element](#the-element-): alone or followed by `.` and a name, at the start of the
+  selector or after `(`, `,`, `|` or an operator. Anywhere else (`$Name`, `$5`, `Age$`) it's "'$' is reserved; write it
+  inside a quoted string to use it as text."
 
 Inside quotes both are ordinary text (`"a:b"`, `"$5"`, `TimeOnly("08:30")`).
+
+## The element, `$`
+
+Inside the argument of a function that reads each element of a collection (an [element-scoped
+function](../concepts/how-selectors-resolve.md#argument-scope): `Where`, `Any`, `All`, `Count`, `LongCount`, `Sum`,
+`Average`, `Min`, `Max` and the orderings), `$` is the element itself and `$.Name` one of its members:
+
+```text
+Tags|Any($ == "x")                        a collection of values has no member to name
+Numbers|Where($ > 5)|Sum()
+Lines|Where($.Quantity > 5)               the same as Where(Quantity > 5)
+Lines|Sum($.Quantity * $.UnitPrice)
+Orders|Any($.Lines|Any($.Quantity > 5))   the innermost element: here, a line
+```
+
+- A bare name inside such an argument is already the element's, so `$.` is optional there; `$` is needed for a
+  collection of values.
+- `$` can start a chain (`$|Round(2)`, `$.Name|Trim()`) and be an operand, but can't follow `|`: "'$' can't follow
+  '|': it would discard the value before it."
+- Outside an element-scoped argument it's "'$' is the element of a collection, and works only inside the argument of
+  a function that reads each element, such as Where(), Any() or Sum(): …". That includes the arguments of a
+  root-scoped function at the top level (`Greatest(Price, $)`); inside an element-scoped argument, a nested function's
+  arguments also read the element, so `$` works there (`Lines|Sum(Round($.Price))`).
+- The row the collection belongs to can't be reached from inside; chain aliases (031.3) are the planned way.
+- Policies treat `$.Member` as the bare member. `ToString()` keeps the `$` as written.
 
 ## Functions and arguments
 
@@ -183,9 +214,9 @@ Inside quotes both are ordinary text (`"a:b"`, `"$5"`, `TimeOnly("08:30")`).
 - `()` is required, also when there are no arguments: `Items|Count()`. A function that takes no arguments and gets
   some is "First takes no arguments."; one that needs arguments and gets none is "Substring needs arguments."
 - Arguments are split at `,` outside quoted strings and parentheses. An empty argument (`f(a,,b)`) is rejected.
-- Each argument is a full selector, resolved against the **scope root**, except for the ordering functions and the
-  aggregates with an argument, whose arguments resolve against the collection's element. See
-  [argument scope](../concepts/how-selectors-resolve.md#argument-scope).
+- Each argument is a full selector, resolved against the **scope root**, except for the functions that read each
+  element of a collection (filters, aggregates with an argument, orderings), whose arguments resolve against the
+  element, where [`$`](#the-element-) names it. See [argument scope](../concepts/how-selectors-resolve.md#argument-scope).
 - **A function follows `|`, never `.`.** `Reviews.First()` is "A function can't follow '.'. Write it after a pipe:
   'Reviews|First()'.", and `First().Number` is "A member can't follow a function with '.'. Write it after a pipe:
   'First()|Number'."

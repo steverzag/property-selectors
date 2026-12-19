@@ -34,13 +34,19 @@ but the arguments are read from the scope root, the type the selector started fr
 the person's. To use a value from the chain, put it in the chain (`…|Id|Least(5)`). The same holds wherever the chain
 starts: `5|Greatest(Age)` is `Math.Max(5, x.Age)`, and `Now()|AddDays(Days)` is `DateTime.Now.AddDays(x.Days)`.
 
-Two kinds of function read their arguments on the **element** of the collection they're piped from, because they build
-a lambda over the elements:
+**A function that builds a lambda over the elements of a collection reads its arguments on the element**, because the
+argument runs once per element (`x => …`). Its `FunctionDescriptor.Arguments` is `ArgumentScope.TargetElement`, and the
+[functions reference](../reference/functions.md) marks it *per element*. Today these are:
 
-- the orderings: `Lines|OrderBy(Weight)` reads `Weight` on a line;
-- `Sum`, `Average`, `Min` and `Max` with an argument: `Lines|Sum(Quantity * UnitPrice)` reads both on a line.
+- the filters: `Lines|Where(Returned)`, `Tags|Any(Name == "x")`, `Lines|All(Quantity > 0)`, `Lines|Count(Returned)`
+  and `LongCount(…)`;
+- `Sum`, `Average`, `Min` and `Max` with an argument: `Lines|Sum(Quantity * UnitPrice)` reads both on a line;
+- the orderings: `Lines|OrderBy(Weight)` reads `Weight` on a line.
 
-Inside such an argument the element is the scope root, so functions nested in it resolve against the element too.
+Inside such an argument the element is the scope root, so functions nested in it resolve against the element too, and
+[`$`](../reference/grammar.md#the-element-) names the element itself: `Tags|Any($ == "x")`, `Lines|Sum($.Quantity)`.
+In nested calls it's the innermost element. A name on both the row and the element (`Status`) is the element's there.
+The row the collection belongs to can't be reached from inside such an argument; chain aliases are the planned way.
 
 ## Declared types
 

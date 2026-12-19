@@ -17,6 +17,9 @@ How to read the tables:
 - **Result.** The type the function gives for a sample of piped types; *same as the piped value* when it keeps
   the type, *follows the arguments* when the arguments decide it (see the notes). A nullable piped value gives
   the nullable result.
+- **Per element.** The arguments are read on each element of the piped collection, not on the row: `Lines|Sum(Quantity)`
+  reads a line's `Quantity`, and `$` is the element itself (`Tags|Any($ == "x")`). See
+  [argument scope](../concepts/how-selectors-resolve.md#argument-scope).
 - **Null.** *gives null*: a null piped value makes the result null (a value type becomes nullable). *handled*:
   the function deals with null itself.
 
@@ -24,17 +27,28 @@ How to read the tables:
 
 | Function | Forms | Piped value | Arguments | Result | Null |
 |---|---|---|---|---|---|
-| `Average` | piped | a collection of numbers | none | `List<int>`, `List<long>`, `List<double>` → `double?`<br>`List<decimal>` → `decimal?` | gives null |
+| `Average` | piped, per element | a collection of numbers | none | `List<int>`, `List<long>`, `List<double>` → `double?`<br>`List<decimal>` → `decimal?` | gives null |
 |  |  | a collection | an int, long, float, double or decimal | by the argument:<br>`int`, `long`, `double` → `double?`<br>`decimal` → `decimal?` |  |
-| `Count` | piped | a collection | none | `int` | gives null |
+| `Count` | piped, per element | a collection | none | `int` | gives null |
+|  |  | a collection | a boolean | `int` |  |
 | `CountDistinct` | piped | a collection | none | `int` | gives null |
-| `LongCount` | piped | a collection | none | `long` | gives null |
-| `Max` | piped | a collection | none | `List<int>` → `int?`<br>`List<long>` → `long?`<br>`List<double>` → `double?`<br>`List<decimal>` → `decimal?`<br>`List<string>` → `string`<br>`List<DateTime>` → `DateTime?` | gives null |
+| `LongCount` | piped, per element | a collection | none | `long` | gives null |
+|  |  | a collection | a boolean | `long` |  |
+| `Max` | piped, per element | a collection | none | `List<int>` → `int?`<br>`List<long>` → `long?`<br>`List<double>` → `double?`<br>`List<decimal>` → `decimal?`<br>`List<string>` → `string`<br>`List<DateTime>` → `DateTime?` | gives null |
 |  |  | a collection | any value | by the argument:<br>`int` → `int?`<br>`long` → `long?`<br>`double` → `double?`<br>`decimal` → `decimal?`<br>`bool` → `bool?`<br>`string` → `string`<br>`DateTime` → `DateTime?`<br>`DateTimeOffset` → `DateTimeOffset?`<br>`DateOnly` → `DateOnly?`<br>`TimeOnly` → `TimeOnly?` |  |
-| `Min` | piped | a collection | none | `List<int>` → `int?`<br>`List<long>` → `long?`<br>`List<double>` → `double?`<br>`List<decimal>` → `decimal?`<br>`List<string>` → `string`<br>`List<DateTime>` → `DateTime?` | gives null |
+| `Min` | piped, per element | a collection | none | `List<int>` → `int?`<br>`List<long>` → `long?`<br>`List<double>` → `double?`<br>`List<decimal>` → `decimal?`<br>`List<string>` → `string`<br>`List<DateTime>` → `DateTime?` | gives null |
 |  |  | a collection | any value | by the argument:<br>`int` → `int?`<br>`long` → `long?`<br>`double` → `double?`<br>`decimal` → `decimal?`<br>`bool` → `bool?`<br>`string` → `string`<br>`DateTime` → `DateTime?`<br>`DateTimeOffset` → `DateTimeOffset?`<br>`DateOnly` → `DateOnly?`<br>`TimeOnly` → `TimeOnly?` |  |
-| `Sum` | piped | a collection of numbers | none | `List<int>` → `int`<br>`List<long>` → `long`<br>`List<double>` → `double`<br>`List<decimal>` → `decimal` | gives null |
+| `Sum` | piped, per element | a collection of numbers | none | `List<int>` → `int`<br>`List<long>` → `long`<br>`List<double>` → `double`<br>`List<decimal>` → `decimal` | gives null |
 |  |  | a collection | an int, long, float, double or decimal | the argument's type |  |
+
+## Filtering
+
+| Function | Forms | Piped value | Arguments | Result | Null |
+|---|---|---|---|---|---|
+| `All` | piped, per element | a collection | a boolean | `bool` | gives null |
+| `Any` | piped, per element | a collection | none | `bool` | gives null |
+|  |  | a collection | a boolean | `bool` |  |
+| `Where` | piped, per element | a collection | a boolean | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
 
 ## Element
 
@@ -48,13 +62,13 @@ How to read the tables:
 
 | Function | Forms | Piped value | Arguments | Result | Null |
 |---|---|---|---|---|---|
-| `OrderBy` | piped | a collection | none | `List<int>` → `IOrderedEnumerable<int>`<br>`List<long>` → `IOrderedEnumerable<long>`<br>`List<double>` → `IOrderedEnumerable<double>`<br>`List<decimal>` → `IOrderedEnumerable<decimal>`<br>`List<string>` → `IOrderedEnumerable<string>`<br>`List<DateTime>` → `IOrderedEnumerable<DateTime>` | gives null |
+| `OrderBy` | piped, per element | a collection | none | `List<int>` → `IOrderedEnumerable<int>`<br>`List<long>` → `IOrderedEnumerable<long>`<br>`List<double>` → `IOrderedEnumerable<double>`<br>`List<decimal>` → `IOrderedEnumerable<decimal>`<br>`List<string>` → `IOrderedEnumerable<string>`<br>`List<DateTime>` → `IOrderedEnumerable<DateTime>` | gives null |
 |  |  | a collection | any value | `List<int>` → `IOrderedEnumerable<int>`<br>`List<long>` → `IOrderedEnumerable<long>`<br>`List<double>` → `IOrderedEnumerable<double>`<br>`List<decimal>` → `IOrderedEnumerable<decimal>`<br>`List<string>` → `IOrderedEnumerable<string>`<br>`List<DateTime>` → `IOrderedEnumerable<DateTime>` |  |
-| `OrderByDescending` | piped | a collection | none | `List<int>` → `IOrderedEnumerable<int>`<br>`List<long>` → `IOrderedEnumerable<long>`<br>`List<double>` → `IOrderedEnumerable<double>`<br>`List<decimal>` → `IOrderedEnumerable<decimal>`<br>`List<string>` → `IOrderedEnumerable<string>`<br>`List<DateTime>` → `IOrderedEnumerable<DateTime>` | gives null |
+| `OrderByDescending` | piped, per element | a collection | none | `List<int>` → `IOrderedEnumerable<int>`<br>`List<long>` → `IOrderedEnumerable<long>`<br>`List<double>` → `IOrderedEnumerable<double>`<br>`List<decimal>` → `IOrderedEnumerable<decimal>`<br>`List<string>` → `IOrderedEnumerable<string>`<br>`List<DateTime>` → `IOrderedEnumerable<DateTime>` | gives null |
 |  |  | a collection | any value | `List<int>` → `IOrderedEnumerable<int>`<br>`List<long>` → `IOrderedEnumerable<long>`<br>`List<double>` → `IOrderedEnumerable<double>`<br>`List<decimal>` → `IOrderedEnumerable<decimal>`<br>`List<string>` → `IOrderedEnumerable<string>`<br>`List<DateTime>` → `IOrderedEnumerable<DateTime>` |  |
-| `ThenBy` | piped | an ordered collection (sorted first with OrderBy() or OrderByDescending()) | none | same as the piped value | gives null |
+| `ThenBy` | piped, per element | an ordered collection (sorted first with OrderBy() or OrderByDescending()) | none | same as the piped value | gives null |
 |  |  | an ordered collection (sorted first with OrderBy() or OrderByDescending()) | any value | same as the piped value |  |
-| `ThenByDescending` | piped | an ordered collection (sorted first with OrderBy() or OrderByDescending()) | none | same as the piped value | gives null |
+| `ThenByDescending` | piped, per element | an ordered collection (sorted first with OrderBy() or OrderByDescending()) | none | same as the piped value | gives null |
 |  |  | an ordered collection (sorted first with OrderBy() or OrderByDescending()) | any value | same as the piped value |  |
 
 ## Math
