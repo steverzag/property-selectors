@@ -31,7 +31,6 @@ public class ReservedDollarTests
             var data = new TheoryData<string, int, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("$", 0, generic);
                 data.Add("$FOO", 0, generic);
                 data.Add("$ARITH_OPERATION", 0, generic);
                 data.Add("Age|$FOO", 4, generic);

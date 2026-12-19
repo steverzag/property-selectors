@@ -31,7 +31,13 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				}
 
 				if (c == SelectorDefaults.ReservedPrefix)
-					throw ReservedSyntax.ReservedPrefix(_text, _pos);
+				{
+					if (!ElementReference.IsLexicalReference(_text, _pos))
+						throw ReservedSyntax.ReservedPrefix(_text, _pos);
+
+					tokens.Add(ReadChain(_pos));
+					continue;
+				}
 
 				if (char.IsDigit(c) || char.IsLetter(c) || c == '_' || c == '@')
 				{
@@ -215,7 +221,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					continue;
 				}
 
-				if (c == SelectorDefaults.ReservedPrefix)
+				if (c == SelectorDefaults.ReservedPrefix && !ElementReference.IsLexicalReference(_text, _pos))
 					throw ReservedSyntax.ReservedPrefix(_text, _pos);
 
 				if (parenDepth > 0)

@@ -1703,6 +1703,24 @@ points below are the recommendations from the discussion, not yet accepted.
   - [x] Released with the table request in PropertySelectors `0.7.0-preview` and QueryShaper `0.8.0-preview`
     (2026-12-04).
 
+### PropertySelectors 1.1 (after 1.0)
+
+Items from the post-1.0 wish list (2026-12-18), taken one at a time, each with a decision first.
+
+- [ ] **Filters on collections: `Where`, `Any`, `All`, `Count(cond)`, and `$` for the element** (decision PS-160,
+  agreed 2026-12-19). `Lines|Where(Returned)|Sum(Quantity)`, `Tags|Any(Name == "x")` (`EXISTS`),
+  `Lines|All(Quantity > 0)`, `Lines|Count(Returned)`, `Orders|Any()`; `$` names the element inside an element-scoped
+  argument (`Tags|Any($ == "x")`, `Lines|Sum($.Quantity * $.UnitPrice)`). The existing scope rule holds: the four
+  functions read their condition on the element, like the orderings and `Sum(arg)`. Out of scope: `All()` with no
+  condition, the outer row inside a condition (chain aliases, 031.3), `Take`/`Skip`/`Distinct` (wish list item 2).
+  - Code: the functions, `$` in the lexer and the chain parser, the element-scope check, `FunctionCategory.Filtering`,
+    completion for `$`.
+  - Docs: the scope rule stated in general in "Argument scope", `$` in the grammar, the function reference.
+  - Tests: both forms, types, errors and hints, `ToString()`, completion, policies; translation on SQLite, SQL Server
+    and PostgreSQL in the QueryShaper provider suites (`EXISTS`, filtered aggregates, `Count(cond)` per group).
+  - Built 2026-12-19: 3303 tests and the fuzz run pass; package validation against `1.0.0` passes. Left: the QueryShaper
+    provider tests, then release as `1.1.0`.
+
 ### Phase 6: Later
 - Source generator for selector discovery (trimming/AOT).
 - **Move to the 1.0 versioning model** (decision 037): align `Steverzag.QueryShaper.EntityFrameworkCore`'s major with EF Core's, multi-target PropertySelectors and QueryShaper core on every supported .NET, and record in the add-on's CHANGELOG which core versions each add-on major pins.

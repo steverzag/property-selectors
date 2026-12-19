@@ -23,6 +23,7 @@ PropertySelector<Order> customer = "Customer.Name";                 // o => o.Cu
 PropertySelector<Order> total    = "Lines|Sum(Quantity * UnitPrice)"; // o => o.Lines.Select(l => l.Quantity * l.UnitPrice).Sum()
 PropertySelector<Order> rounded  = "Total|Round(2)";                // o => Math.Round(o.Total, 2)
 PropertySelector<Order> late     = "ShippedAt == null && PlacedAt < DateTime(\"2026-01-01\")";
+PropertySelector<Order> returns  = "Lines|Any(Returned)";             // o => o.Lines.Any(l => l.Returned)
 ```
 
 Parsing checks everything it can: syntax, property names, function names, argument types. A mistake is a

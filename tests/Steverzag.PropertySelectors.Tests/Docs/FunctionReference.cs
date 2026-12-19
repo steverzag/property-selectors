@@ -25,7 +25,7 @@ public static class FunctionReference
 
     private static readonly FunctionCategory[] CategoryOrder =
     [
-        FunctionCategory.Aggregation, FunctionCategory.Element, FunctionCategory.Ordering, FunctionCategory.Math,
+        FunctionCategory.Aggregation, FunctionCategory.Filtering, FunctionCategory.Element, FunctionCategory.Ordering, FunctionCategory.Math,
         FunctionCategory.String, FunctionCategory.Date, FunctionCategory.Null, FunctionCategory.Conditional,
         FunctionCategory.Conversion, FunctionCategory.Other,
     ];
@@ -56,6 +56,9 @@ public static class FunctionReference
             - **Result.** The type the function gives for a sample of piped types; *same as the piped value* when it keeps
               the type, *follows the arguments* when the arguments decide it (see the notes). A nullable piped value gives
               the nullable result.
+            - **Per element.** The arguments are read on each element of the piped collection, not on the row: `Lines|Sum(Quantity)`
+              reads a line's `Quantity`, and `$` is the element itself (`Tags|Any($ == "x")`). See
+              [argument scope](../concepts/how-selectors-resolve.md#argument-scope).
             - **Null.** *gives null*: a null piped value makes the result null (a value type becomes nullable). *handled*:
               the function deals with null itself.
 
@@ -113,6 +116,8 @@ public static class FunctionReference
             forms += " (non-generic only)";
         else if (!function.HasNonGenericForm)
             forms += " (generic only)";
+        if (function.Arguments == ArgumentScope.TargetElement)
+            forms += ", per element";
         return forms;
     }
 
@@ -191,6 +196,8 @@ public static class FunctionReference
 
         if (pairs.All(p => p.Output == p.Input))
             return "the argument's type";
+        if (pairs.Select(p => p.Output).Distinct().Count() == 1)
+            return Code(pairs[0].Output)!;
         return "by the argument:<br>" + Mapping(pairs);
     }
 

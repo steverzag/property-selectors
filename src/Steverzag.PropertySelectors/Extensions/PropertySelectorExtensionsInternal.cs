@@ -41,7 +41,7 @@ namespace Steverzag.PropertySelectors
 				if (c == SelectorDefaults.ReservedCharacter && !StartsName(expression, i))
 					throw ReservedCharacter(expression, i);
 
-				if (c == SelectorDefaults.ReservedPrefix)
+				if (c == SelectorDefaults.ReservedPrefix && !ElementReference.IsLexicalReference(expression, i))
 					throw ReservedSyntax.ReservedPrefix(expression, i);
 
 				if (c == '(')
