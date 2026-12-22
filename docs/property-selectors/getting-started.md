@@ -58,8 +58,9 @@ run time, leave it out: `CreateLambda(total)` gives a `LambdaExpression` typed b
 To use the selector inside a bigger expression, `SelectorExpressions.CreateMemberAccess(parameter, total)` gives the
 body alone, built on a parameter of your choice.
 
-EF Core translates the expression to SQL as if you had written the lambda yourself. The same expression runs on a
-`List<Order>` through LINQ to Objects.
+EF Core treats the expression as if you had written the lambda yourself: it translates what it would translate in C#, and
+refuses the rest ([what a provider can't run](guides/selector-policies.md#what-a-provider-cant-run)). The same expression
+runs on a `List<Order>` through LINQ to Objects.
 
 ## Guard selectors from clients
 

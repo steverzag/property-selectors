@@ -1,7 +1,7 @@
 # Grammar reference
 
 This page specifies the selector language, **grammar 1.1**: grammar 1.0 (first shipped in PropertySelectors
-`0.12.0-preview`) plus the filters on collections and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
+`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 162 and 163) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and
@@ -186,7 +186,7 @@ Inside quotes both are ordinary text (`"a:b"`, `"$5"`, `TimeOnly("08:30")`).
 
 Inside the argument of a function that reads each element of a collection (an [element-scoped
 function](../concepts/how-selectors-resolve.md#argument-scope): `Where`, `Any`, `All`, `Count`, `LongCount`, `Sum`,
-`Average`, `Min`, `Max` and the orderings), `$` is the element itself and `$.Name` one of its members:
+`Average`, `Min`, `Max`, `DistinctBy` and the orderings), `$` is the element itself and `$.Name` one of its members:
 
 ```text
 Tags|Any($ == "x")                        a collection of values has no member to name
@@ -243,7 +243,7 @@ reference](functions.md) gives each function's forms:
 
 | Forms | Functions |
 |---|---|
-| piped only | the aggregates, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
+| piped only | the aggregates, `Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
 | piped or static | every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…`, `If`, `Switch` |
 | static only | `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`, the date and time literals, `Join` |
 

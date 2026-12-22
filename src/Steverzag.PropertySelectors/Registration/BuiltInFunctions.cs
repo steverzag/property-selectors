@@ -72,6 +72,10 @@ namespace Steverzag.PropertySelectors.Registration
 			FilteringSelectors.Where.Function,
 			FilteringSelectors.Any.Function,
 			FilteringSelectors.All.Function,
+			FilteringSelectors.Take.Function,
+			FilteringSelectors.Skip.Function,
+			FilteringSelectors.Distinct.Function,
+			FilteringSelectors.DistinctBy.Function,
 
 			NullSelectors.Coalesce.Function,
 

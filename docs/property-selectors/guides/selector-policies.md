@@ -119,6 +119,19 @@ policy.InlineValuesOf(typeof(decimal));
 Each distinct value then compiles its own query. Only the types in `SelectorPolicy.InlinableTypes` (`decimal`) can be
 named. `SqlServerPresets.Default` does this for you.
 
+## What a provider can't run
+
+PropertySelectors builds C# expressions, and its built-ins mean what C# means. It doesn't check that a database can run
+them, so a built-in may parse and then fail in a query: EF Core 10 translates `Distinct()` but not `DistinctBy(key)`.
+Whoever connects PropertySelectors to a provider decides, in that provider's policy, what to do with each one:
+
+- **Hide it:** `policy.ExceptFunctions(f => f.IsBuiltIn && f.Name == "DistinctBy")`. The selector is rejected when it's
+  parsed, and completion doesn't offer it.
+- **Reimplement it** with an expression the database can run: `RewriteBuiltIn`, below.
+- **Leave it,** and let the provider's own error through.
+
+QueryShaper's provider presets do this for EF Core.
+
 ## A database's version of a built-in
 
 `RewriteBuiltIn` replaces what a built-in builds, for the piped types you choose, with an equivalent expression the

@@ -6,7 +6,8 @@ a UI, saved report definitions, dynamic filters. If the value is known when you 
 tool.
 
 It doesn't run queries, filter or page: [QueryShaper](https://github.com/steverzag/query-shaper/blob/main/docs/query-shaper/README.md) does that on top of it. And it isn't
-a general expression language: the grammar stays small and translatable to SQL.
+a general expression language: the grammar stays small. What a selector means is C#'s; what a database can run is up to
+its provider ([what a provider can't run](guides/selector-policies.md#what-a-provider-cant-run)).
 
 ## Start here
 

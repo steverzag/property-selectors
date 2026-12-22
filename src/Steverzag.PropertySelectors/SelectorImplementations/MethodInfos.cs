@@ -14,6 +14,8 @@ namespace Steverzag.PropertySelectors.SelectorImplementations
 				.First(m => m.Name == "LastOrDefault" && m.GetParameters().Length == 1);
 		internal readonly static MethodInfo SkipMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "Skip" && m.GetParameters().Length == 2);
+		internal readonly static MethodInfo TakeMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "Take" && m.GetParameters().Length == 2 && m.GetParameters()[1].ParameterType == typeof(int));
 		internal readonly static MethodInfo OrderByAscendingMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "OrderBy" && m.GetParameters().Length == 2);
 		internal readonly static MethodInfo OrderByDescendingMethodInfo = typeof(Enumerable).GetMethods()
@@ -41,6 +43,8 @@ namespace Steverzag.PropertySelectors.SelectorImplementations
 				.First(m => m.Name == "LongCount" && m.GetParameters().Length == 2);
 		internal readonly static MethodInfo DistinctMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "Distinct" && m.GetParameters().Length == 1);
+		internal readonly static MethodInfo DistinctByMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "DistinctBy" && m.GetParameters().Length == 2);
 		internal readonly static MethodInfo MathPowerMethodInfo = typeof(Math).GetMethods()
 				.First(m => m.Name == "Pow" && m.GetParameters().Length == 2);
 		internal readonly static MethodInfo MathCeilingMethodInfo = typeof(Math).GetMethods()

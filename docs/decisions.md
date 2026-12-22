@@ -3554,3 +3554,48 @@ there changes; whether it moves to this converter is its own decision.
 `docs/property-selectors/guides/json-and-binding.md`. The ASP.NET behaviour (400s for a bad body or query value,
 configuration binding) was checked in a scratch app, not in the test project, which doesn't reference ASP.NET.
 PropertySelectors 3231 tests pass; package validation passes against 1.0.0.
+
+### 162: `Take(n)`, `Skip(n)` and `Distinct()` on collections (2026-12-22)
+**Status:** built 2026-12-22, for the owner's review. Wish list item 2.
+**Context:** a collection could be ordered and filtered (PS-160) but not cut, so "the average of the last three reviews"
+couldn't be written. `ElementAt` already builds `Skip`, and `CountDistinct` builds `Distinct`.
+**Decision:**
+1. Three piped functions that build LINQ's `Take`, `Skip` and `Distinct`. Each keeps the element type and gives an
+   `IEnumerable<T>`, as `Where` does, so anything that takes a collection can follow, and `ThenBy` can't.
+2. The count is any `int`, as in C# (owner, 2026-12-22, under 163): a number, a member of the row (`Take(Size)`), a computed
+   value or a name. It's read on the row, like any argument that isn't read per element. An `int?` is rejected with a
+   hint to use `Coalesce`. A written number is built as a constant.
+3. A negative number written in the selector is a parse error in both forms (owner): it's almost certainly a mistake.
+   0 is allowed. A value that is negative when it runs is left to what runs it.
+4. `Distinct()` is C#'s: `null` is a value. `CountDistinct()` keeps its own meaning (020, 139). `DistinctBy(key)` is 163.
+5. `Take` and `Skip` don't require an ordering, as in LINQ. The docs say to order first.
+6. Category: `FunctionCategory.Filtering`, unreleased until now, so its description widens to "keeping some elements".
+**Considered:**
+- **Only an integer literal as the count,** as `ElementAt`'s index: the first build, dropped with 163.
+- **Requiring an ordered collection:** catches a real mistake, but refuses `OrderBy(…)|Where(…)|Take(n)`, whose type is no
+  longer ordered, and in-memory lists, which have an order.
+**Consequence:** additive under 032.3, for `1.1.0`. A client that varies a written `n` makes a query per
+value, as with `ElementAt`. `ElementAt` still takes only a literal, and `ElementAt(-1)` still parses; both are open.
+`Take(Size)` fails on SQLite when it runs (`LIMIT` can't read a column); EF Core 10 writes SQL for it on SQL Server and
+PostgreSQL, not run yet. QueryShaper's SQLite preset has to refuse it.
+
+### 163: What EF Core translates is considered, but doesn't block a feature; `DistinctBy(key)` (2026-12-22)
+**Status:** rule set by the owner, 2026-12-22; `DistinctBy` built 2026-12-22, for the owner's review. Extends 138's frame
+from what a built-in means to which ones exist.
+**Context:** features were held back when EF Core couldn't translate them, and the docs promised a grammar "translatable to
+SQL". PropertySelectors is a C# library that builds C# expressions and knows no provider. `DistinctBy` was the case at
+hand: plain LINQ, and refused by EF Core 10 on SQLite, SQL Server and PostgreSQL.
+**Decision:**
+1. PropertySelectors supports C# expressions. That a provider can't translate one is worth knowing and documenting, and
+   may shape a design, but isn't a reason by itself to leave it out or to change what it means.
+2. Whoever connects it to a provider (QueryShaper's presets, an app) hides, reimplements or leaves out what that provider
+   can't run. The tools exist: `SelectorPolicy.ExceptFunctions`, `RewriteBuiltIn` and `OverrideFunction`.
+3. The function notes say when a built-in is known not to translate.
+4. `DistinctBy(key)` builds LINQ's `DistinctBy`: the key is read on the element, the first element of each key is kept, in
+   the order the collection has, and `null` is a key. An `IEnumerable<T>`, like `Distinct`.
+**Considered:** building `GroupBy(key).Select(g => g.First())` instead: an emulation for one provider, and not a safe one. In
+a scratch app on EF Core 10, that rewrite produced SQL for all three databases, but it dropped the `OrderBy` before it
+without an error, and the SQL Server text for a `Sum` after it named a column outside the subquery that has it. Only
+`Count()` came out right. A provider's rewrite has to move the ordering inside the group and be run, not just translated.
+**Consequence:** a selector can parse and then fail in a query under a policy that neither hides nor rewrites the function.
+QueryShaper has to do one of them for `DistinctBy` before it takes `1.1.0`; hiding it is the safe start.

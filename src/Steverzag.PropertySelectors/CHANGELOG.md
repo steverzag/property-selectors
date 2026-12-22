@@ -24,7 +24,14 @@ validation must pass against `1.0.0`.
   `Average`, `Min` and `Max` with an argument, and the orderings): `Tags|Any($ == "x")` on a collection of values,
   `Lines|Sum($.Quantity * $.UnitPrice)`. A bare name there is already the element's, so `$.` is optional except for
   values. Elsewhere `$` is an error that says where it works; any other use of `$` stays reserved.
-- `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll` and `ElementReference`; `FunctionCategory.Filtering`.
+- Grammar: `Take(n)`, `Skip(n)` and `Distinct()`, piped on a collection (decision 162):
+  `Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)`. The count is any `int`, also a
+  member of the row (`Take(Size)`) or a name; a negative number written in the selector is a `SelectorParseException`. `Distinct()` keeps `null` as a value, as C# does.
+- Grammar: `DistinctBy(key)`, the first element for each value of a key read on the element (decision 163):
+  `Reviews|OrderByDescending(CreatedAt)|DistinctBy(Country)`. EF Core 10 doesn't translate it: hide it with
+  `SelectorPolicy.ExceptFunctions` or rewrite it with `RewriteBuiltIn` for a database.
+- `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
+  `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.
   After `$.`, `Members` are the element's.
 

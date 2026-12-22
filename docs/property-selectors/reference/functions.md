@@ -48,6 +48,10 @@ How to read the tables:
 | `All` | piped, per element | a collection | a boolean | `bool` | gives null |
 | `Any` | piped, per element | a collection | none | `bool` | gives null |
 |  |  | a collection | a boolean | `bool` |  |
+| `Distinct` | piped | a collection | none | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
+| `DistinctBy` | piped, per element | a collection | any value | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
+| `Skip` | piped | a collection | an int | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
+| `Take` | piped | a collection | an int | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
 | `Where` | piped, per element | a collection | a boolean | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
 
 ## Element

@@ -8,7 +8,7 @@ selector is read against, and what type it declares.
 `.` and `|` mean different things:
 
 - **`.` navigates** inside one path: `Address.City`, `Phones.Number`, `Created.Year`. It's plain member access, with
-  projection over collections and lifting over nullable structs, so it always translates.
+  projection over collections and lifting over nullable structs.
 - **`|` separates two selectors.** The part after it is resolved against the value before it, exactly as it would be
   against a root of that type. You need it wherever the next step isn't a member of the previous one: a function
   (`Phones|Count()`), or a property after a function (`Phones|First()|Number`, `Created|AddDays(3)|Year`).
@@ -41,7 +41,7 @@ argument runs once per element (`x => …`). Its `FunctionDescriptor.Arguments` 
 - the filters: `Lines|Where(Returned)`, `Tags|Any(Name == "x")`, `Lines|All(Quantity > 0)`, `Lines|Count(Returned)`
   and `LongCount(…)`;
 - `Sum`, `Average`, `Min` and `Max` with an argument: `Lines|Sum(Quantity * UnitPrice)` reads both on a line;
-- the orderings: `Lines|OrderBy(Weight)` reads `Weight` on a line.
+- the orderings and `DistinctBy`: `Lines|OrderBy(Weight)` reads `Weight` on a line.
 
 Inside such an argument the element is the scope root, so functions nested in it resolve against the element too, and
 [`$`](../reference/grammar.md#the-element-) names the element itself: `Tags|Any($ == "x")`, `Lines|Sum($.Quantity)`.

@@ -64,6 +64,32 @@ Orders|Any()                                         not empty
 - A collection is never null (see [null propagation](../concepts/null-propagation.md)), also after an optional
   navigation, so their results aren't lifted to nullable.
 
+**Part of a collection.** `Take(n)` keeps the first `n` elements, `Skip(n)` drops them, `Distinct()` drops repeats, and
+`DistinctBy(key)` keeps the first element for each value of a key read on the element (decisions 162 and 163):
+
+```text
+Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)    the average of the last three
+Lines|OrderBy(Id)|Skip(1)|Sum(Quantity)                        all but the first
+Reviews.Country|Distinct()|Count()                             how many countries, null included
+Reviews|OrderByDescending(CreatedAt)|DistinctBy(Country)       the latest review of each country
+```
+
+- **Order before `Take` and `Skip`.** Without an ordering, a database picks which rows come first.
+- The count is any `int`: a number, a member of the row (`Reviews|Take(Size)` reads the product's `Size`, not a review's), a
+  computed value or a name (`Take(:top)`). An `int?` is rejected: write `Take(Limit|Coalesce(0))`.
+- A negative number written in the selector is rejected when it's parsed. A value that turns out negative is the
+  runner's: .NET's `Take` gives nothing and `Skip` skips nothing; databases differ. Past the end, `Take` gives what there
+  is and `Skip` gives nothing.
+- A written number goes into the query as a constant, so each different one is a different query to EF Core.
+- **A count read from the row (`Take(Size)`) fails on SQLite** when the query runs: its `LIMIT` can't read a column. EF Core
+  10 writes SQL for it on SQL Server and PostgreSQL. A name (`Take(:top)`) is a query parameter and runs on SQLite too.
+- The result is an `IEnumerable<T>`, so `ThenBy` can't follow. `Distinct` doesn't keep an order in SQL: order after it.
+- `Distinct` takes `null` as a value; [`CountDistinct`](#aggregates) doesn't count it. On a collection of objects it
+  compares whole rows in SQL and, in memory, uses the type's `Equals` (the same object, for most classes).
+- **EF Core 10 doesn't translate `DistinctBy`** on SQLite, SQL Server or PostgreSQL. It runs in memory; for a database,
+  [hide or rewrite it](../guides/selector-policies.md#what-a-provider-cant-run). `null` is a key like any other.
+  A plain `GroupBy(key).Select(g => g.First())` isn't a safe rewrite: EF Core drops the ordering before it.
+
 **Ordering.** `ThenBy` and `ThenByDescending` need an ordered collection, so they follow `OrderBy()` or
 `OrderByDescending()`; both are checked when the selector is parsed. The ordering key is read on the element:
 `Phones|OrderBy(Number)|First()`.

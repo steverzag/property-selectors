@@ -63,6 +63,20 @@ namespace Steverzag.PropertySelectors
 		public const string FilterAny = "Any";
 		/// <summary><c>All()</c>: whether a condition, read on each element, is true for every element of a collection: <c>Lines|All(Quantity &gt; 0)</c>.</summary>
 		public const string FilterAll = "All";
+		/// <summary>
+		/// <c>Take()</c>: the first elements of a collection, as many as an <see cref="int"/> says, or all of them if there are
+		/// fewer: <c>Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)</c>.
+		/// </summary>
+		public const string FilterTake = "Take";
+		/// <summary><c>Skip()</c>: a collection without its first elements, as many as an <see cref="int"/> says: <c>Lines|OrderBy(Id)|Skip(1)</c>.</summary>
+		public const string FilterSkip = "Skip";
+		/// <summary><c>Distinct()</c>: the elements of a collection without repeats. Unlike in <c>CountDistinct()</c>, <see langword="null"/> is a value.</summary>
+		public const string FilterDistinct = "Distinct";
+		/// <summary>
+		/// <c>DistinctBy()</c>: the first element of a collection for each value of a key, read on each element:
+		/// <c>Reviews|OrderByDescending(CreatedAt)|DistinctBy(Country)</c>.
+		/// </summary>
+		public const string FilterDistinctBy = "DistinctBy";
 
 		/// <summary>
 		/// The element reference, <c>$</c>: inside the argument of a function that reads each element of a collection, the
