@@ -23,6 +23,7 @@ its provider ([what a provider can't run](guides/selector-policies.md#what-a-pro
   declare.
 - [Metadata for UIs](guides/ui-metadata.md): field pickers, the function catalog and completion as the user types.
 - [JSON and binding](guides/json-and-binding.md): selectors in request bodies, query strings and configuration.
+- [Compile-time checks](guides/analyzer.md): the analyzer that reports typos in selector text written in code.
 
 ## Reference
 

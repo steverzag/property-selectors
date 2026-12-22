@@ -3555,7 +3555,72 @@ there changes; whether it moves to this converter is its own decision.
 configuration binding) was checked in a scratch app, not in the test project, which doesn't reference ASP.NET.
 PropertySelectors 3231 tests pass; package validation passes against 1.0.0.
 
-### 162: `Take(n)`, `Skip(n)` and `Distinct()` on collections (2026-12-22)
+### 162: A compile-time analyzer for selector text, checking only what is wrong whatever the policy (2026-12-19)
+**Status:** accepted (owner, 2026-12-19); built 2026-12-19. Wish list item 14.
+**Context:** the headline idiom, a string converted to `PropertySelector<T>`, compiles whatever the text says, and a
+typo throws only when the line runs. A Roslyn analyzer can report it at build time, but it runs inside the compiler:
+it targets `netstandard2.0`, can't reference the library (`net10.0`, 159), and sees types as Roslyn symbols, not
+`System.Type`. The parser resolves members and overloads through reflection while it parses (`GetPropertyType`,
+`SelectorRegistry.TryResolveGeneric`, the signature checks), about 400 calls over 79 files, so it can't be reused for a
+full check. Functions registered at run time (`SelectorRegistry.Register`) and policies (`WithMembers`,
+`WithFunctions`) add names the analyzer can't see.
+**Decision:**
+1. A separate `Steverzag.PropertySelectors.Analyzers` project (`netstandard2.0`, Microsoft.CodeAnalysis 4.8) ships
+   inside the library's package under `analyzers/dotnet/cs`. It has no package of its own and adds no dependency.
+2. It reports only what the library rejects whatever the policy and the registered functions: an error from the
+   analyzer is always an exception at run time. Three rules:
+   - PSEL001 (error): syntax. Unbalanced parentheses and unclosed strings over the whole text; an empty part and a
+     group after a pipe, by the library's own split of a pipe chain (ported from `AnalyzePropertySelector`, so text is
+     classified as arithmetic exactly when the library does).
+   - PSEL002 (error): a property `T` doesn't have, in the member paths before the first function, literal or
+     operator, looked up as `GetPropertyType` does (public instance properties without parameters, exact name, base
+     types or inherited interfaces, the element of a collection, through `Nullable<T>`). The messages and hints are
+     the library's.
+   - PSEL003 (warning) and PSEL004 (suggestion): a call to a function that isn't built in or declared (5), anywhere in
+     the text. Never an error, because a registered function is valid; split by how likely a typo is (8).
+3. Checked: string constants converted to `PropertySelector<T>` (all rules) or `PropertySelector` (all but PSEL002), and the `selector` argument of `SelectorPolicy.Parse<T>` (PSEL001 only, since a policy may add members and
+   functions). An open type parameter, a collection implementing `IEnumerable<T>` more than once, and everything after
+   the first function aren't followed.
+4. Function arguments, types, properties inside arguments or arithmetic, policy rules and limits aren't checked. A full
+   check would need the parser's type layer to work over both `Type` and `ITypeSymbol`: a 2.0-sized change, close to
+   wish list item 22.
+**Considered:**
+- Grammar only, without properties: misses the most common typo, a misspelt property, for little less code.
+- Unknown functions as errors: would fail the build of every project that registers its own functions.
+- Sharing the library's source files with the analyzer: they use `net10.0` APIs (`SearchValues`, ranges, generated
+  regexes) and ambient state; the ported text pass is about 150 lines.
+**Consequence:** the analyzer copies the built-in function names and the first text pass. `BuiltInFunctionsTests`
+fails when the names drift from `FunctionCatalog`; `AgreementTests` parses a corpus and 1,500 random texts with both
+and fails if the analyzer reports anything for text the library accepts, or an error for text it doesn't reject with a
+`SelectorParseException`. A grammar change to the first pass needs the same change in `SelectorText.cs`.
+**Settled in the build (2026-12-19):**
+5. PSEL003 knows custom functions from two sources (owner, 2026-12-19): `[SelectorToken("Name")]` on classes in the
+   compilation and in referenced assemblies that reference the library (what `RegisterAssembly` registers), read once
+   per compilation and only when a selector calls a function; and the `.editorconfig` key
+   `propertyselectors.functions`, names separated by commas, semicolons or spaces, read per file. Both count for "did
+   you mean". The message became "isn't a known function".
+6. Constant names passed to `SelectorRegistry.Register` aren't read: registration usually sits in another project
+   (app startup) than the selectors, so it would cover little; the `.editorconfig` list covers those.
+7. In a project with `TreatWarningsAsErrors`, a warning for an unlisted custom function fails the build. Item 8 keeps
+   that to names close to a known one; the guide gives the ways out (list it, `WarningsNotAsErrors`, severities).
+8. An unknown function is a warning only when it's likely a typo (owner, 2026-12-19): PSEL003 when a known function
+   differs from it by case or within two edits, with "did you mean"; PSEL004, a suggestion (`Info`), when none is that
+   close, since it's most likely registered at run time. A suggestion shows only in the editor, so an unseen custom
+   function doesn't fail a build by default, while `Summ` still does under `TreatWarningsAsErrors`. Two IDs, not one
+   with a varying severity, so each is set on its own in `.editorconfig`. A custom function named close to a built-in
+   (`Rounds`) still warns until it's declared or listed.
+   Considered: one rule as a suggestion: no build ever breaks, but a typo is a faint mark in the editor and nothing in
+   CI, which is most of what the rule is for.
+**Built:** `src/Steverzag.PropertySelectors.Analyzers`, `tests/Steverzag.PropertySelectors.Analyzers.Tests` (78 tests),
+guide `docs/property-selectors/guides/analyzer.md`. Checked against the existing test project: the 15 errors on its
+literals are all inside tests that expect a `SelectorParseException`. Of 21 unknown-function warnings at first, 10
+went once `[SelectorToken]` counted (5), and 10 became PSEL004 suggestions with 8: 9 functions those tests register
+through `Register` or `SelectorFunction.Define`, and `Length()`, which a test expects to fail. One PSEL003 warning is
+left, `Nope()` ("did you mean 'Now'"), also in a test that expects it to fail. A scratch app built against the packed
+package with `TreatWarningsAsErrors` fails on `Summ` and not on an unlisted `Discount`; with PSEL004 raised to a warning
+it fails on both. PropertySelectors 3342 tests pass; package validation passes against 1.0.0.
+
+### 163: `Take(n)`, `Skip(n)` and `Distinct()` on collections (2026-12-22)
 **Status:** built 2026-12-22, for the owner's review. Wish list item 2.
 **Context:** a collection could be ordered and filtered (PS-160) but not cut, so "the average of the last three reviews"
 couldn't be written. `ElementAt` already builds `Skip`, and `CountDistinct` builds `Distinct`.
@@ -3579,7 +3644,7 @@ value, as with `ElementAt`. `ElementAt` still takes only a literal, and `Element
 `Take(Size)` fails on SQLite when it runs (`LIMIT` can't read a column); EF Core 10 writes SQL for it on SQL Server and
 PostgreSQL, not run yet. QueryShaper's SQLite preset has to refuse it.
 
-### 163: What EF Core translates is considered, but doesn't block a feature; `DistinctBy(key)` (2026-12-22)
+### 164: What EF Core translates is considered, but doesn't block a feature; `DistinctBy(key)` (2026-12-22)
 **Status:** rule set by the owner, 2026-12-22; `DistinctBy` built 2026-12-22, for the owner's review. Extends 138's frame
 from what a built-in means to which ones exist.
 **Context:** features were held back when EF Core couldn't translate them, and the docs promised a grammar "translatable to
