@@ -35,7 +35,7 @@ of values (`Numbers|First()`) gives the type's default, as `FirstOrDefault` does
 ## Functions that handle null themselves
 
 They're called with the null and keep their types: `Coalesce`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, `Concat`,
-`Compare`, `Greatest`, `Least`, `If`, `Switch` and the `Diff…` family (which already gives a nullable result). The
+`Compare`, `Greatest`, `Least`, `If`, `Switch`, `In` and the `Diff…` family (which already gives a nullable result). The
 [functions reference](../reference/functions.md) marks them *handled*. A custom function says so with
 `HandlesNull = true`; by default a null piped value gives null without calling it.
 

@@ -36,6 +36,9 @@ validation must pass against `1.0.0`.
 - Grammar: a `Guid` compares with a string literal (decision 166): `Id == "3f2504e0-4f89-11d3-9a0c-0305e82c3301"`, with
   `==`, `!=` and as a match of `Switch`. The literal can have any format `Guid.Parse` takes and is built as a `Guid` query
   parameter; text that isn't a `Guid` is a `SelectorParseException`.
+- Grammar: `In`, whether a value equals one of a list (decision 167): `Status|In("Open", "Pending")`. Each value is compared by
+  `==`'s rules, so it can be a literal, a property or a computed value; literals are sent as one list parameter. The result
+  is always `bool`. `SelectorDefaults.In`.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
   `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.
@@ -47,6 +50,10 @@ validation must pass against `1.0.0`.
 - The functions reference marks every function whose arguments are read on each element ("per element").
 
 ### Fixed
+- A signed and an unsigned integer are compared in a type that holds both, as in C#. Before, `uint.MaxValue == -1` was true and
+  `<` and `>` could be wrong too, because the negative number was converted to `uint`; the same for `short` with `ushort`, `sbyte`
+  with `byte`, and the matches of `Switch`. A `ulong` and a
+  signed value, which C# doesn't compare, are compared as `decimal` (decision 168).
 - An enum name piped into `Switch` (`"Pending"|Switch(Status, 1, 2)`) passed the check and then failed when the expression was
   built. It now works as `Switch("Pending", Status, 1, 2)` does.
 

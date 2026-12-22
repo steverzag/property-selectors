@@ -47,7 +47,7 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 				var resultType = ValidateSwitch(arguments, [.. built.Select(b => b.Type)])!;
 
 				var subject = built[0];
-				var subjectSelector = SwitchSubject(arguments);
+				var subjectSelector = Subject(arguments);
 				var pairs = (arguments.Count - 1) / 2;
 				var result = HasSwitchElse(arguments.Count) ? ConvertIfNeeded(built[^1], resultType) : Expression.Constant(null, resultType);
 				for (var i = pairs - 1; i >= 0; i--)
@@ -69,12 +69,12 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 			return Unify(SelectorDefaults.If, IfValues(arguments, types), HasIfElse(types.Count));
 		}
 
-		private static PropertySelector SwitchSubject(IReadOnlyList<PropertySelector> arguments)
+		internal static PropertySelector Subject(IReadOnlyList<PropertySelector> arguments)
 			=> arguments[0] is PipedValueSelector piped ? (PropertySelector)piped.PipedText : arguments[0];
 
 		private static Type? ValidateSwitch(IReadOnlyList<PropertySelector> arguments, IReadOnlyList<Type?> types)
 		{
-			var subject = SwitchSubject(arguments);
+			var subject = Subject(arguments);
 			for (var i = 0; i < (types.Count - 1) / 2; i++)
 			{
 				var match = 2 * i + 1;
@@ -85,7 +85,7 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 			return Unify(SelectorDefaults.Switch, SwitchValues(arguments, types), HasSwitchElse(types.Count));
 		}
 
-		private static Expression Building(string function, IReadOnlyList<PropertySelector> arguments, Func<Expression> build)
+		internal static Expression Building(string function, IReadOnlyList<PropertySelector> arguments, Func<Expression> build)
 		{
 			try
 			{

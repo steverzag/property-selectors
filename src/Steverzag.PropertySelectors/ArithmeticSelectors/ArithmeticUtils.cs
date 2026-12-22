@@ -61,6 +61,24 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			return wider;
 		}
 
+		// The wider of the two types. When it can't hold the other's values, C#'s promotion (long for uint with int), or decimal
+		// for ulong with a signed type, which C# doesn't compare.
+		internal static Type ComparisonType(Type a, Type b)
+		{
+			var wider = GetWiderNumericType(a, b);
+			var aUnderlying = Nullable.GetUnderlyingType(a) ?? a;
+			var bUnderlying = Nullable.GetUnderlyingType(b) ?? b;
+			var widerUnderlying = Nullable.GetUnderlyingType(wider) ?? wider;
+
+			var sameSize = aUnderlying != bUnderlying && _order[aUnderlying] == _order[bUnderlying];
+			var losesTheSign = IsUnsigned(widerUnderlying) && (IsSigned(aUnderlying) || IsSigned(bUnderlying));
+			if (!sameSize && !losesTheSign)
+				return wider;
+
+			var promoted = Promote(aUnderlying, bUnderlying) ?? typeof(decimal);
+			return widerUnderlying == wider ? promoted : typeof(Nullable<>).MakeGenericType(promoted);
+		}
+
 		public static Type? DeclaredType(IArithmeticOperationSelector operation)
 		{
 			// Read by the base constructor too, before the operands are set.
@@ -133,6 +151,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		private static bool IsSigned(Type type) => type == typeof(sbyte) || type == typeof(short) || type == typeof(int) || type == typeof(long);
+
+		private static bool IsUnsigned(Type type) => type == typeof(byte) || type == typeof(ushort) || type == typeof(uint) || type == typeof(ulong);
 
 		private static bool IsFloating(Type type) => type == typeof(float) || type == typeof(double);
 

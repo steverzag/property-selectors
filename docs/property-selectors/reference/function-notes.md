@@ -200,7 +200,7 @@ PropertySelector<Subscription> tenure = "UtcNowOffset()|DiffMonths(StartedAt)";
 
 ## Conditional
 
-`If` and `Switch` are in the [grammar](grammar.md#conditional-values-if-and-switch).
+`If` and `Switch` are in the [grammar](grammar.md#conditional-values-if-and-switch), and so is [`In`](grammar.md#a-value-in-a-list-in).
 
 ## Casts
 
