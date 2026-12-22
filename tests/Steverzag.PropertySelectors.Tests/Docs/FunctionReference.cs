@@ -25,7 +25,7 @@ public static class FunctionReference
 
     private static readonly FunctionCategory[] CategoryOrder =
     [
-        FunctionCategory.Aggregation, FunctionCategory.Filtering, FunctionCategory.Element, FunctionCategory.Ordering, FunctionCategory.Math,
+        FunctionCategory.Aggregation, FunctionCategory.Filtering, FunctionCategory.Projection, FunctionCategory.Element, FunctionCategory.Ordering, FunctionCategory.Math,
         FunctionCategory.String, FunctionCategory.Date, FunctionCategory.Null, FunctionCategory.Conditional,
         FunctionCategory.Conversion, FunctionCategory.Other,
     ];

@@ -90,6 +90,25 @@ Reviews|OrderByDescending(CreatedAt)|DistinctBy(Country)       the latest review
   [hide or rewrite it](../guides/selector-policies.md#what-a-provider-cant-run). `null` is a key like any other.
   A plain `GroupBy(key).Select(g => g.First())` isn't a safe rewrite: EF Core drops the ordering before it.
 
+**A value for each element.** `Select(value)` gives a collection of the values computed from each element (decision 169):
+
+```text
+Lines|Select(Quantity * UnitPrice)|Distinct()|Count()               how many different line totals
+Lines|Select(Quantity * UnitPrice)|OrderByDescending($)|Take(3)|Sum()    the three largest, added up
+Lines|OrderBy(Id)|Select(Quantity * UnitPrice)|First()              the first line's total
+Lines|Select(Quantity > 0)|All($)                                   conditions are values too
+```
+
+- It builds LINQ's `Select`. The value can be any selector: a member, a computed value, a condition or a literal.
+- After it the element is the value, so `$` names it and the element's members are gone:
+  `Lines|Select(Quantity)|Where($ > 5)`. The row is still `$root`.
+- Null values are kept: `Sum` skips them, `Distinct` counts null as a value.
+- **A collection as the value nests, as in C#**: `Orders|Select(Lines)` has one collection per order. A path flattens:
+  `Orders.Lines` is one collection of lines. `First()` on nested collections gives null when there are none, and a
+  function after it then throws in memory (`Orders|Select(Lines)|First()|Count()` with no orders).
+- The result is an `IEnumerable<T>`, so `ThenBy` can't follow.
+- For one aggregate, `Lines|Sum(Quantity * UnitPrice)` is shorter and means the same.
+
 **Ordering.** `ThenBy` and `ThenByDescending` need an ordered collection, so they follow `OrderBy()` or
 `OrderByDescending()`; both are checked when the selector is parsed. The ordering key is read on the element:
 `Phones|OrderBy(Number)|First()`.

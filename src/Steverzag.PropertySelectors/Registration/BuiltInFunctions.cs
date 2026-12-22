@@ -77,6 +77,8 @@ namespace Steverzag.PropertySelectors.Registration
 			FilteringSelectors.Distinct.Function,
 			FilteringSelectors.DistinctBy.Function,
 
+			ProjectionSelectors.Select.Function,
+
 			NullSelectors.Coalesce.Function,
 
 			ConditionalSelectors.If.Function,

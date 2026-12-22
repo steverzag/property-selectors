@@ -3743,3 +3743,23 @@ where both had one size, was affected, also in `Switch`. In `1.0.0`.
 **Consequence:** a fix, for `1.1.0`. The SQL gains casts (`bigint` for `uint`), which can keep an index from being used. As
 `decimal`, EF Core 10 writes `decimal(18,2)` on SQL Server, too small for values over 16 digits, and SQLite stores a `ulong` over
 `long.MaxValue` as a negative number; by 164 both are noted, not worked around.
+
+### 169: `Select(value)`, a value computed for each element (2026-12-22)
+**Status:** accepted (owner, 2026-12-22): `Select` alone, without `SelectMany` for now. Built 2026-12-22. Wish list item 24.
+**Context:** only the aggregates took a value computed per element (063), so the distinct, first or largest computed values
+couldn't be written.
+**Decision:**
+1. `Lines|Select(value)` builds LINQ's `Select` and gives an `IEnumerable<T>` of the value's type. The value is read on the
+   element (PS-160.3), with `$` and `$root`, and is any selector: a member, a computed value, a condition or a literal.
+2. After it the element is the value: `Lines|Select(Quantity * Price)|Where($ > 20)`.
+3. Nulls are kept, as in C#. A value that can be null gives a nullable element type.
+4. A collection as the value nests, as in C#, while a path flattens (`Orders.Lines`).
+5. Category: a new `FunctionCategory.Projection`, since `Filtering` keeps or tests elements.
+**Considered:**
+- **Flattening a collection, as paths do:** C#'s name with another meaning.
+- **Rejecting a collection:** `Orders|Select(Lines|Where(Returned))` would have no form at all.
+- **`SelectMany`:** flattens a computed collection, which a path can't; left for later (owner), additive.
+- **Several values per element, and the index overload:** the first needs a type to hold them, the second a syntax.
+**Consequence:** additive under 032.3, for `1.1.0`. `First`, `Last` and `ElementAt` on a nested collection give null when there's no
+such element, but a collection is taken as never null (076), so `Lines|Select(Tags)|First()|Count()` throws in memory when
+there are no lines. The same already held for a `List<List<T>>` member.

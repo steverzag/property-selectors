@@ -1,7 +1,7 @@
 # Grammar reference
 
 This page specifies the selector language, **grammar 1.1**: grammar 1.0 (first shipped in PropertySelectors
-`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 163 and 164), [`$root`](#the-root-root) (decision 165) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
+`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 163 and 164), `Select` (decision 169), [`$root`](#the-root-root) (decision 165) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and
@@ -189,7 +189,7 @@ Inside quotes both are ordinary text (`"a:b"`, `"$5"`, `TimeOnly("08:30")`).
 
 Inside the argument of a function that reads each element of a collection (an [element-scoped
 function](../concepts/how-selectors-resolve.md#argument-scope): `Where`, `Any`, `All`, `Count`, `LongCount`, `Sum`,
-`Average`, `Min`, `Max`, `DistinctBy` and the orderings), `$` is the element itself and `$.Name` one of its members:
+`Average`, `Min`, `Max`, `DistinctBy`, `Select` and the orderings), `$` is the element itself and `$.Name` one of its members:
 
 ```text
 Tags|Any($ == "x")                        a collection of values has no member to name
@@ -237,7 +237,7 @@ Orders|Any(Lines|Any(Quantity > $root.Limit))      two levels down, still the cu
   some is "First takes no arguments."; one that needs arguments and gets none is "Substring needs arguments."
 - Arguments are split at `,` outside quoted strings and parentheses. An empty argument (`f(a,,b)`) is rejected.
 - Each argument is a full selector, resolved against the **scope root**, except for the functions that read each
-  element of a collection (filters, aggregates with an argument, orderings), whose arguments resolve against the
+  element of a collection (filters, `Select`, aggregates with an argument, orderings), whose arguments resolve against the
   element, where [`$`](#the-element-) names it. See [argument scope](../concepts/how-selectors-resolve.md#argument-scope).
 - **A function follows `|`, never `.`.** `Reviews.First()` is "A function can't follow '.'. Write it after a pipe:
   'Reviews|First()'.", and `First().Number` is "A member can't follow a function with '.'. Write it after a pipe:
@@ -265,7 +265,7 @@ reference](functions.md) gives each function's forms:
 
 | Forms | Functions |
 |---|---|
-| piped only | the aggregates, `Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
+| piped only | the aggregates, `Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `Select`, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
 | piped or static | every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…`, `If`, `Switch`, `In` |
 | static only | `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`, the date and time literals, `Join` |
 

@@ -89,7 +89,7 @@ public class ParserPropertyTests
         "OrderByDescending", "ThenBy", "Ceiling", "Floor", "Round", "Truncate", "Sign", "Pow", "Sqrt", "Exp", "Log", "Sin",
         "Greatest", "Least", "ToUpper", "ToLower", "Trim", "Substring", "IndexOf", "Replace", "Contains", "StartsWith",
         "Concat", "Join", "Compare", "IsNullOrEmpty", "AddYears", "AddDays", "AddHours", "DiffDays", "DiffMonths",
-        "DiffYears", "ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "Coalesce", "If", "Switch", "In",
+        "DiffYears", "ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "Coalesce", "If", "Switch", "In", "Select",
         "Unknown",
     ];
 

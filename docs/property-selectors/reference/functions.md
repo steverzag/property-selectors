@@ -54,6 +54,12 @@ How to read the tables:
 | `Take` | piped | a collection | an int | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
 | `Where` | piped, per element | a collection | a boolean | `List<int>` → `IEnumerable<int>`<br>`List<long>` → `IEnumerable<long>`<br>`List<double>` → `IEnumerable<double>`<br>`List<decimal>` → `IEnumerable<decimal>`<br>`List<string>` → `IEnumerable<string>`<br>`List<DateTime>` → `IEnumerable<DateTime>` | gives null |
 
+## Projection
+
+| Function | Forms | Piped value | Arguments | Result | Null |
+|---|---|---|---|---|---|
+| `Select` | piped, per element | a collection | any value | follows the arguments | gives null |
+
 ## Element
 
 | Function | Forms | Piped value | Arguments | Result | Null |
