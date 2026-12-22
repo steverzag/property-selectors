@@ -11,4 +11,13 @@
     <InternalsVisibleTo Include="Steverzag.PropertySelectors.Tests" />
   </ItemGroup>
 
+  <!--
+    The analyzer ships in this package (decision 162): built first, not referenced by this assembly, packed under
+    analyzers/dotnet/cs so every project that references the package runs it.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Steverzag.PropertySelectors.Analyzers\Steverzag.PropertySelectors.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\Steverzag.PropertySelectors.Analyzers\bin\$(Configuration)\netstandard2.0\Steverzag.PropertySelectors.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
 </Project>
