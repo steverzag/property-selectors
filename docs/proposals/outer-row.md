@@ -1,6 +1,6 @@
 # Reading the outer row: `$root` or aliases
 
-**Status:** decided 2026-12-22: `$root` alone, also allowed at the top level (decision 164). Kept as the comparison behind
+**Status:** decided 2026-12-22: `$root` alone, also allowed at the top level (decision 165). Kept as the comparison behind
 it. Wish list item 30.
 
 **Recommendation:** add `$root`, always the object the whole selector starts from. Keep `:` reserved for aliases, which
@@ -107,9 +107,9 @@ results as memory; it wasn't run on the other two.
 `Lines|Any(Quantity > Total)` could look on the order when a line has no `Total`. The day someone adds `Total` to `Line`,
 every saved selector that relied on it changes meaning, with no error.
 
-## Why this revisits decision 160
+## Why this revisits decision PS-160
 
-160 turned `$root` down because it "spends the reserved `$` on something narrower than aliases". Two things weren't considered
+PS-160 turned `$root` down because it "spends the reserved `$` on something narrower than aliases". Two things weren't considered
 there: aliases can't name the row without something like `$root`, and `$` stays free for other words, since only `$`
 itself has a meaning today.
 

@@ -3627,16 +3627,16 @@ couldn't be written. `ElementAt` already builds `Skip`, and `CountDistinct` buil
 **Decision:**
 1. Three piped functions that build LINQ's `Take`, `Skip` and `Distinct`. Each keeps the element type and gives an
    `IEnumerable<T>`, as `Where` does, so anything that takes a collection can follow, and `ThenBy` can't.
-2. The count is any `int`, as in C# (owner, 2026-12-22, under 163): a number, a member of the row (`Take(Size)`), a computed
+2. The count is any `int`, as in C# (owner, 2026-12-22, under 164): a number, a member of the row (`Take(Size)`), a computed
    value or a name. It's read on the row, like any argument that isn't read per element. An `int?` is rejected with a
    hint to use `Coalesce`. A written number is built as a constant.
 3. A negative number written in the selector is a parse error in both forms (owner): it's almost certainly a mistake.
    0 is allowed. A value that is negative when it runs is left to what runs it.
-4. `Distinct()` is C#'s: `null` is a value. `CountDistinct()` keeps its own meaning (020, 139). `DistinctBy(key)` is 163.
+4. `Distinct()` is C#'s: `null` is a value. `CountDistinct()` keeps its own meaning (020, 139). `DistinctBy(key)` is 164.
 5. `Take` and `Skip` don't require an ordering, as in LINQ. The docs say to order first.
 6. Category: `FunctionCategory.Filtering`, unreleased until now, so its description widens to "keeping some elements".
 **Considered:**
-- **Only an integer literal as the count,** as `ElementAt`'s index: the first build, dropped with 163.
+- **Only an integer literal as the count,** as `ElementAt`'s index: the first build, dropped with 164.
 - **Requiring an ordered collection:** catches a real mistake, but refuses `OrderBy(…)|Where(…)|Take(n)`, whose type is no
   longer ordered, and in-memory lists, which have an order.
 **Consequence:** additive under 032.3, for `1.1.0`. A client that varies a written `n` makes a query per
@@ -3665,10 +3665,10 @@ without an error, and the SQL Server text for a `Sum` after it named a column ou
 **Consequence:** a selector can parse and then fail in a query under a policy that neither hides nor rewrites the function.
 QueryShaper has to do one of them for `DistinctBy` before it takes `1.1.0`; hiding it is the safe start.
 
-### 164: `$root` is the object the whole selector starts from (2026-12-22)
+### 165: `$root` is the object the whole selector starts from (2026-12-22)
 **Status:** accepted (owner, 2026-12-22): `$root` alone, allowed at the top level. Built 2026-12-22. Wish list item 30.
-Supersedes 160's rejection of `$root` and its note that the outer row waits for aliases.
-**Context:** an argument read on each element can only reach the element (160.3), so `o.Lines.Any(x => x.Quantity > o.Total)`
+Supersedes PS-160's rejection of `$root` and its note that the outer row waits for aliases.
+**Context:** an argument read on each element can only reach the element (PS-160.3), so `o.Lines.Any(x => x.Quantity > o.Total)`
 couldn't be written. The options are compared in [proposals/outer-row.md](proposals/outer-row.md).
 **Decision:**
 1. `$root` is the outermost object, at any depth, and `$root.Name` one of its members. `ArgumentScope.Root` is another thing:

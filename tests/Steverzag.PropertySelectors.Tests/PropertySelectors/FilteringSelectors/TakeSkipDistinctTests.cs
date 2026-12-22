@@ -3,7 +3,7 @@ using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors.Tests.FilteringSelectors;
 
-/// <summary><c>Take(n)</c>, <c>Skip(n)</c>, <c>Distinct()</c> (decision 162) and <c>DistinctBy(key)</c> (163) on collections.</summary>
+/// <summary><c>Take(n)</c>, <c>Skip(n)</c>, <c>Distinct()</c> (decision 163) and <c>DistinctBy(key)</c> (164) on collections.</summary>
 public class TakeSkipDistinctTests
 {
     public class Review

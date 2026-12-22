@@ -24,13 +24,13 @@ validation must pass against `1.0.0`.
   `Average`, `Min` and `Max` with an argument, and the orderings): `Tags|Any($ == "x")` on a collection of values,
   `Lines|Sum($.Quantity * $.UnitPrice)`. A bare name there is already the element's, so `$.` is optional except for
   values. Elsewhere `$` is an error that says where it works; any other use of `$`, except `$root`, stays reserved.
-- Grammar: `Take(n)`, `Skip(n)` and `Distinct()`, piped on a collection (decision 162):
+- Grammar: `Take(n)`, `Skip(n)` and `Distinct()`, piped on a collection (decision 163):
   `Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)`. The count is any `int`, also a
   member of the row (`Take(Size)`) or a name; a negative number written in the selector is a `SelectorParseException`. `Distinct()` keeps `null` as a value, as C# does.
-- Grammar: `DistinctBy(key)`, the first element for each value of a key read on the element (decision 163):
+- Grammar: `DistinctBy(key)`, the first element for each value of a key read on the element (decision 164):
   `Reviews|OrderByDescending(CreatedAt)|DistinctBy(Country)`. EF Core 10 doesn't translate it: hide it with
   `SelectorPolicy.ExceptFunctions` or rewrite it with `RewriteBuiltIn` for a database.
-- Grammar: `$root`, the object the whole selector starts from (decision 164), so an argument read on each element can use
+- Grammar: `$root`, the object the whole selector starts from (decision 165), so an argument read on each element can use
   the row: `Lines|Any(Quantity > $root.Total)`. `SelectorDefaults.RootReference`, and
   `SelectorContinuations.RootReferenceType` for a UI.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,

@@ -1,7 +1,7 @@
 # Grammar reference
 
 This page specifies the selector language, **grammar 1.1**: grammar 1.0 (first shipped in PropertySelectors
-`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 162 and 163), [`$root`](#the-root-root) (decision 164) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
+`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 163 and 164), [`$root`](#the-root-root) (decision 165) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and
@@ -211,7 +211,7 @@ Orders|Any($.Lines|Any($.Quantity > 5))   the innermost element: here, a line
 
 ## The root, `$root`
 
-`$root` is the object the whole selector starts from, and `$root.Name` one of its members (decision 164). It reaches the
+`$root` is the object the whole selector starts from, and `$root.Name` one of its members (decision 165). It reaches the
 row from inside an argument that is read on each element:
 
 ```text

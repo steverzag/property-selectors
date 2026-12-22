@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 
 namespace Steverzag.PropertySelectors.Tests.FilteringSelectors;
 
-/// <summary><c>$root</c>, the object the whole selector starts from (decision 164).</summary>
+/// <summary><c>$root</c>, the object the whole selector starts from (decision 165).</summary>
 public class RootReferenceTests
 {
     public class Line

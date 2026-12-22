@@ -58,7 +58,7 @@ A known function is never reported. Any other function is reported by how likely
 
 - **PSEL003, a warning,** when a known function differs from it only by case or by up to two characters: `Summ`,
   `sum`, `Clmap`. These are almost always typos, so they show in the build and fail it under `TreatWarningsAsErrors`.
-- **PSEL004, a suggestion,** otherwise: `Discount`, `Taxes`. Most likely a function registered at run time, so it shows
+- **PSEL004, a suggestion,** otherwise: `Discount`, `Shipping`. Most likely a function registered at run time, so it shows
   only in the editor, never in the build.
 
 So a function of yours the analyzer can't see doesn't break the build by default. If its name happens to be close to a

@@ -11,7 +11,7 @@ namespace Steverzag.PropertySelectors.Analyzers
 			"Count", "LongCount", "CountDistinct", "Sum", "Average", "Min", "Max",
 			"First", "Last", "ElementAt",
 			"OrderBy", "OrderByDescending", "ThenBy", "ThenByDescending",
-			"Where", "Any", "All",
+			"Where", "Any", "All", "Take", "Skip", "Distinct", "DistinctBy",
 			"Ceiling", "Floor", "Round", "Truncate", "Sign", "Pow", "Sqrt", "Exp", "Log", "Log10",
 			"Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Atan2", "Greatest", "Least",
 			"ToUpper", "ToLower", "Trim", "TrimStart", "TrimEnd", "Substring", "IndexOf", "Replace", "Contains",
