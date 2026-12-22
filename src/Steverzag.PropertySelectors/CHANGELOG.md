@@ -39,6 +39,9 @@ validation must pass against `1.0.0`.
 - Grammar: `In`, whether a value equals one of a list (decision 167): `Status|In("Open", "Pending")`. Each value is compared by
   `==`'s rules, so it can be a literal, a property or a computed value; literals are sent as one list parameter. The result
   is always `bool`. `SelectorDefaults.In`.
+- Grammar: `Select(value)`, a collection of the values computed from each element (decision 169):
+  `Lines|Select(Quantity * UnitPrice)|Distinct()|Count()`. A collection as the value nests, as in C#. `SelectorDefaults.ProjectSelect`
+  and `FunctionCategory.Projection`.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
   `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.

@@ -28,5 +28,7 @@ namespace Steverzag.PropertySelectors
 		/// <c>Skip()</c>, <c>Distinct()</c>, <c>DistinctBy()</c>.
 		/// </summary>
 		Filtering,
+		/// <summary>A value computed for each element of a collection: <c>Select()</c>.</summary>
+		Projection,
 	}
 }

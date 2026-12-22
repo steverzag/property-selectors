@@ -41,7 +41,8 @@ argument runs once per element (`x => …`). Its `FunctionDescriptor.Arguments` 
 - the filters: `Lines|Where(Returned)`, `Tags|Any(Name == "x")`, `Lines|All(Quantity > 0)`, `Lines|Count(Returned)`
   and `LongCount(…)`;
 - `Sum`, `Average`, `Min` and `Max` with an argument: `Lines|Sum(Quantity * UnitPrice)` reads both on a line;
-- the orderings and `DistinctBy`: `Lines|OrderBy(Weight)` reads `Weight` on a line.
+- the orderings and `DistinctBy`: `Lines|OrderBy(Weight)` reads `Weight` on a line;
+- `Select`: `Lines|Select(Quantity * UnitPrice)` reads both on a line.
 
 Inside such an argument the element is the scope root, so functions nested in it resolve against the element too, and
 [`$`](../reference/grammar.md#the-element-) names the element itself: `Tags|Any($ == "x")`, `Lines|Sum($.Quantity)`.

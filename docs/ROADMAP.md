@@ -1744,6 +1744,10 @@ points below are the recommendations from the discussion, not yet accepted.
   - Built 2026-12-22: 3534 tests and the fuzz run pass, with `In` in the fuzz grammar; package validation against `1.0.0` passes.
     In a scratch app on EF Core 10, six shapes translate on SQLite, SQL Server and PostgreSQL, and SQLite's rows match
     memory's. Left: the QueryShaper provider tests, then release in `1.1.0`.
+- [ ] **A value for each element: `Select(value)`** (decision 169, wish list item 24). `Lines|Select(Quantity * Price)|Distinct()|Count()`.
+  - Built 2026-12-22: 3616 library and 78 analyzer tests and the fuzz run pass, with `Select` in the fuzz grammar; package
+    validation against `1.0.0` passes. In a scratch app on EF Core 10, 16 shapes translate on SQLite, SQL Server and PostgreSQL,
+    and SQLite's results match memory's. Left: the QueryShaper provider tests, then release in `1.1.0`. `SelectMany` stays open.
 - [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
   `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
   a list, and which functions take one.

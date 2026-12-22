@@ -72,7 +72,7 @@ namespace Steverzag.PropertySelectors.FilteringSelectors
 				return Expression.Call(MethodInfos.DistinctByMethodInfo.MakeGenericMethod(item.Type, key.Type), target!, Expression.Lambda(key, item));
 			});
 
-		private static Type ElementOf(Expression? target)
+		internal static Type ElementOf(Expression? target)
 			=> target is not null && SelectorExpressions.TryGetEnumerableElementType(target.Type, out var element) && element is not null
 				? element
 				: throw new InvalidOperationException("Target is not an enumerable type.");
@@ -98,7 +98,7 @@ namespace Steverzag.PropertySelectors.FilteringSelectors
 			throw new InvalidOperationException($"{function}: the condition ('{text}') must be a bool, not {TypeNames.WithArticle(type)}.");
 		}
 
-		private static Expression Building(string function, IReadOnlyList<PropertySelector> arguments, Func<Expression> build)
+		internal static Expression Building(string function, IReadOnlyList<PropertySelector> arguments, Func<Expression> build)
 		{
 			try
 			{

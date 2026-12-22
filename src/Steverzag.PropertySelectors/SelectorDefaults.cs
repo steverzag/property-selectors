@@ -79,6 +79,12 @@ namespace Steverzag.PropertySelectors
 		public const string FilterDistinctBy = "DistinctBy";
 
 		/// <summary>
+		/// <c>Select()</c>: a collection of the values computed from each element of a collection:
+		/// <c>Lines|Select(Quantity * UnitPrice)|Distinct()|Count()</c>.
+		/// </summary>
+		public const string ProjectSelect = "Select";
+
+		/// <summary>
 		/// The element reference, <c>$</c>: inside the argument of a function that reads each element of a collection, the
 		/// element itself (<c>Tags|Any($ == "x")</c>), and with a member after a <c>.</c>, that member (<c>$.Quantity</c>).
 		/// </summary>
