@@ -3599,3 +3599,22 @@ without an error, and the SQL Server text for a `Sum` after it named a column ou
 `Count()` came out right. A provider's rewrite has to move the ordering inside the group and be run, not just translated.
 **Consequence:** a selector can parse and then fail in a query under a policy that neither hides nor rewrites the function.
 QueryShaper has to do one of them for `DistinctBy` before it takes `1.1.0`; hiding it is the safe start.
+
+### 164: `$root` is the object the whole selector starts from (2026-12-22)
+**Status:** accepted (owner, 2026-12-22): `$root` alone, allowed at the top level. Built 2026-12-22. Wish list item 30.
+Supersedes 160's rejection of `$root` and its note that the outer row waits for aliases.
+**Context:** an argument read on each element can only reach the element (160.3), so `o.Lines.Any(x => x.Quantity > o.Total)`
+couldn't be written. The options are compared in [proposals/outer-row.md](proposals/outer-row.md).
+**Decision:**
+1. `$root` is the outermost object, at any depth, and `$root.Name` one of its members. `ArgumentScope.Root` is another thing:
+   the nearest scope.
+2. It's allowed wherever a chain can start, also where a bare name means the same, so text means the same wherever it's
+   pasted. Like `$`, it can't follow `|`.
+3. It changes where a value starts, not the scope: functions piped after it still read their arguments on the element.
+4. Policies, null propagation and the depth limit apply as to a bare path. `ToString()` keeps it as written.
+5. `SelectorContinuations.RootReferenceType` tells a UI where it can be written.
+**Considered:** aliases (031.3), which can't name the row, since it isn't a step of the chain; `$parent`, for a level in between,
+which can be added later; looking a missing name up on the row, which would change a saved selector's meaning the day the
+element gets that member.
+**Consequence:** additive under 032.3, for `1.1.0`: `$root` was reserved. A level in between still can't be reached. An error for
+a name the row has and the element doesn't could suggest `$root`, without disclosing a hidden member (147); not built.

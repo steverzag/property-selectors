@@ -1733,6 +1733,9 @@ points below are the recommendations from the discussion, not yet accepted.
     `DistinctBy` translates on none, and
     `Take(Size)`, a count read from the row, fails on SQLite. Left: QueryShaper's presets hide `DistinctBy` (or rewrite it, see 163), its provider tests cover the
     others, then release in `1.1.0`.
+- [ ] **The row inside a per-element argument: `$root`** (decision 164, wish list item 30). `Lines|Any(Quantity > $root.Total)`.
+  - Built 2026-12-22: 3451 tests and the fuzz run pass, with `$root` in the fuzz grammar; package validation against `1.0.0`
+    passes. Left: the QueryShaper provider tests, then release in `1.1.0`. `$parent` and aliases (031.3) stay open.
 
 ### Phase 6: Later
 - Source generator for selector discovery (trimming/AOT).

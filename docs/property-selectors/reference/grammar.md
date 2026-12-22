@@ -1,7 +1,7 @@
 # Grammar reference
 
 This page specifies the selector language, **grammar 1.1**: grammar 1.0 (first shipped in PropertySelectors
-`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 162 and 163) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
+`0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 162 and 163), [`$root`](#the-root-root) (decision 164) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and
@@ -20,6 +20,7 @@ The functions themselves are listed in the [functions reference](functions.md), 
 - [Names](#names)
 - [Reserved characters](#reserved-characters)
 - [The element, `$`](#the-element-)
+- [The root, `$root`](#the-root-root)
 - [Functions and arguments](#functions-and-arguments)
 - [Piped and static forms](#piped-and-static-forms)
 - [Numbers](#numbers)
@@ -39,9 +40,10 @@ selector   = empty | number | expression | chain ;
 empty      = "" ;                                   (* the root itself *)
 
 chain      = part , { "|" , step } ;
-part       = function | literal | reference | element | path ;
-step       = function | path ;                      (* a literal, a reference or "$" can't follow "|" *)
+part       = function | literal | reference | element | root | path ;
+step       = function | path ;                      (* a literal, a reference, "$" or "$root" can't follow "|" *)
 element    = "$" , [ "." , path ] ;                (* the element, only inside an element-scoped argument *)
+root       = "$root" , [ "." , path ] ;            (* the object the whole selector starts from *)
 reference  = ":" , identifier ;                     (* a name the caller supplies; no whitespace after ":" *)
 path       = name , { "." , name } ;
 name       = [ "@" ] , identifier ;                 (* matched exactly against a public instance property *)
@@ -176,7 +178,7 @@ the function has `(`. `@` works on any segment and anywhere a property can appea
 - `:`, except where it starts a reference: directly followed by a letter or `_`, at the start of the selector or after
   `(`, `,`, `|` or an operator. Anywhere else (`Age:a`, `First():a`, `: 1`, `:1`) it's "':' is reserved; write it
   inside a quoted string to use it as text."
-- `$`, except where it's the [element](#the-element-): alone or followed by `.` and a name, at the start of the
+- `$`, except where it's the [element](#the-element-) or starts [`$root`](#the-root-root): alone or followed by `.` and a name, at the start of the
   selector or after `(`, `,`, `|` or an operator. Anywhere else (`$Name`, `$5`, `Age$`) it's "'$' is reserved; write it
   inside a quoted string to use it as text."
 
@@ -204,8 +206,27 @@ Orders|Any($.Lines|Any($.Quantity > 5))   the innermost element: here, a line
   a function that reads each element, such as Where(), Any() or Sum(): …". That includes the arguments of a
   root-scoped function at the top level (`Greatest(Price, $)`); inside an element-scoped argument, a nested function's
   arguments also read the element, so `$` works there (`Lines|Sum(Round($.Price))`).
-- The row the collection belongs to can't be reached from inside; chain aliases (031.3) are the planned way.
+- The row the collection belongs to is [`$root`](#the-root-root).
 - Policies treat `$.Member` as the bare member. `ToString()` keeps the `$` as written.
+
+## The root, `$root`
+
+`$root` is the object the whole selector starts from, and `$root.Name` one of its members (decision 164). It reaches the
+row from inside an argument that is read on each element:
+
+```text
+Lines|Any(Quantity > $root.Total)                  a line bigger than the order's total
+Lines|Count(Price > $root.Lines|Average(Price))    lines priced above the order's average
+Orders|Any(Lines|Any(Quantity > $root.Limit))      two levels down, still the customer's Limit
+```
+
+- It's always the outermost object. A level in between can't be reached: on a customer, a line can't be compared with
+  the `Total` of its own order.
+- It works anywhere a chain can start, at the top level too, where `$root.Total` is `Total`. It can't follow `|`: "'$root'
+  can't follow '|': it would discard the value before it."
+- After it, a function's arguments read what they would read without it: in `Lines|Sum($root.Total|Greatest(Quantity))`,
+  `Quantity` is the line's.
+- It's written in lower case. Policies treat `$root.Member` as the bare member. `ToString()` keeps it as written.
 
 ## Functions and arguments
 

@@ -83,6 +83,12 @@ namespace Steverzag.PropertySelectors
 		/// element itself (<c>Tags|Any($ == "x")</c>), and with a member after a <c>.</c>, that member (<c>$.Quantity</c>).
 		/// </summary>
 		public const char ElementReference = '$';
+		/// <summary>
+		/// The root reference, <c>$root</c>: the object the whole selector starts from, wherever it's written. Inside the
+		/// argument of a function that reads each element, it reaches the row the collection belongs to:
+		/// <c>Lines|Any(Quantity &gt; $root.Total)</c>.
+		/// </summary>
+		public const string RootReference = "$root";
 
 		/// <summary><c>Ceiling()</c>: rounds a number up. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathCeiling = "Ceiling";

@@ -73,6 +73,7 @@ public class ParserPropertyTests
         "Id", "Quantity", "Price", "Ratio", "Big", "Name", "Note", "Paid", "Flagged", "Created", "Shipped", "Day", "Time",
         "Wait", "At", "Code", "Status", "Customer.Name", "Customer.Age", "Customer.Address.City", "Lines", "Lines.Qty",
         "Lines.Price", "Lines.Product.Cost", "Lines.Product.Name", "Scores", "Tags", "Created.Month", "Missing", "@null",
+        "$root", "$root.Price", "$root.Lines", "$root.Customer.Age",
     ];
 
     private static readonly string[] Literals =
@@ -96,7 +97,7 @@ public class ParserPropertyTests
 
     private static readonly string[] Tokens =
     [
-        .. Paths, .. Literals, .. Functions, .. Operators, "(", ")", "|", ".", ",", "\"", "@", "$", ":", ":n", "!", "=",
+        .. Paths, .. Literals, .. Functions, .. Operators, "(", ")", "|", ".", ",", "\"", "@", "$", "$root", "$root.Name", ":", ":n", "!", "=",
         "&", " ", "  ", "\t", "\\", "[", "]", "{", "}", "'", "?", "#", "%", "^", "~", "é", "€", "\0", "\uD800",
     ];
 
