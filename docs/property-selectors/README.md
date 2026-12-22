@@ -22,6 +22,7 @@ a general expression language: the grammar stays small and translatable to SQL.
   declare.
 - [Metadata for UIs](guides/ui-metadata.md): field pickers, the function catalog and completion as the user types.
 - [JSON and binding](guides/json-and-binding.md): selectors in request bodies, query strings and configuration.
+- [Compile-time checks](guides/analyzer.md): the analyzer that reports typos in selector text written in code.
 
 ## Reference
 
