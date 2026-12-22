@@ -328,6 +328,7 @@ argument, mapped, ordered and filtered like any other.
 | the same date or time type: `DateTime`, `DateOnly`, `TimeOnly`, `DateTimeOffset`, `TimeSpan` | all six | `CreatedAt == Day` (`DateTime` with `DateOnly`) is rejected |
 | the same enum | all six | ordered by the underlying value |
 | an enum and a string literal | all six | the literal is a member name, case-sensitive, or comma-separated names for a `[Flags]` enum: `Status == "Active"`. An unknown name, a number in quotes or a bare number is rejected |
+| a `Guid` and a string literal | `==`, `!=` | the literal is read as a `Guid`, in any format `Guid.Parse` takes: `Id == "3f2504e0-4f89-11d3-9a0c-0305e82c3301"`. Other text is rejected, and so is a string that isn't a literal, such as a property |
 | `string`, `bool`, `Guid` | `==`, `!=` | ordering strings is rejected with a hint: "'<' doesn't order strings: write 'Compare(Name, "B") < 0'." |
 | anything else | none | an entity is compared with `null` only |
 
@@ -349,7 +350,7 @@ true' (null counts as false) or 'IsGift != false' (null counts as true)." The re
 single `&` is "'&' isn't an operator: write '&&'."
 
 **Literals are parameters.** In a selector with a comparison or a logical operator, each literal that is an operand
-(`137` in `Price > 137`, the enum name in `Status == "Active"`) is built as a value EF sends as a query parameter, so
+(`137` in `Price > 137`, the enum name in `Status == "Active"`, the id in `Id == "3f25…"`) is built as a value EF sends as a query parameter, so
 `Price > 137` and `Price > 138` share one compiled query and one database plan. Function arguments keep their constants
 (`Round(Price, 2) > 1`: the `2` stays inline, as some databases require), and so do literals in a selector without a
 condition and date literals. `null` is a constant. A policy can write the values of some types inline instead; see
@@ -372,8 +373,8 @@ Two functions pick a value by condition, like SQL's `CASE`. EF translates both t
 - **`If(condition1, value1, condition2, value2, …, [else])`.** Each condition must be `bool`; a `bool?` is rejected
   with the fix in the message, as in [conditions](#conditions).
 - **`Value|Switch(match1, value1, …, [else])`**, or `Switch(Value, match1, value1, …)`. Each match is compared with
-  the subject by `==`'s rules: numbers widen, an enum matches a member name in quotes, and a match can be a property or
-  a chain. A literal match is a query parameter. A null subject matches nothing and goes to the else, and a collection
+  the subject by `==`'s rules: numbers widen, an enum matches a member name in quotes, a `Guid` matches its text in quotes, and a
+  match can be a property or a chain. A literal match is a query parameter. A null subject matches nothing and goes to the else, and a collection
   can't be a subject. To match null, write `If(X == null, …)`.
 - **The else is optional.** Without one the result is null when nothing matches, as in SQL, and a value type becomes
   nullable: `If(Price > 100, 1)` is `int?`. Add an else, or `|Coalesce(0)`, for a non-nullable result.

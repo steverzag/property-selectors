@@ -92,10 +92,18 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 					: null;
 			}
 
-			if (EnumNameOperand(left, leftType, right, rightType) is { } named)
-				return TryParseEnumName(named.EnumType, named.Name, out _)
-					? null
-					: $"'{named.Name}' is not a member of {TypeDisplay.Name(named.EnumType)}. Member names are case-sensitive.";
+			if (TextOperand(left, leftType, right, rightType) is { } operand)
+			{
+				if (!ComparisonsOn(operand.Type).Ordering && !IsEquality(op))
+					return EqualityOnlyDetail(op, operand.Type);
+
+				if (TryReadText(operand.Type, operand.Text, out _))
+					return null;
+
+				return operand.Type.IsEnum
+					? $"'{operand.Text}' is not a member of {TypeDisplay.Name(operand.Type)}. Member names are case-sensitive."
+					: $"'{operand.Text}' is not a valid {TypeDisplay.Name(operand.Type)}.";
+			}
 
 			if (leftType is null || rightType is null)
 				return null;
@@ -117,7 +125,7 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 					return $"'{symbol}' doesn't order strings: write '{SelectorDefaults.StringCompare}({OperandText(left)}, {OperandText(right)}) {symbol} 0'.";
 
 				if (EqualityOnlyTypes.Contains(leftUnderlying))
-					return $"'{symbol}' doesn't apply to {TypeDisplay.Name(leftUnderlying)}: only '==' and '!=' do.";
+					return EqualityOnlyDetail(op, leftUnderlying);
 
 				return $"'{symbol}' can't compare {TypeDisplay.Name(leftUnderlying)} values: '{OperandText(left)}' and '{OperandText(right)}'.";
 			}
@@ -125,24 +133,43 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 			return $"'{symbol}' can't compare '{OperandText(left)}' ({TypeDisplay.Name(leftType)}) with '{OperandText(right)}' ({TypeDisplay.Name(rightType)}).";
 		}
 
-		internal static (Type EnumType, string Name, bool LiteralOnLeft)? EnumNameOperand(PropertySelector left, Type? leftType, PropertySelector right, Type? rightType)
-		{
-			if (EnumType(leftType) is { } leftEnum && StringLiteral(right) is { } rightName)
-				return (leftEnum, rightName, false);
+		private static string EqualityOnlyDetail(ConditionOperator op, Type type)
+			=> $"'{Symbol(op)}' doesn't apply to {TypeDisplay.Name(type)}: only '==' and '!=' do.";
 
-			if (EnumType(rightType) is { } rightEnum && StringLiteral(left) is { } leftName)
-				return (rightEnum, leftName, true);
+		internal static (Type Type, string Text, bool LiteralOnLeft)? TextOperand(PropertySelector left, Type? leftType, PropertySelector right, Type? rightType)
+		{
+			if (ReadFromText(leftType) is { } leftRead && StringLiteral(right) is { } rightText)
+				return (leftRead, rightText, false);
+
+			if (ReadFromText(rightType) is { } rightRead && StringLiteral(left) is { } leftText)
+				return (rightRead, leftText, true);
 
 			return null;
 		}
 
-		private static Type? EnumType(Type? type)
-			=> type is null ? null : (Nullable.GetUnderlyingType(type) ?? type) is { IsEnum: true } underlying ? underlying : null;
+		private static Type? ReadFromText(Type? type)
+		{
+			if (type is null)
+				return null;
+
+			var underlying = Nullable.GetUnderlyingType(type) ?? type;
+			return underlying.IsEnum || underlying == typeof(Guid) ? underlying : null;
+		}
 
 		private static string? StringLiteral(PropertySelector selector)
 			=> selector is ILiteralSelector { Value: string text } && selector.ChildSelector is null ? text : null;
 
-		internal static bool TryParseEnumName(Type enumType, string text, out object value)
+		internal static bool TryReadText(Type type, string text, out object value)
+		{
+			if (type.IsEnum)
+				return TryParseEnumName(type, text, out value);
+
+			var valid = Guid.TryParse(text, out var guid);
+			value = guid;
+			return valid;
+		}
+
+		private static bool TryParseEnumName(Type enumType, string text, out object value)
 		{
 			value = null!;
 			var names = text.Split(',', StringSplitOptions.TrimEntries);

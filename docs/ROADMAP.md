@@ -1736,6 +1736,10 @@ points below are the recommendations from the discussion, not yet accepted.
 - [ ] **The row inside a per-element argument: `$root`** (decision 165, wish list item 30). `Lines|Any(Quantity > $root.Total)`.
   - Built 2026-12-22: 3451 tests and the fuzz run pass, with `$root` in the fuzz grammar; package validation against `1.0.0`
     passes. Left: the QueryShaper provider tests, then release in `1.1.0`. `$parent` and aliases (031.3) stay open.
+- [ ] **A `Guid` compared with text** (decision 166, wish list item 25). `Id == "3f2504e0-…"`.
+  - Built 2026-12-22: 3478 tests and the fuzz run pass, with `Guid` text in the fuzz literals; package validation against
+    `1.0.0` passes. In a scratch app on EF Core 10, six shapes translate on SQLite, SQL Server and PostgreSQL with the id as a
+    parameter, and SQLite's rows match memory's. Left: the QueryShaper provider tests, then release in `1.1.0`.
 
 ### Phase 6: Later
 - Source generator for selector discovery (trimming/AOT).

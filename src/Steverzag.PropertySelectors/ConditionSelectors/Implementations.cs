@@ -40,15 +40,15 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 
 		internal static Expression BuildComparison(ConditionOperator op, PropertySelector leftSelector, Expression left, PropertySelector rightSelector, Expression right)
 		{
-			if (ConditionUtils.EnumNameOperand(leftSelector, left.Type, rightSelector, right.Type) is { } named)
+			if (ConditionUtils.TextOperand(leftSelector, left.Type, rightSelector, right.Type) is { } operand)
 			{
-				ConditionUtils.TryParseEnumName(named.EnumType, named.Name, out var value);
-				var enumSide = named.LiteralOnLeft ? right : left;
-				Expression parameter = ParameterValue.Create(value, named.EnumType);
-				if (parameter.Type != enumSide.Type)
-					parameter = Expression.Convert(parameter, enumSide.Type);
+				ConditionUtils.TryReadText(operand.Type, operand.Text, out var value);
+				var otherSide = operand.LiteralOnLeft ? right : left;
+				Expression parameter = ParameterValue.Create(value, operand.Type);
+				if (parameter.Type != otherSide.Type)
+					parameter = Expression.Convert(parameter, otherSide.Type);
 
-				if (named.LiteralOnLeft)
+				if (operand.LiteralOnLeft)
 					left = parameter;
 				else
 					right = parameter;
