@@ -35,6 +35,8 @@ namespace Steverzag.PropertySelectors
 				return false;
 
 			var next = index + 1;
+			if (string.CompareOrdinal(text, index, SelectorDefaults.RootReference, 0, SelectorDefaults.RootReference.Length) == 0)
+				next = index + SelectorDefaults.RootReference.Length;
 			if (next >= text.Length)
 				return true;
 

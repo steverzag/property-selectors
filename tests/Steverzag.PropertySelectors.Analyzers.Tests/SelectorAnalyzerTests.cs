@@ -99,7 +99,7 @@ public class SelectorAnalyzerTests
 
     [Theory]
     [InlineData("Total|Discount(5)", "Discount")]
-    [InlineData("Lines|Count() + Taxes(Total)", "Taxes")]
+    [InlineData("Lines|Count() + Shipping(Total)", "Shipping")]
     public void Other_unknown_functions_are_PSEL004_suggestions(string text, string marked)
     {
         var single = Assert.Single(Generic(text));

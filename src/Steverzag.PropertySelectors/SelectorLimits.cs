@@ -181,6 +181,7 @@ namespace Steverzag.PropertySelectors
 		{
 			PipedValueSelector => 0,
 			IFunctionSelector or ConditionSelectors.IOperatorSelector => 1,
+			IRootSelector => Math.Max(1, selector.PlainValue.AsSpan().Count('.')),
 			_ when IsPropertyPath(selector) => selector.PlainValue.AsSpan().Count('.') + 1,
 			_ => 1,
 		};

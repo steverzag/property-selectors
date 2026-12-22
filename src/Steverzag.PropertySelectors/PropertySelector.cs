@@ -64,7 +64,9 @@ namespace Steverzag.PropertySelectors
 		public static implicit operator PropertySelector<T>(string selector)
 			=> SelectorLimits.Parse(selector, ParseText);
 
-		private static PropertySelector<T> ParseText(string selector)
+		private static PropertySelector<T> ParseText(string selector) => RootReference.From(typeof(T), () => ParseWithin(selector));
+
+		private static PropertySelector<T> ParseWithin(string selector)
 		{
 			var analysis = selector.AnalyzePropertySelector();
 			if (analysis.IsTopLevelArithmetic)
@@ -113,6 +115,9 @@ namespace Steverzag.PropertySelectors
 
 					if (ElementReference.IsReference(selectorPart))
 						return result is null ? ElementReference.Create<T>(selectorPart) : throw ElementReference.AfterPipe(selectorPart);
+
+					if (RootReference.IsReference(selectorPart))
+						return result is null ? RootReference.Create<T>(selectorPart) : throw RootReference.AfterPipe(selectorPart);
 
 					if (SelectorNames.IsNamePart(selectorPart))
 						return result is null ? SelectorNames.Resolve<T>(selectorPart) : throw PropertySelectorUtils.NameAfterPipe(selectorPart);
@@ -354,6 +359,9 @@ namespace Steverzag.PropertySelectors
 
 					if (ElementReference.IsReference(selectorPart))
 						return result is null ? ElementReference.Create(selectorPart) : throw ElementReference.AfterPipe(selectorPart);
+
+					if (RootReference.IsReference(selectorPart))
+						return result is null ? RootReference.Create(selectorPart) : throw RootReference.AfterPipe(selectorPart);
 
 					if (SelectorNames.IsNamePart(selectorPart))
 					{

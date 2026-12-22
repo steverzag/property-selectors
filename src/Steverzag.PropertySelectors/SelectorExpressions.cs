@@ -70,13 +70,40 @@ namespace Steverzag.PropertySelectors
 		[ThreadStatic]
 		private static Expression? _scopeRoot;
 
+		[ThreadStatic]
+		private static Expression? _outermostRoot;
+
+		[ThreadStatic]
+		private static bool _hasOutermostRoot;
+
+		internal static Expression? OutermostRoot => _outermostRoot;
+
+		internal static T FromOutermostRoot<T>(Expression? root, Func<T> build)
+		{
+			if (_hasOutermostRoot)
+				return build();
+
+			_hasOutermostRoot = true;
+			_outermostRoot = root;
+			try
+			{
+				return build();
+			}
+			finally
+			{
+				_hasOutermostRoot = false;
+				_outermostRoot = null;
+			}
+		}
+
 		/// <summary>
 		/// Builds the expression for a function argument. A custom function calls it for each argument when it builds its
 		/// expression.
 		/// </summary>
 		/// <remarks>
 		/// The placeholder a piped function receives as argument 0 becomes the piped value. Any other argument is resolved
-		/// against the scope root, the value the whole selector starts from, not against the piped value.
+		/// against the scope root, not against the piped value: the value the whole selector starts from, or the element inside an
+		/// argument read on each element.
 		/// </remarks>
 		/// <param name="target">The function's target, as its expression builder receives it.</param>
 		/// <param name="argument">One of the function's arguments.</param>
@@ -87,7 +114,13 @@ namespace Steverzag.PropertySelectors
 				: CreateMemberAccess(ArgumentRoot(target), argument);
 
 		internal static Expression? ArgumentRoot(Expression? target)
-			=> FindRootParameter(target) ?? _scopeRoot ?? target;
+		{
+			var parameter = FindRootParameter(target);
+			// A value read through $root starts from another scope's parameter, and the arguments still read this scope.
+			if (parameter is not null && FindRootParameter(_scopeRoot) is { } scope && scope != parameter)
+				return _scopeRoot;
+			return parameter ?? _scopeRoot ?? target;
+		}
 
 		/// <summary>Builds the expression for a whole selector, applying each part of the chain in turn.</summary>
 		/// <param name="target">The expression the selector starts from, usually a lambda parameter of the root type.</param>
@@ -182,6 +215,9 @@ namespace Steverzag.PropertySelectors
 		}
 
 		private static Expression BuildMemberAccess(Expression? target, PropertySelector selector)
+			=> FromOutermostRoot(target, () => BuildInScope(target, selector));
+
+		private static Expression BuildInScope(Expression? target, PropertySelector selector)
 		{
 			var previousRoot = _scopeRoot;
 			_scopeRoot = target;

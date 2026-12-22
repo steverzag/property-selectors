@@ -46,7 +46,7 @@ argument runs once per element (`x => …`). Its `FunctionDescriptor.Arguments` 
 Inside such an argument the element is the scope root, so functions nested in it resolve against the element too, and
 [`$`](../reference/grammar.md#the-element-) names the element itself: `Tags|Any($ == "x")`, `Lines|Sum($.Quantity)`.
 In nested calls it's the innermost element. A name on both the row and the element (`Status`) is the element's there.
-The row the collection belongs to can't be reached from inside such an argument; chain aliases are the planned way.
+The row the whole selector starts from is [`$root`](../reference/grammar.md#the-root-root): `Lines|Any(Quantity > $root.Total)`.
 
 ## Declared types
 

@@ -77,6 +77,15 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// </summary>
 		public Type? ElementReferenceType { get; init; }
 
+		/// <summary>
+		/// The type of the root reference, <see cref="SelectorDefaults.RootReference"/> (<c>$root</c>), where it can be written:
+		/// wherever a selector starts. It's the type the whole text starts from, so inside the argument of a function that
+		/// reads each element it's the row's, not the element's. <see langword="null"/> after a <c>|</c> or a <c>.</c>. After
+		/// <c>$root.</c>, <see cref="Members"/> are the root's.
+		/// </summary>
+		/// <remarks>At the top level <c>$root.Name</c> is the same as <c>Name</c>, so a UI may offer it only where <see cref="ElementReferenceType"/> is set.</remarks>
+		public Type? RootReferenceType { get; init; }
+
 		/// <summary>The element type when <see cref="ChainType"/> is a collection, or <see langword="null"/>.</summary>
 		public Type? ElementType => ChainType is null ? null : MemberContinuation.ElementOf(ChainType);
 
@@ -146,14 +155,14 @@ namespace Steverzag.PropertySelectors.Metadata
 			ArgumentNullException.ThrowIfNull(root);
 			ArgumentNullException.ThrowIfNull(prefix);
 
-			return Complete(policy, root, prefix);
+			return RootReference.Under(root, () => Complete(policy, root, prefix));
 		}
 
 		internal static SelectorContinuations NextOf<T>(SelectorPolicy policy, string prefix)
 		{
 			ArgumentNullException.ThrowIfNull(prefix);
 
-			return Complete(policy, typeof(T), prefix);
+			return RootReference.Under(typeof(T), () => Complete(policy, typeof(T), prefix));
 		}
 
 		private static SelectorContinuations Complete(SelectorPolicy policy, Type root, string text)
@@ -251,6 +260,7 @@ namespace Steverzag.PropertySelectors.Metadata
 				{
 					Names = Names(policy, root),
 					ElementReferenceType = elementScoped ? root : null,
+					RootReferenceType = RootReference.Type,
 				};
 			}
 
@@ -431,7 +441,8 @@ namespace Steverzag.PropertySelectors.Metadata
 		private static PropertySelector ParseAs<T>(SelectorPolicy policy, string text) => policy.ParseWithActiveSets<T>(text, SelectorNames.Active);
 
 		private static Type TypeOf(Type root, PropertySelector selector) =>
-			selector.Type ?? SelectorExpressions.CreateMemberAccess(Expression.Parameter(root, "x"), selector).Type;
+			selector.Type ?? SelectorExpressions.FromOutermostRoot(Expression.Parameter(RootReference.Type ?? root, "root"),
+				() => SelectorExpressions.CreateMemberAccess(Expression.Parameter(root, "x"), selector)).Type;
 
 		private static int? TokenStart(string text, int from, int paren)
 		{

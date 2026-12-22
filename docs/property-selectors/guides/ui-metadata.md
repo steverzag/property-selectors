@@ -105,6 +105,8 @@ policy.Complete<Product>("");          // the root's members (and Count(), Sum(â
   - In such an element-scoped argument, `ElementReferenceType` is the element's type at the start of an operand, so a
     UI can offer `$` (the element); it's `null` everywhere else. After `$.`, `Members` are the element's, filtered by the
     policy; in nested calls (`Orders|Any($.Lines|Any($.`) they're the innermost element's.
+  - `RootReferenceType` is the type of `$root`, the row the whole text starts from, wherever a selector can start. At the top
+    level `$root.Name` is just `Name`, so a UI may offer it only where `ElementReferenceType` is set.
   - `Argument` names the innermost function: its descriptor, the argument's `Index` as written, the `ScopeType`, and
     the `Constraints` at that position (the piped value counted).
   - Where only a literal fits (`Reviews|ElementAt(`), or the scope isn't known (`Price|Sum(`), nothing is offered.

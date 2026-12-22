@@ -65,7 +65,7 @@ Orders|Any()                                         not empty
   navigation, so their results aren't lifted to nullable.
 
 **Part of a collection.** `Take(n)` keeps the first `n` elements, `Skip(n)` drops them, `Distinct()` drops repeats, and
-`DistinctBy(key)` keeps the first element for each value of a key read on the element (decisions 162 and 163):
+`DistinctBy(key)` keeps the first element for each value of a key read on the element (decisions 163 and 164):
 
 ```text
 Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)    the average of the last three

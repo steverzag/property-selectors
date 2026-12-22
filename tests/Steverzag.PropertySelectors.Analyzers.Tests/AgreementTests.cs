@@ -26,6 +26,8 @@ public class AgreementTests
         "Lines|First()|Product", "Lines|First()|Nope", "Nope + 1", "Tags.Length", "Number.Length", "Customer.Address",
         "Lines.Product", "Customer.Orders|Count()", "Lines|OrderBy(Quantity)|First()|Product.Sku", "Paid && Total > 3",
         "Paid || Total > 3", "!Paid", "Total-1", "Total - -1", "2e-3", "Id|ToText()", "Lines.Quantity|Sum()",
+        "$root", "$root.Total", "$root.Nope", "$root|Total", "$root.Lines|Count()", "Lines|Any(Quantity > $root.Total)",
+        "Lines|$root", "Lines|Take(2)", "Lines|DistinctBy(Quantity)",
         ":name", "$", "$.Id", "Id:", "Customer..Name", ".Id", "Id.", "1Id", "Customer.1Name", "@", "@@Id", "Id Id",
         "Lines|Sum(Quantity)|Round(2)", "(Lines|Count())", "Lines|Count() * (Total", "\"a\"\"b\"", "\"a\"b\"",
     ];

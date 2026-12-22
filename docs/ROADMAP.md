@@ -8,7 +8,7 @@
 | | **PropertySelectors** | **QueryShaper** |
 |---|---|---|
 | **What it is** | A small language that turns a string into a LINQ `Expression`. For example, `"Phones.Id\|Average()"` becomes `p => p.Phones.Select(x => x.Id).Average()`. | A set of `IQueryable<T>` extensions that run **filter, order, paginate, group/aggregate and map** requests described as data. It uses PropertySelectors to name fields. |
-| **Problem it solves** | A client (HTTP API, saved report, UI grid) needs to point at a property, a computed value or an aggregate **without compiled lambdas**, and the result must be an expression a query provider can read. What a provider can't run is hidden, rewritten or left out by its integration (decision 163). | It removes the hand-written query plumbing behind "grid" and "report" endpoints: one request DTO is turned into one translatable query. |
+| **Problem it solves** | A client (HTTP API, saved report, UI grid) needs to point at a property, a computed value or an aggregate **without compiled lambdas**, and the result must be an expression a query provider can read. What a provider can't run is hidden, rewritten or left out by its integration (decision 164). | It removes the hand-written query plumbing behind "grid" and "report" endpoints: one request DTO is turned into one translatable query. |
 | **Audience** | Library authors and anyone who builds dynamic expressions. | Application developers writing data-access APIs (mainly EF Core). |
 | **Dependencies** | **None** (BCL only). This must stay true. | Core: PropertySelectors + `Microsoft.Extensions.DependencyInjection.Abstractions` + `Microsoft.Extensions.Options`. `.EntityFrameworkCore` add-on: EF Core (async pagination). |
 | **Project** | `src/Steverzag.PropertySelectors/` | `src/Steverzag.QueryShaper/` + `src/Steverzag.QueryShaper.EntityFrameworkCore/` |
@@ -1726,13 +1726,16 @@ points below are the recommendations from the discussion, not yet accepted.
     and PostgreSQL in the QueryShaper provider suites (`EXISTS`, filtered aggregates, `Count(cond)` per group).
   - Built 2026-12-19: 3303 tests and the fuzz run pass; package validation against `1.0.0` passes. Left: the QueryShaper
     provider tests, then release as `1.1.0`.
-- [ ] **Part of a collection: `Take(n)`, `Skip(n)`, `Distinct()`, `DistinctBy(key)`** (decisions 162 and 163, wish list item 2).
+- [ ] **Part of a collection: `Take(n)`, `Skip(n)`, `Distinct()`, `DistinctBy(key)`** (decisions 163 and 164, wish list item 2).
   `Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)`.
   - Built 2026-12-22: 3405 tests and the fuzz run pass; package validation against `1.0.0` passes. In a scratch app on EF
     Core 10, ten shapes translate on SQLite, SQL Server and PostgreSQL, and SQLite's results match memory's;
     `DistinctBy` translates on none, and
-    `Take(Size)`, a count read from the row, fails on SQLite. Left: QueryShaper's presets hide `DistinctBy` (or rewrite it, see 163), its provider tests cover the
+    `Take(Size)`, a count read from the row, fails on SQLite. Left: QueryShaper's presets hide `DistinctBy` (or rewrite it, see 164), its provider tests cover the
     others, then release in `1.1.0`.
+- [ ] **The row inside a per-element argument: `$root`** (decision 165, wish list item 30). `Lines|Any(Quantity > $root.Total)`.
+  - Built 2026-12-22: 3451 tests and the fuzz run pass, with `$root` in the fuzz grammar; package validation against `1.0.0`
+    passes. Left: the QueryShaper provider tests, then release in `1.1.0`. `$parent` and aliases (031.3) stay open.
 
 ### Phase 6: Later
 - Source generator for selector discovery (trimming/AOT).

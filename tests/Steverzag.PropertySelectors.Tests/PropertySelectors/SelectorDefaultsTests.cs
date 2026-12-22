@@ -8,7 +8,7 @@ public class SelectorDefaultsTests
     private static IEnumerable<string> FunctionNames() =>
         typeof(SelectorDefaults)
             .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name != nameof(SelectorDefaults.PropertyDelimiter))
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name is not (nameof(SelectorDefaults.PropertyDelimiter) or nameof(SelectorDefaults.RootReference)))
             .Select(f => (string)f.GetValue(null)!);
 
     [Theory]

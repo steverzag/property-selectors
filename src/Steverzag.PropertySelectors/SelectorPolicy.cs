@@ -644,6 +644,12 @@ namespace Steverzag.PropertySelectors
 			return source;
 		}
 
+		internal static void RememberAs(PropertySelector path, PropertySelector selector)
+		{
+			if (_active is not null && LastMembers.TryGetValue(path, out var last))
+				LastMembers.AddOrUpdate(selector, last);
+		}
+
 		internal static void Remember(PropertySelector selector, PropertyInfo property, Type type)
 		{
 			if (_active is not null)
