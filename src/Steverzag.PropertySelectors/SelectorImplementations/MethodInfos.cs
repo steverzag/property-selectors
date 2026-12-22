@@ -31,6 +31,8 @@ namespace Steverzag.PropertySelectors.SelectorImplementations
 		internal readonly static MethodInfo WhereMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "Where" && m.GetParameters().Length == 2
 					&& m.GetParameters()[1].ParameterType.GetGenericArguments().Length == 2);
+		internal readonly static MethodInfo ContainsMethodInfo = typeof(Enumerable).GetMethods()
+				.First(m => m.Name == "Contains" && m.GetParameters().Length == 2);
 		internal readonly static MethodInfo AnyMethodInfo = typeof(Enumerable).GetMethods()
 				.First(m => m.Name == "Any" && m.GetParameters().Length == 1);
 		internal readonly static MethodInfo AnyPredicateMethodInfo = typeof(Enumerable).GetMethods()

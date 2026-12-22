@@ -81,6 +81,7 @@ namespace Steverzag.PropertySelectors.Registration
 
 			ConditionalSelectors.If.Function,
 			ConditionalSelectors.Switch.Function,
+			ConditionalSelectors.In.Function,
 
 			OrderingSelectors.OrderByAscending.Function,
 			OrderingSelectors.OrderByDescending.Function,

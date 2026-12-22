@@ -21,7 +21,7 @@ namespace Steverzag.PropertySelectors.Analyzers
 			"DiffDays", "DiffHours", "DiffMinutes", "DiffSeconds", "DiffWeeks", "DiffMonths", "DiffYears",
 			"DateTime", "DateTimeOffset", "DateOnly", "TimeOnly",
 			"ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly",
-			"Coalesce", "If", "Switch",
+			"Coalesce", "If", "Switch", "In",
 		};
 
 		private static readonly HashSet<string> Set = new(Names, StringComparer.Ordinal);

@@ -177,6 +177,7 @@ How to read the tables:
 | Function | Forms | Piped value | Arguments | Result | Null |
 |---|---|---|---|---|---|
 | `If` | piped or static | a boolean | any value, any value, … | follows the arguments | handled |
+| `In` | piped or static | a single value | any value, any value, … | `bool` | handled |
 | `Switch` | piped or static | a single value | any value, any value, any value, … | follows the arguments | handled |
 
 ## Conversion

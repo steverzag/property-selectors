@@ -38,7 +38,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 			}
 		}
 
-		private static bool IsInlined(Type type) => _inlined is { } inlined && inlined.Contains(Nullable.GetUnderlyingType(type) ?? type);
+		internal static bool IsInlined(Type type) => _inlined is { } inlined && inlined.Contains(Nullable.GetUnderlyingType(type) ?? type);
 
 		internal static Expression Create(object? value, Type type)
 		{

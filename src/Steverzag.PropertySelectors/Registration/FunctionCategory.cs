@@ -19,7 +19,7 @@ namespace Steverzag.PropertySelectors
 		Date,
 		/// <summary>Handling null values.</summary>
 		Null,
-		/// <summary>A value chosen by a condition, like SQL's <c>CASE</c>: <c>If()</c> and <c>Switch()</c>.</summary>
+		/// <summary>A value chosen by a condition, like SQL's <c>CASE</c> (<c>If()</c> and <c>Switch()</c>), and a test against a list, <c>In()</c>.</summary>
 		Conditional,
 		/// <summary>Converting a value to another type: <c>ToInt()</c>, <c>ToText()</c> and the like.</summary>
 		Conversion,

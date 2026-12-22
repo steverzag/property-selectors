@@ -268,6 +268,12 @@ namespace Steverzag.PropertySelectors
 		/// value, the result is null when nothing matches, and a null piped value matches nothing.
 		/// </summary>
 		public const string Switch = "Switch";
+		/// <summary>
+		/// <c>In()</c>: whether the piped value equals one of the arguments, like SQL's <c>IN</c>:
+		/// <c>Status|In("Open", "Pending")</c>. Each argument is compared with <c>==</c>'s rules. The result is a
+		/// <see cref="bool"/>, also for a null piped value.
+		/// </summary>
+		public const string In = "In";
 
 		internal const string ArithmeticOperation = "$ARITH_OPERATION";
 		internal const string ConditionOperation = "$CONDITION";

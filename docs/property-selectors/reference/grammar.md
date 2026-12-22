@@ -26,6 +26,7 @@ The functions themselves are listed in the [functions reference](functions.md), 
 - [Numbers](#numbers)
 - [Conditions](#conditions)
 - [Conditional values: `If` and `Switch`](#conditional-values-if-and-switch)
+- [A value in a list: `In`](#a-value-in-a-list-in)
 - [`Coalesce`: a default for null](#coalesce-a-default-for-null)
 - [Casts](#casts)
 - [Back to text: `ToString()`](#back-to-text-tostring)
@@ -265,7 +266,7 @@ reference](functions.md) gives each function's forms:
 | Forms | Functions |
 |---|---|
 | piped only | the aggregates, `Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
-| piped or static | every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…`, `If`, `Switch` |
+| piped or static | every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…`, `If`, `Switch`, `In` |
 | static only | `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`, the date and time literals, `Join` |
 
 ```csharp
@@ -299,7 +300,9 @@ Numbers combine as in C#:
 - **The value functions** (`Coalesce`, `If`, `Switch`, `Greatest`, `Least`) follow the same rules across their values,
   but values of one type keep it (`If(c, Tiny, Tiny)` is `byte`), as C#'s `??`, `?:` and `Math.Max` do.
 - **Comparisons** widen both sides to a common type (`Quantity == Views` compares `long`s); a literal adapts as in
-  arithmetic (`Amount < 10.504` compares decimals).
+  arithmetic (`Amount < 10.504` compares decimals). A `ulong` and a signed value are compared as `decimal`, which holds
+  both exactly, although their arithmetic is refused. In SQL Server, EF Core casts them to `decimal(18,2)`, which has room
+  for 16 digits before the point.
 - **Integer division** stays as in C# and SQL: `7 / 2` is `3`.
 - **Division by zero gives `null`**, in memory and in every database: one zero row gives one empty value, not a
   failed query. So a division's type is nullable (`Price / Quantity` is `decimal?`), unless it divides by a literal
@@ -386,6 +389,28 @@ Two functions pick a value by condition, like SQL's `CASE`. EF translates both t
 - **Values are function arguments,** so literal values stay constants in the SQL. A condition inside `If` is a
   condition, so its literals are parameters.
 - A long `If` is one function with many arguments, so `SelectorLimits.MaxLength` bounds it, not `MaxDepth`.
+
+## A value in a list: `In`
+
+`In()` is true when a value equals one of its arguments, like SQL's `IN`:
+
+```csharp
+"Status|In(\"Open\", \"Pending\")"          // Status == "Open" || Status == "Pending"
+"!Status|In(\"Closed\")"                   // not in the list
+"City|In(\"Lima\", BillingCity)"           // a value can be a property, a chain or a function
+"Lines|Any(Sku|In(\"A-1\", \"B-2\"))"      // read on each line
+```
+
+- **`Value|In(value1, value2, …)`**, or `In(Value, value1, …)`, with at least one value. Each one is compared by
+  [`==`'s rules](#conditions): numbers widen, an enum matches a member name in quotes, a `Guid` matches its text in quotes.
+- **The result is `bool`,** also for a null value, which isn't in a list of literals: `Rating|In(1, 2)` is false and
+  `!Rating|In(1, 2)` true when `Rating` is null.
+- **`null` can't be a value,** since outside a condition it's a property name: write `X == null || X|In(…)`.
+- **A collection can't be a value or the subject.** To look inside one, write `Tags|Any($ == "x")`.
+- **Literals are one parameter,** a list, so two and twenty values share one compiled query in EF. The database gets
+  `IN (…)`, or `= ANY (…)` on PostgreSQL. Values that aren't literals are compared one by one, joined with `OR`.
+- Errors quote the value: "In: value 2 ('"Shut"') doesn't fit. 'Shut' is not a member of Status. Member names are
+  case-sensitive." `SelectorLimits.MaxLength` bounds the list.
 
 ## `Coalesce`: a default for null
 

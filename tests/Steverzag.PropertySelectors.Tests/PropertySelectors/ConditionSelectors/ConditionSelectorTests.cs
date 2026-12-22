@@ -237,6 +237,73 @@ public class ConditionSelectorTests
     public void Logic_NeedsBoolOperands(string text, string detail)
         => AssertRejected(text, detail);
 
+    // ── Signed with unsigned ────────────────────────────────────────────────
+
+    public class Integers
+    {
+        public byte Byte { get; set; } = byte.MaxValue;
+        public sbyte SByte { get; set; } = -1;
+        public short Short { get; set; } = -1;
+        public ushort UShort { get; set; } = ushort.MaxValue;
+        public int Int { get; set; } = -1;
+        public uint UInt { get; set; } = uint.MaxValue;
+        public uint? MaybeUInt { get; set; } = uint.MaxValue;
+        public int? NoInt { get; set; }
+        public long Long { get; set; } = -1;
+        public long LongMax { get; set; } = long.MaxValue;
+        public ulong ULong { get; set; } = ulong.MaxValue;
+        public ulong? MaybeULong { get; set; } = ulong.MaxValue;
+        public ulong NearLongMax { get; set; } = long.MaxValue - 1UL;
+    }
+
+    [Theory]
+    [InlineData("UInt == -1", false)]
+    [InlineData("UInt > -1", true)]
+    [InlineData("UInt == Int", false)]
+    [InlineData("Int == UInt", false)]
+    [InlineData("Int < UInt", true)]
+    [InlineData("UInt > Int", true)]
+    [InlineData("MaybeUInt == Int", false)]
+    [InlineData("MaybeUInt > Int", true)]
+    [InlineData("UInt == NoInt", false)]
+    [InlineData("UInt > Short", true)]
+    [InlineData("UInt > SByte", true)]
+    [InlineData("UInt > Long", true)]
+    [InlineData("UShort == Short", false)]
+    [InlineData("Short < UShort", true)]
+    [InlineData("SByte < UShort", true)]
+    [InlineData("Byte == SByte", false)]
+    [InlineData("SByte == Byte", false)]
+    [InlineData("SByte < Byte", true)]
+    [InlineData("UInt|In(Int)", false)]
+    [InlineData("UInt|Switch(-1, true, false)", false)]
+    [InlineData("Int == -1 && Long == Int && Int == SByte", true)]
+    [InlineData("ULong == Int", false)]
+    [InlineData("Long == ULong", false)]
+    [InlineData("SByte < ULong", true)]
+    [InlineData("Short < ULong", true)]
+    [InlineData("ULong > LongMax", true)]
+    [InlineData("NearLongMax == LongMax", false)]
+    [InlineData("NearLongMax < LongMax", true)]
+    [InlineData("NearLongMax + 1 == LongMax", true)]
+    [InlineData("MaybeULong > Int", true)]
+    [InlineData("MaybeULong == NoInt", false)]
+    [InlineData("ULong == MaybeULong && ULong > UInt", true)]
+    [InlineData("ULong|In(Int, Long)", false)]
+    [InlineData("ULong|Switch(Int, true, false)", false)]
+    public void ASignedAndAnUnsignedValue_AreComparedInATypeThatHoldsBoth(string text, bool expected)
+    {
+        var parameter = Expression.Parameter(typeof(Integers), "x");
+        foreach (var selector in new PropertySelector[] { (PropertySelector<Integers>)text, (PropertySelector)text })
+            Assert.Equal(expected, Expression.Lambda<Func<Integers, bool>>(SelectorExpressions.CreateMemberAccess(parameter, selector), parameter).Compile()(new()));
+    }
+
+    [Theory]
+    [InlineData("ULong == -1", "-1")]
+    [InlineData("ULong + Int == 1", "ToLong")]
+    public void AULong_StillRefusesANegativeLiteralAndSignedArithmetic(string text, string part)
+        => Assert.Contains(part, Assert.Throws<SelectorParseException>(() => (PropertySelector<Integers>)text).Detail);
+
     // ── Guids ───────────────────────────────────────────────────────────────
 
     private const string IdText = "11111111-1111-1111-1111-111111111111";

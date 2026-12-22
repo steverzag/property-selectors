@@ -3703,3 +3703,43 @@ read by the type of the other side (079.3), and a constructor function for a dat
 - **Only the dashed format:** stricter, but refuses ids that C# reads.
 **Consequence:** additive under 032.3, for `1.1.0`: the text was rejected before. `SelectorLiteral.Format` still refuses a `Guid`: it
 promises text that reads back as the same type, and quoted text alone reads back as a string.
+
+### 167: `In(…)`, a value equal to one of a list (2026-12-22)
+**Status:** accepted (owner, 2026-12-22): any value `==` accepts, no collections for now. Built 2026-12-22. Wish list item 3.
+**Context:** "status is open or pending" took a chain of `||` that repeats the property.
+**Decision:**
+1. `Value|In(value1, value2, …)`, or `In(Value, …)`, is `==` against each value joined with `||`, by 079.3's rules, enum names
+   and `Guid` text (166) included. At least one value.
+2. The result is `bool`, also for a null subject: it handles null itself, as `==` does.
+3. Literals are built as one array parameter and `Enumerable.Contains`, so the number of values doesn't change the expression.
+   A literal is stored in the type `==` would compare it in; literals that need different types (`Quantity|In(1, 2.5)`) make a
+   list each, so a large `long` isn't compared as a `double` because of its neighbour. Under `InlineValuesOf` (132) the list is
+   written out as constants.
+4. Any other value is built as its own `==`.
+5. `null` can't be a value (079.4, as in `Switch`), a collection can't either, and there's no `NotIn`: `!X|In(…)` is it.
+6. The owner's rule behind 1: a function's argument takes any selector, literal or computed. `ElementAt` and the date
+   literals are the exceptions left, to be discussed.
+**Considered:**
+- **Only literals:** simpler, but a limit C# doesn't have.
+- **A chain of `||` for literals too:** each count of values would compile a new query.
+- **One array for all values:** `Contains` uses `Equals`, which differs from `==` on `NaN`, and every value would share one type.
+**Consequence:** additive under 032.3, for `1.1.0`. Collections as literals and variables (`Status|In(:allowed)`) are wanted later:
+wish list item 31.
+
+### 168: A signed and an unsigned integer are compared in a type that holds both (2026-12-22)
+**Status:** accepted (owner, 2026-12-22). Built 2026-12-22. Corrects how 079.3 was built.
+**Context:** a comparison converted both sides to the "wider" of two types ranked by size, so the negative side of an `int` with a
+`uint` wrapped around: `uint.MaxValue == -1` was true and `<` could be wrong. Every pair where the type picked was unsigned, or
+where both had one size, was affected, also in `Switch`. In `1.0.0`.
+**Decision:**
+1. Such a pair is compared in C#'s promoted type: `int` up to 16 bits, `long` for a `uint` with a signed type.
+2. A `ulong` with a signed type is compared as `decimal`. C# is the base, and where it has no answer (the comparison doesn't
+   compile) the library gives a useful one if it's exact, as `decimal` is for both types.
+3. Arithmetic on that pair stays refused: a sum needs a result type, a comparison doesn't. So does a negative literal
+   against a `ulong`, most likely a mistake.
+**Considered:**
+- **Refusing the comparison, with the `ToLong()` hint:** breaks saved selectors, and the cast fails on the values a `ulong` is for.
+- **Testing the sign first** (`i >= 0 && u == (ulong)i`): exact on SQL Server too, but `>` doesn't translate on SQLite.
+**Consequence:** a fix, for `1.1.0`. The SQL gains casts (`bigint` for `uint`), which can keep an index from being used. As
+`decimal`, EF Core 10 writes `decimal(18,2)` on SQL Server, too small for values over 16 digits, and SQLite stores a `ulong` over
+`long.MaxValue` as a negative number; by 164 both are noted, not worked around.
