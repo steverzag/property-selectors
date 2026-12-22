@@ -47,12 +47,13 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 				var resultType = ValidateSwitch(arguments, [.. built.Select(b => b.Type)])!;
 
 				var subject = built[0];
+				var subjectSelector = SwitchSubject(arguments);
 				var pairs = (arguments.Count - 1) / 2;
 				var result = HasSwitchElse(arguments.Count) ? ConvertIfNeeded(built[^1], resultType) : Expression.Constant(null, resultType);
 				for (var i = pairs - 1; i >= 0; i--)
 				{
 					var match = 2 * i + 1;
-					var test = ConditionSelectors.Implementations.BuildComparison(ConditionOperator.Equal, arguments[0], subject, arguments[match], built[match]);
+					var test = ConditionSelectors.Implementations.BuildComparison(ConditionOperator.Equal, subjectSelector, subject, arguments[match], built[match]);
 					result = Expression.Condition(test, ConvertIfNeeded(built[match + 1], resultType), result);
 				}
 
@@ -68,9 +69,12 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 			return Unify(SelectorDefaults.If, IfValues(arguments, types), HasIfElse(types.Count));
 		}
 
+		private static PropertySelector SwitchSubject(IReadOnlyList<PropertySelector> arguments)
+			=> arguments[0] is PipedValueSelector piped ? (PropertySelector)piped.PipedText : arguments[0];
+
 		private static Type? ValidateSwitch(IReadOnlyList<PropertySelector> arguments, IReadOnlyList<Type?> types)
 		{
-			var subject = arguments[0] is PipedValueSelector piped ? (PropertySelector)piped.PipedText : arguments[0];
+			var subject = SwitchSubject(arguments);
 			for (var i = 0; i < (types.Count - 1) / 2; i++)
 			{
 				var match = 2 * i + 1;

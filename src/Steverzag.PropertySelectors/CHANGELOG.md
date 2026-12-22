@@ -33,6 +33,9 @@ validation must pass against `1.0.0`.
 - Grammar: `$root`, the object the whole selector starts from (decision 165), so an argument read on each element can use
   the row: `Lines|Any(Quantity > $root.Total)`. `SelectorDefaults.RootReference`, and
   `SelectorContinuations.RootReferenceType` for a UI.
+- Grammar: a `Guid` compares with a string literal (decision 166): `Id == "3f2504e0-4f89-11d3-9a0c-0305e82c3301"`, with
+  `==`, `!=` and as a match of `Switch`. The literal can have any format `Guid.Parse` takes and is built as a `Guid` query
+  parameter; text that isn't a `Guid` is a `SelectorParseException`.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
   `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.
@@ -42,6 +45,10 @@ validation must pass against `1.0.0`.
 - `FunctionCatalog` reports `Count` and `LongCount` as reading their arguments on the element
   (`ArgumentScope.TargetElement`), since their new overload does. Without an argument nothing changes.
 - The functions reference marks every function whose arguments are read on each element ("per element").
+
+### Fixed
+- An enum name piped into `Switch` (`"Pending"|Switch(Status, 1, 2)`) passed the check and then failed when the expression was
+  built. It now works as `Switch("Pending", Status, 1, 2)` does.
 
 ### API
 

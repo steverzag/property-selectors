@@ -35,6 +35,8 @@ public class ConditionalSelectorTests
         public bool IsActive { get; set; } = true;
         public bool? IsGift { get; set; }
         public DateTime CreatedAt { get; set; } = new(2026, 1, 10);
+        public Guid Id { get; set; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        public Guid? ParentId { get; set; }
         public Status Status { get; set; } = Status.Pending;
         public Status? PreviousStatus { get; set; }
         public Customer? Customer { get; set; }
@@ -206,6 +208,12 @@ public class ConditionalSelectorTests
     [InlineData("Quantity|Switch(Views, \"same\", Quantity, \"self\", \"none\")", "self")]
     [InlineData("Numbers|Count()|Switch(3, \"three\", \"other\")", "three")]
     [InlineData("Status|Switch(\"Open\", 1)", null)]
+    [InlineData("Id|Switch(\"11111111-1111-1111-1111-111111111111\", \"Me\", \"Other\")", "Me")]
+    [InlineData("Id|Switch(\"22222222-2222-2222-2222-222222222222\", \"Me\", \"Other\")", "Other")]
+    [InlineData("ParentId|Switch(\"11111111-1111-1111-1111-111111111111\", \"Me\", \"Other\")", "Other")]
+    [InlineData("Switch(\"11111111-1111-1111-1111-111111111111\", Id, \"Me\", \"Other\")", "Me")]
+    [InlineData("\"11111111-1111-1111-1111-111111111111\"|Switch(Id, \"Me\", \"Other\")", "Me")]
+    [InlineData("\"Pending\"|Switch(Status, 1, 2)", 1)]
     public void Switch_PicksTheValueOfTheFirstMatch(string text, object? expected)
         => AssertBoth(text, expected);
 
@@ -243,6 +251,7 @@ public class ConditionalSelectorTests
 
     [Theory]
     [InlineData("Status|Switch(\"Shut\", 1, 2)", "Switch: match 1 ('\"Shut\"') doesn't fit. 'Shut' is not a member of Status. Member names are case-sensitive.")]
+    [InlineData("Id|Switch(\"abc\", 1, 2)", "Switch: match 1 ('\"abc\"') doesn't fit. 'abc' is not a valid Guid.")]
     [InlineData("Status|Switch(\"Open\", 1, 2, 3, 4)", "Switch: match 2 ('2') doesn't fit. '==' can't compare 'Status' (Status) with '2' (int).")]
     [InlineData("Name|Switch(1, \"one\", \"other\")", "Switch: match 1 ('1') doesn't fit. '==' can't compare 'Name' (string) with '1' (int).")]
     [InlineData("Status|Switch(\"Open\", 1, \"x\")", "Switch: the else value ('\"x\"') is a string, which doesn't match the value for match 1 ('1'), an int. The values must all have one type, or all be numbers.")]

@@ -39,6 +39,7 @@ public class ConditionSelectorTests
         public DateTimeOffset At { get; set; } = new(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
         public TimeSpan Duration { get; set; } = TimeSpan.FromHours(2);
         public Guid Id { get; set; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        public Guid? ParentId { get; set; }
         public Guid OtherId { get; set; } = Guid.Parse("22222222-2222-2222-2222-222222222222");
         public Status Status { get; set; } = Status.Pending;
         public Status? PreviousStatus { get; set; }
@@ -235,6 +236,60 @@ public class ConditionSelectorTests
     [InlineData("IsActive || Quantity + 1", "'||' needs bool operands: '(Quantity + 1)' is int.")]
     public void Logic_NeedsBoolOperands(string text, string detail)
         => AssertRejected(text, detail);
+
+    // ── Guids ───────────────────────────────────────────────────────────────
+
+    private const string IdText = "11111111-1111-1111-1111-111111111111";
+
+    [Theory]
+    [InlineData("Id == \"" + IdText + "\"", true)]
+    [InlineData("\"" + IdText + "\" == Id", true)]
+    [InlineData("Id != \"" + IdText + "\"", false)]
+    [InlineData("OtherId == \"" + IdText + "\"", false)]
+    [InlineData("ParentId == \"" + IdText + "\"", false)]
+    [InlineData("ParentId != \"" + IdText + "\"", true)]
+    [InlineData("ParentId == null", true)]
+    public void AGuid_ComparesWithText(string text, bool expected)
+        => AssertBoth(text, expected);
+
+    [Fact]
+    public void ANullableGuid_WithAValue_ComparesWithText()
+        => AssertBoth($"ParentId == \"{IdText}\"", true, new Order { ParentId = Guid.Parse(IdText) });
+
+    [Theory]
+    [InlineData("N")]
+    [InlineData("D")]
+    [InlineData("B")]
+    [InlineData("P")]
+    [InlineData("X")]
+    public void AGuid_TakesEveryFormatOfGuidParse_InEitherCase(string format)
+    {
+        var id = Guid.Parse("abcdef01-2345-6789-abcd-ef0123456789");
+        var text = id.ToString(format);
+        AssertBoth($"Id == \"{text}\"", true, new Order { Id = id });
+        AssertBoth($"Id == \"{text.ToUpperInvariant().Replace('X', 'x')}\"", true, new Order { Id = id });
+    }
+
+    [Theory]
+    [InlineData("Id == \"abc\"", "'abc' is not a valid Guid.")]
+    [InlineData("ParentId != \"\"", "'' is not a valid Guid.")]
+    [InlineData("Id < \"" + IdText + "\"", "'<' doesn't apply to Guid: only '==' and '!=' do.")]
+    [InlineData("\"abc\" >= Id", "'>=' doesn't apply to Guid: only '==' and '!=' do.")]
+    [InlineData("Id == Name", "'==' can't compare 'Id' (Guid) with 'Name' (string).")]
+    [InlineData("Id == 1", "'==' can't compare 'Id' (Guid) with '1' (int).")]
+    public void AGuid_RejectsWhatIsntGuidText(string text, string detail)
+        => AssertRejected(text, detail);
+
+    [Fact]
+    public void GuidText_IsAParameterOfTypeGuid_AndIsKeptAsWritten()
+    {
+        foreach (var name in new[] { "Id", "ParentId" })
+        foreach (var selector in BothForms($"{name} == \"{IdText}\""))
+        {
+            Assert.True(HasParameterValue(Build(selector), Guid.Parse(IdText)));
+            Assert.Equal($"{name} == \"{IdText}\"", selector.ToString());
+        }
+    }
 
     // ── Enums ───────────────────────────────────────────────────────────────
 

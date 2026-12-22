@@ -3683,3 +3683,23 @@ which can be added later; looking a missing name up on the row, which would chan
 element gets that member.
 **Consequence:** additive under 032.3, for `1.1.0`: `$root` was reserved. A level in between still can't be reached. An error for
 a name the row has and the element doesn't could suggest `$root`, without disclosing a hidden member (147); not built.
+
+### 166: A string literal next to a `Guid` is read as a `Guid` (2026-12-22)
+**Status:** accepted (owner, 2026-12-22): quoted text, in every format `Guid.Parse` takes. Built 2026-12-22. Wish list item 25.
+Extends 079.3 and 080.6.
+**Context:** a `Guid` could be compared with another `Guid` but not with a value a client writes: `Id == "3f25…"` was rejected as a
+`Guid` with a string. The library had two ways to write a value that isn't a number, text or `bool`: an enum's name in quotes,
+read by the type of the other side (079.3), and a constructor function for a date, `DateTime("…")` (017.5).
+**Decision:**
+1. A string literal compared with a `Guid` or `Guid?`, on either side, is read as a `Guid`, as an enum name is. It's built as a
+   query parameter (079.7).
+2. Any format `Guid.Parse` takes, in either case. Other text is an error: "'abc' is not a valid Guid."
+3. Only a literal is read. `Id == Name`, with a string property, stays an error.
+4. `<`, `>`, `<=` and `>=` stay rejected (079.3), with the same message whether the other side is a `Guid` or text.
+5. `Switch` follows, since its matches use `==`'s rules (080.6).
+**Considered:**
+- **A function, `Guid("…")`:** also usable outside a comparison (`Coalesce(ParentId, Guid("…"))`), but a function's result is a
+  constant, as the dates' is, so every id would compile a new query. It can be added later.
+- **Only the dashed format:** stricter, but refuses ids that C# reads.
+**Consequence:** additive under 032.3, for `1.1.0`: the text was rejected before. `SelectorLiteral.Format` still refuses a `Guid`: it
+promises text that reads back as the same type, and quoted text alone reads back as a string.
