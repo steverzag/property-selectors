@@ -21,15 +21,11 @@ More detail is in [property-selectors/](property-selectors/README.md) and [query
 
 ## 2. Where we are (snapshot)
 
-Released: PropertySelectors `0.11.0-preview` (2026-12-09, Grammar 0.8), QueryShaper and the EF add-on
-`0.15.0-preview` (2026-12-09; date literal columns and keys; the Shapely Lens fixes in `0.14.0`, the Shapely Shop
-fixes in `0.12.0`, `0.12.1` and `0.13.0`), with joins (decision 091), the table request's `dataSource` (092), row sets, blends and conversions (093, the casts in
-PropertySelectors), on top of relations between named sources (090, on PropertySelectors' `SelectorMembers`),
-function sets and in-memory functions (088: `Previous(n)` / `Next(n)`), named sources and unions (089) and `Validate`
-(087), on Grammar 0.8 (`DateTimeOffset("…")` and `ToDateOnly()`; the casts came with 0.7, caller-supplied names
-with 0.6, decision 083).
+Released: PropertySelectors `1.1.0` (2026-12-23, Grammar 1.1): filters and parts of collections, `Select`, `In`, `$` and
+`$root`, `%`, `TryParse`, and an analyzer in the package. It follows `1.0.0` (2026-12-18). For QueryShaper's versions, see
+[its roadmap](https://github.com/steverzag/query-shaper/blob/main/docs/ROADMAP.md).
 
-### PropertySelectors: in preview
+### PropertySelectors: released (`1.1.0`)
 - ✅ Property paths, nested navigation, and collection projection (`Phones.Number`), with null propagation through
   optional navigations and functions (decision 076).
 - ✅ Functions by name (Grammar 0.4: `Reviews|OrderByDescending(CreatedAt)|First()|Stars`), each with a generic and a
@@ -37,10 +33,14 @@ with 0.6, decision 083).
   - aggregation (`Count`, `LongCount`, `CountDistinct`, `Sum`, `Average`, `Min`, `Max`, also over a per-element value)
   - element (`First`, `Last`, `ElementAt`)
   - ordering (`OrderBy`, `OrderByDescending`, `ThenBy`, `ThenByDescending`)
-  - math (19, including `Greatest` / `Least`)
+  - filtering (`Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, and `Count` / `LongCount` with a condition;
+    grammar 1.1), with `$` for the element and `$root` for the row
+  - projection (`Select`, grammar 1.1)
+  - math (20, including `Greatest` / `Least`, and `Abs` since grammar 1.1)
   - string (16; a string's length is its `Length` property)
   - date (literals, `Add…`, `Diff…`, `Now` / `UtcNow` / `NowOffset` / `UtcNowOffset` / `Today`)
   - null handling (`Coalesce`)
+  - a value in a list (`In`, grammar 1.1)
   - conversion (`ToInt`, `ToLong`, `ToDouble`, `ToDecimal`, `ToText`; decision 093.13, grammar 0.7; `ToDateOnly`, grammar 0.8)
 - ✅ Literal values (`42`, `5L`, `9.99m`, `1.5`, `true`, `"text"`, and `DateTime("…")`-style date literals, decision 017) and an arithmetic grammar (`(Amount + 2) * 3`).
 - ✅ Conditions (decision 079): `Price > Cost && Status == "Active"`, `ShippedAt == null`, with literals sent as query parameters.
@@ -51,6 +51,8 @@ with 0.6, decision 083).
   (`Replace` to take over a built-in), cached compiled factories.
 - ✅ Function sets (decision 088): `SelectorRegistry.Set<TKey>()`, functions kept apart from the main registry and
   turned on per call (`Parse<T>(text, names, sets)`, `CompleteWith`).
+- ✅ Parsing without exceptions, with error codes (`TryParse`, decision 170), JSON and configuration binding for
+  `PropertySelector` (decision 161), and an analyzer that checks constant selector text (decision 162).
 - ✅ Metadata for UIs: `PropertiesExplorer<T>`, `FunctionCatalog` (`All`, `After`, `Next`) and completions
   (`MemberFilter.Complete`).
 - ✅ Public API curated in Phase 4; package validation against the last release, run by CI on every pull request,
@@ -1712,8 +1714,8 @@ points below are the recommendations from the discussion, not yet accepted.
   New `release.yml` on `propertyselectors-v*` tags: it checks the tag is on `main`, matches the packed version and has
   a dated changelog entry, then builds, tests and packs; after approval in the `nuget` environment it pushes to
   nuget.org through Trusted Publishing and creates the GitHub Release. Steps, intended breaks and recovery in
-  [RELEASING.md](RELEASING.md). Not yet exercised by a real release.
-- [ ] **Filters on collections: `Where`, `Any`, `All`, `Count(cond)`, and `$` for the element** (decision PS-160,
+  [RELEASING.md](RELEASING.md). First used for `1.1.0` (2026-12-23).
+- [x] **Filters on collections: `Where`, `Any`, `All`, `Count(cond)`, and `$` for the element** (decision PS-160,
   agreed 2026-12-19). `Lines|Where(Returned)|Sum(Quantity)`, `Tags|Any(Name == "x")` (`EXISTS`),
   `Lines|All(Quantity > 0)`, `Lines|Count(Returned)`, `Orders|Any()`; `$` names the element inside an element-scoped
   argument (`Tags|Any($ == "x")`, `Lines|Sum($.Quantity * $.UnitPrice)`). The existing scope rule holds: the four
@@ -1724,41 +1726,47 @@ points below are the recommendations from the discussion, not yet accepted.
   - Docs: the scope rule stated in general in "Argument scope", `$` in the grammar, the function reference.
   - Tests: both forms, types, errors and hints, `ToString()`, completion, policies; translation on SQLite, SQL Server
     and PostgreSQL in the QueryShaper provider suites (`EXISTS`, filtered aggregates, `Count(cond)` per group).
-  - Built 2026-12-19: 3303 tests and the fuzz run pass; package validation against `1.0.0` passes. Left: the QueryShaper
-    provider tests, then release as `1.1.0`.
-- [ ] **Part of a collection: `Take(n)`, `Skip(n)`, `Distinct()`, `DistinctBy(key)`** (decisions 163 and 164, wish list item 2).
+  - Built 2026-12-19: 3303 tests and the fuzz run pass; package validation against `1.0.0` passes. Released in
+    `1.1.0`.
+- [x] **Part of a collection: `Take(n)`, `Skip(n)`, `Distinct()`, `DistinctBy(key)`** (decisions 163 and 164, wish list item 2).
   `Reviews|OrderByDescending(CreatedAt)|Take(3)|Average(Stars)`.
   - Built 2026-12-22: 3405 tests and the fuzz run pass; package validation against `1.0.0` passes. In a scratch app on EF
     Core 10, ten shapes translate on SQLite, SQL Server and PostgreSQL, and SQLite's results match memory's;
     `DistinctBy` translates on none, and
-    `Take(Size)`, a count read from the row, fails on SQLite. Left: QueryShaper's presets hide `DistinctBy` (or rewrite it, see 164), its provider tests cover the
-    others, then release in `1.1.0`.
-- [ ] **The row inside a per-element argument: `$root`** (decision 165, wish list item 30). `Lines|Any(Quantity > $root.Total)`.
+    `Take(Size)`, a count read from the row, fails on SQLite. Released in `1.1.0`.
+- [x] **The row inside a per-element argument: `$root`** (decision 165, wish list item 30). `Lines|Any(Quantity > $root.Total)`.
   - Built 2026-12-22: 3451 tests and the fuzz run pass, with `$root` in the fuzz grammar; package validation against `1.0.0`
-    passes. Left: the QueryShaper provider tests, then release in `1.1.0`. `$parent` and aliases (031.3) stay open.
-- [ ] **A `Guid` compared with text** (decision 166, wish list item 25). `Id == "3f2504e0-…"`.
+    passes. Released in `1.1.0`. `$parent` and aliases (031.3) stay open.
+- [x] **A `Guid` compared with text** (decision 166, wish list item 25). `Id == "3f2504e0-…"`.
   - Built 2026-12-22: 3478 tests and the fuzz run pass, with `Guid` text in the fuzz literals; package validation against
     `1.0.0` passes. In a scratch app on EF Core 10, six shapes translate on SQLite, SQL Server and PostgreSQL with the id as a
-    parameter, and SQLite's rows match memory's. Left: the QueryShaper provider tests, then release in `1.1.0`.
-- [ ] **A value in a list: `In(…)`** (decision 167, wish list item 3). `Status|In("Open", "Pending")`.
+    parameter, and SQLite's rows match memory's. Released in `1.1.0`.
+- [x] **A value in a list: `In(…)`** (decision 167, wish list item 3). `Status|In("Open", "Pending")`.
   - Built 2026-12-22: 3534 tests and the fuzz run pass, with `In` in the fuzz grammar; package validation against `1.0.0` passes.
     In a scratch app on EF Core 10, six shapes translate on SQLite, SQL Server and PostgreSQL, and SQLite's rows match
-    memory's. Left: the QueryShaper provider tests, then release in `1.1.0`.
-- [ ] **A value for each element: `Select(value)`** (decision 169, wish list item 24). `Lines|Select(Quantity * Price)|Distinct()|Count()`.
+    memory's. Released in `1.1.0`.
+- [x] **A value for each element: `Select(value)`** (decision 169, wish list item 24). `Lines|Select(Quantity * Price)|Distinct()|Count()`.
   - Built 2026-12-22: 3616 library and 78 analyzer tests and the fuzz run pass, with `Select` in the fuzz grammar; package
     validation against `1.0.0` passes. In a scratch app on EF Core 10, 16 shapes translate on SQLite, SQL Server and PostgreSQL,
-    and SQLite's results match memory's. Left: the QueryShaper provider tests, then release in `1.1.0`. `SelectMany` stays open.
-- [ ] **Parsing without exceptions, and error codes: `TryParse`** (decision 170, wish list items 5 and 7).
+    and SQLite's results match memory's. Released in `1.1.0`. `SelectMany` stays open.
+- [x] **Parsing without exceptions, and error codes: `TryParse`** (decision 170, wish list items 5 and 7).
   - Built 2026-12-22: 3685 library and 78 analyzer tests and the fuzz run pass, with a property that `TryParse` agrees with `Parse` and no
     error is `Other`; package validation against `1.0.0` passes.
-    Left: QueryShaper can use it in place of its `catch` blocks, then release in `1.1.0`.
+    Released in `1.1.0`.
 - [x] **A literal that doesn't fit, in the non-generic form** (found with 170). `Big == -1` on a `ulong` and `Price > 1e30` on a
   `decimal` were refused in the generic form and built in the non-generic one. Fixed 2026-12-22: both refuse them, with
   a fuzz property that compares the forms. The matches of `Switch`, which both forms took, are refused too.
+  Released in `1.1.0`.
 - [x] **Enums in arithmetic** (decision 171; found by the fuzz property above). Refused in both forms with a cast as a hint, and
-  `ToInt()` and `ToLong()` take an enum. Built 2026-12-22.
-- [x] **`Abs`** (decision 172, wish list item 27). Built 2026-12-22.
-- [x] **The remainder operator, `%`** (decision 173, wish list item 26). Built 2026-12-22.
+  `ToInt()` and `ToLong()` take an enum. Built 2026-12-22, released in `1.1.0`.
+- [x] **`Abs`** (decision 172, wish list item 27). Built 2026-12-22, released in `1.1.0`.
+- [x] **The remainder operator, `%`** (decision 173, wish list item 26). Built 2026-12-22, released in `1.1.0`.
+- [x] **Release PropertySelectors `1.1.0`** (2026-12-23). Tagged `propertyselectors-v1.1.0` at `dec2f01` and published to nuget.org
+  by the release workflow; 3786 library and 78 analyzer tests pass. Once nuget.org served it,
+  `PackageValidationBaselineVersion` raised to `1.1.0`.
+- [x] **QueryShaper on `1.1.0`** (work in its repository; carried over from the items above; done, owner, 2026-12-23). Provider tests for the new
+  functions, `$`, `$root` and `Guid` text; its presets hide `DistinctBy` or rewrite it (164); `TryParse` in place of its
+  `catch` blocks (170).
 - [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
   `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
   a list, and which functions take one.
