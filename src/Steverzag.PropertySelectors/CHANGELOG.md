@@ -10,8 +10,10 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
 Filters on collections and `$` for the element (decision PS-160): grammar 1.1. Additive, so it ships as `1.1.0`; package
-validation must pass against `1.0.0`.
+validation passes against `1.0.0`.
 
 ### Added
 - Grammar: `Where`, `Any` and `All`, piped on a collection, with a `bool` condition read on each element:
