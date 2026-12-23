@@ -86,7 +86,7 @@ public class ParserPropertyTests
     private static readonly string[] Functions =
     [
         "Count", "LongCount", "CountDistinct", "Sum", "Average", "Min", "Max", "First", "Last", "ElementAt", "OrderBy",
-        "OrderByDescending", "ThenBy", "Ceiling", "Floor", "Round", "Truncate", "Sign", "Pow", "Sqrt", "Exp", "Log", "Sin",
+        "OrderByDescending", "ThenBy", "Abs", "Ceiling", "Floor", "Round", "Truncate", "Sign", "Pow", "Sqrt", "Exp", "Log", "Sin",
         "Greatest", "Least", "ToUpper", "ToLower", "Trim", "Substring", "IndexOf", "Replace", "Contains", "StartsWith",
         "Concat", "Join", "Compare", "IsNullOrEmpty", "AddYears", "AddDays", "AddHours", "DiffDays", "DiffMonths",
         "DiffYears", "ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "Coalesce", "If", "Switch", "In", "Select",
