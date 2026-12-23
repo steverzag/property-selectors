@@ -3807,3 +3807,17 @@ an `int`. Functions, comparisons and `OperatorCatalog` already said an enum isn'
 - **C#'s rules** (`Status + 1` is a `Status`): changes saved selectors too, for a value few want.
 **Consequence:** EF Core 10 translates the casts on SQLite, SQL Server and PostgreSQL. With the enum stored as text they're wrong
 or fail in SQL; by 164 that's noted, not worked around.
+
+### 172: `Abs`, with the value's type (2026-12-22)
+**Status:** accepted (owner, 2026-12-22). Built 2026-12-22. Wish list item 27.
+**Context:** an absolute value took `If(x < 0, -x, x)`, which writes `x` three times.
+**Decision:**
+1. `Abs`, piped or static, calls `Math.Abs` with the overload C# picks, so an `int` stays an `int`. `byte`, `ushort` and `uint`
+   give `short`, `int` and `long`.
+2. A `ulong`, which C# doesn't compile, is returned as it is: exact, as in 168.2.
+3. The lowest value of a type is an `OverflowException`, as in C#.
+**Considered:**
+- **A `double` for every type but `decimal`,** as `Floor`: loses the type for nothing, since C# has the overloads.
+- **Refusing a `ulong`:** no gain, the answer is known.
+**Consequence:** additive, for `1.1.0`. EF Core 10 translates it, except on a `decimal` in SQLite and an `sbyte` in PostgreSQL; by 164
+that's noted, not worked around.

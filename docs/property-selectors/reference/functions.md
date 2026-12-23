@@ -85,6 +85,7 @@ How to read the tables:
 
 | Function | Forms | Piped value | Arguments | Result | Null |
 |---|---|---|---|---|---|
+| `Abs` | piped or static | a number | none | same as the piped value | gives null |
 | `Acos` | piped or static | a number | none | `double` | gives null |
 | `Asin` | piped or static | a number | none | `double` | gives null |
 | `Atan` | piped or static | a number | none | `double` | gives null |

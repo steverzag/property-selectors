@@ -14,6 +14,7 @@ namespace Steverzag.PropertySelectors.Registration
 			AggregationSelectors.MinAggregation.Function,
 			AggregationSelectors.SumAggregation.Function,
 
+			ArithmeticSelectors.MathAbs.Function,
 			ArithmeticSelectors.MathAcos.Function,
 			ArithmeticSelectors.MathAsin.Function,
 			ArithmeticSelectors.MathAtan.Function,

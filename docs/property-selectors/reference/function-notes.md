@@ -132,6 +132,10 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
   `(Price / 10)|Round() * 10`. The digits can also be any selector that gives an integer (`Round(Price, Digits)`,
   `Round(Price, Digits + 1)`). Their value isn't known when the selector is parsed: out of range, .NET throws
   `ArgumentOutOfRangeException` (a 400 in QueryShaper), and a database applies its own rule.
+- **`Abs`** keeps the value's type, as C#'s `Math.Abs`: `Quantity|Abs()` is an `int`. A `byte`, `ushort` or `uint` gives a `short`,
+  `int` or `long`, the overload C# picks, and a `ulong`, which C# has none for, is returned as it is. The lowest value of a type
+  (`int.MinValue`) has no positive one: an `OverflowException` in memory, a database error in SQL. A minus sign applies after the
+  function, so write `(-5)|Abs()`.
 - The other math functions return `double`, and `Sign` returns `int`.
 - **`Greatest` and `Least`** pick the larger or smaller of their values in one row (SQL's `GREATEST` / `LEAST`); the
   aggregates over a collection are `Max` and `Min`. `Price|Greatest(1)` is `Greatest(Price, 1)`.
@@ -146,7 +150,7 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 
 | Database | What its preset does |
 |---|---|
-| SQLite | `Round`, `Ceiling`, `Floor`, `Truncate`, `ToInt` and `ToLong` on a `decimal`, which SQLite stores as text, run in `double`: rounding has `double` precision there (`0.5015` rounds to `0.501`). |
+| SQLite | `Round`, `Ceiling`, `Floor`, `Truncate`, `ToInt` and `ToLong` on a `decimal`, which SQLite stores as text, run in `double`: rounding has `double` precision there (`0.5015` rounds to `0.501`). EF Core doesn't translate `Abs` on a `decimal` in a filter; it does translate `If(Balance < 0, -Balance, Balance)`. |
 | SQL Server | Every math function translates on every numeric type. |
 | PostgreSQL | `Round` on a `double` or `float` runs in `numeric`, since PostgreSQL has `round(numeric, int)` but no `round(double, int)`, so rounding a `double` to digits works (`Reviews.Stars|Average()|Round(2)`). It converts through the value's text, so every digit is kept. A value stored just below a half rounds as it's written: `2.675` is 2.67499999… as a `double`, so C# gives 2.67, but PostgreSQL rounds `2.675` to 2.68 (also `1.005` → 1.01). A session that sets `extra_float_digits` to 0 or below cuts the text to 15 significant digits, and `Round` loses the ones past that. |
 

@@ -1757,6 +1757,7 @@ points below are the recommendations from the discussion, not yet accepted.
   a fuzz property that compares the forms. The matches of `Switch`, which both forms took, are refused too.
 - [x] **Enums in arithmetic** (decision 171; found by the fuzz property above). Refused in both forms with a cast as a hint, and
   `ToInt()` and `ToLong()` take an enum. Built 2026-12-22.
+- [x] **`Abs`** (decision 172, wish list item 27). Built 2026-12-22.
 - [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
   `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
   a list, and which functions take one.

@@ -96,6 +96,8 @@ namespace Steverzag.PropertySelectors
 		/// </summary>
 		public const string RootReference = "$root";
 
+		/// <summary><c>Abs()</c>: a number without its sign, of the same type, as <see cref="Math.Abs(int)"/>. Exact on a <see cref="decimal"/>.</summary>
+		public const string MathAbs = "Abs";
 		/// <summary><c>Ceiling()</c>: rounds a number up. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathCeiling = "Ceiling";
 		/// <summary><c>Floor()</c>: rounds a number down. Exact on a <see cref="decimal"/>.</summary>

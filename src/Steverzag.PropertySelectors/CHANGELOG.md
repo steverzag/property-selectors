@@ -43,6 +43,8 @@ validation must pass against `1.0.0`.
   `Lines|Select(Quantity * UnitPrice)|Distinct()|Count()`. A collection as the value nests, as in C#. `SelectorDefaults.ProjectSelect`
   and `FunctionCategory.Projection`.
 - Grammar: `ToInt()` and `ToLong()` take an enum and give its number (decision 171): `Priority|ToInt() * 10`.
+- Grammar: `Abs()`, a number without its sign (decision 172): `Balance|Abs()`, `Abs(Price - Cost) > 5`. It keeps the value's type, as
+  C#'s `Math.Abs`. `SelectorDefaults.MathAbs`.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
   `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.
@@ -84,6 +86,11 @@ validation must pass against `1.0.0`.
   `JsonException` (a 400 in ASP.NET) wrapping the `SelectorParseException`. `PropertySelector<T>` doesn't bind, because
   binding can't know which `SelectorPolicy` applies: convert with `policy.Parse<T>` or `ToGeneric<T>`. Guide:
   `docs/property-selectors/guides/json-and-binding.md`.
+
+### New function names
+
+`Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `Select`, `In` and `Abs`. A function of your own with one of these
+names keeps shadowing the built-in for the types it accepts.
 
 ### Tooling
 
