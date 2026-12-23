@@ -233,10 +233,11 @@ namespace Steverzag.PropertySelectors
 
 		/// <summary>
 		/// <c>ToInt()</c>: a number as an <see cref="int"/>, as C#'s cast: a <see cref="double"/> or <see cref="decimal"/> is
-		/// truncated; a value out of range is an error (an <see cref="OverflowException"/> in memory). Text isn't converted.
+		/// truncated; a value out of range is an error (an <see cref="OverflowException"/> in memory). An enum
+		/// gives its number. Text isn't converted.
 		/// </summary>
 		public const string ToInt = "ToInt";
-		/// <summary><c>ToLong()</c>: a number as a <see cref="long"/>, truncated and checked as <see cref="ToInt"/>.</summary>
+		/// <summary><c>ToLong()</c>: a number, or an enum's number, as a <see cref="long"/>, truncated and checked as <see cref="ToInt"/>.</summary>
 		public const string ToLong = "ToLong";
 		/// <summary><c>ToDouble()</c>: a number as a <see cref="double"/>.</summary>
 		public const string ToDouble = "ToDouble";

@@ -108,6 +108,8 @@ public class TryParseTests
         { "99999999999999999999999", SelectorErrorCode.InvalidLiteral },
         { "1e999", SelectorErrorCode.InvalidLiteral },
         { "1e3L", SelectorErrorCode.InvalidLiteral },
+        { "Big == -1", SelectorErrorCode.InvalidLiteral },
+        { "If(Big > -1, 1, 2)", SelectorErrorCode.InvalidLiteral },
         { "Lines|Take(-1)", SelectorErrorCode.InvalidLiteral },
         { "1.5|Round(99)", SelectorErrorCode.InvalidLiteral },
         { "Name|Substring(1, 2, 3)", SelectorErrorCode.ArgumentCount },
@@ -139,13 +141,6 @@ public class TryParseTests
         var nonGeneric = Assert.Throws<SelectorParseException>(() =>
             SelectorExpressions.CreateMemberAccess(Expression.Parameter(typeof(Order), "o"), (PropertySelector)text));
         Assert.Equal(code, nonGeneric.Code);
-    }
-
-    [Fact]
-    public void ANumberThatDoesntFitTheOtherSide_IsAnInvalidLiteral()
-    {
-        Assert.False(SelectorPolicy.All.TryParse<Order>("Big == -1", out _, out var error));
-        Assert.Equal(SelectorErrorCode.InvalidLiteral, error.Code);
     }
 
     [Fact]

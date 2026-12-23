@@ -7,6 +7,14 @@ namespace Steverzag.PropertySelectors.Tests.ConversionSelectors;
 /// <summary>Decision 093.7: the casts, strict and provider-translated; no text to number, which is the Parse family's.</summary>
 public class CastTests
 {
+    public enum Priority { Low = 1, High = 5 }
+
+    public enum Small : byte { One = 1 }
+
+    public enum Wide : long { One = 1, Huge = 9_000_000_000 }
+
+    public enum Unsigned : ulong { Huge = ulong.MaxValue }
+
     public class Line
     {
         public int Quantity { get; set; } = 7;
@@ -20,6 +28,11 @@ public class CastTests
         public decimal? MaybePrice { get; set; }
         public bool Active { get; set; } = true;
         public string Text { get; set; } = "12";
+        public Priority Priority { get; set; } = Priority.High;
+        public Priority? MaybePriority { get; set; }
+        public Small SmallCode { get; set; } = CastTests.Small.One;
+        public Wide WideCode { get; set; } = Wide.Huge;
+        public Unsigned UnsignedCode { get; set; } = Unsigned.Huge;
         public DateTime When { get; set; } = new(2026, 1, 2);
     }
 
@@ -57,6 +70,13 @@ public class CastTests
         { "(Quantity / 2)|ToDouble()", 3d, typeof(double) },
         { "Quantity / 2|ToDouble()", 3.5d, typeof(double?) },
         { "MaybeQuantity|ToLong()", null, typeof(long?) },
+        { "Priority|ToInt()", 5, typeof(int) },
+        { "Priority|ToLong()", 5L, typeof(long) },
+        { "SmallCode|ToInt()", 1, typeof(int) },
+        { "WideCode|ToLong()", 9_000_000_000L, typeof(long) },
+        { "MaybePriority|ToInt()", null, typeof(int?) },
+        { "Priority|ToInt() * Price", 52.5m, typeof(decimal) },
+        { "Priority|ToInt() == 5", true, typeof(bool) },
         { "MaybePrice|ToInt()", null, typeof(int?) },
         { "MaybeQuantity|ToText()", null, typeof(string) },
     };
@@ -80,6 +100,8 @@ public class CastTests
 
     [Theory]
     [InlineData("Big|ToInt()")]
+    [InlineData("WideCode|ToInt()")]
+    [InlineData("UnsignedCode|ToLong()")]
     [InlineData("(Real * 1e10)|ToInt()")]
     [InlineData("(Real * 1e30)|ToLong()")]
     [InlineData("(Price * 1000000000)|ToInt()")]
@@ -91,6 +113,9 @@ public class CastTests
 
     [Theory]
     [InlineData("Text|ToInt()")]
+    [InlineData("Priority|ToDouble()")]
+    [InlineData("Priority|ToDecimal()")]
+    [InlineData("Priority|ToText()")]
     [InlineData("Text|ToDouble()")]
     [InlineData("Text|ToDecimal()")]
     [InlineData("Real|ToDecimal()")]
@@ -126,6 +151,7 @@ public class CastTests
         }
         Assert.Contains("ToText", FunctionCatalog.After(typeof(decimal)).Select(f => f.Function.Name));
         Assert.DoesNotContain("ToText", FunctionCatalog.After(typeof(double)).Select(f => f.Function.Name));
+        Assert.Contains("ToInt", FunctionCatalog.After(typeof(Priority?)).Select(f => f.Function.Name));
         Assert.DoesNotContain("ToInt", FunctionCatalog.After(typeof(string)).Select(f => f.Function.Name));
     }
 }

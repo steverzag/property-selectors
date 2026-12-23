@@ -15,7 +15,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			type = Nullable.GetUnderlyingType(type) ?? type;
 
-			return Type.GetTypeCode(type) switch
+			return !type.IsEnum && Type.GetTypeCode(type) switch
 			{
 				TypeCode.Byte or TypeCode.SByte or TypeCode.UInt16 or TypeCode.UInt32 or TypeCode.UInt64 or TypeCode.Int16 or TypeCode.Int32 or TypeCode.Int64 or TypeCode.Decimal or TypeCode.Double or TypeCode.Single => true,
 				_ => false,
@@ -123,13 +123,24 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			var typeName = Metadata.TypeDisplay.Name(type);
 
 			if (op == ArithmeticOperator.Negation)
-				return $"'-' needs a numeric operand: '{operand}' is {typeName}.";
+				return $"'-' needs a numeric operand: '{operand}' is {typeName}." + EnumCastHint(operand, type);
 
-			var detail = $"'{ArithmeticOperationFormatter.Symbol(op)}' needs numeric operands: '{operand}' is {typeName}.";
+			var detail = $"'{ArithmeticOperationFormatter.Symbol(op)}' needs numeric operands: '{operand}' is {typeName}." + EnumCastHint(operand, type);
 			if (op == ArithmeticOperator.Subtraction && right is not null && IsDateDifferenceType(leftType) && IsDateDifferenceType(rightType))
 				detail += $" For the time between two dates, use '{SelectorDefaults.DateDiffDays}({left}, {right})' (or {SelectorDefaults.DateDiffHours}, {SelectorDefaults.DateDiffMinutes}, {SelectorDefaults.DateDiffSeconds}).";
 
 			return detail;
+		}
+
+		private static string EnumCastHint(PropertySelector operand, Type type)
+		{
+			var underlying = Nullable.GetUnderlyingType(type) ?? type;
+			if (!underlying.IsEnum)
+				return string.Empty;
+
+			var cast = ArgumentConstraint.ConvertsImplicitly(Enum.GetUnderlyingType(underlying), typeof(int)) || Enum.GetUnderlyingType(underlying) == typeof(int)
+				? SelectorDefaults.ToInt : SelectorDefaults.ToLong;
+			return $" For its number, write '{operand}|{cast}()'.";
 		}
 
 		private static bool IsDateDifferenceType(Type? type)
@@ -233,6 +244,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 		internal static string DoesntFitDetail(string literal, Type target)
 			=> $"The literal '{literal}' doesn't fit in {TypeNames.WithArticle(target)}, the type of the value it's combined with.";
+
+		internal static void RequireLiteralsFit(PropertySelector left, Type leftType, PropertySelector right, Type rightType, string text, int operatorPosition, string symbol)
+			=> AdaptLiterals([left, right], [leftType, rightType], [0, 1], [], (literal, target) => throw new SelectorParseException(SelectorErrorCode.InvalidLiteral,
+				DoesntFitDetail(literal.ToString(), target), text, ReferenceEquals(literal, left) ? 0 : operatorPosition + symbol.Length + 1, literal.ToString()));
 
 		internal static object? Fit(object value, Type target)
 		{

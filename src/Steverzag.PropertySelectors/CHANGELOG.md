@@ -42,6 +42,7 @@ validation must pass against `1.0.0`.
 - Grammar: `Select(value)`, a collection of the values computed from each element (decision 169):
   `Lines|Select(Quantity * UnitPrice)|Distinct()|Count()`. A collection as the value nests, as in C#. `SelectorDefaults.ProjectSelect`
   and `FunctionCategory.Projection`.
+- Grammar: `ToInt()` and `ToLong()` take an enum and give its number (decision 171): `Priority|ToInt() * 10`.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
   `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.
@@ -57,6 +58,14 @@ validation must pass against `1.0.0`.
   `<` and `>` could be wrong too, because the negative number was converted to `uint`; the same for `short` with `ushort`, `sbyte`
   with `byte`, and the matches of `Switch`. A `ulong` and a
   signed value, which C# doesn't compare, are compared as `decimal` (decision 168).
+- The non-generic form compared a value with a literal its type can't hold (`Huge == -1` on a `ulong`, `Price > 1e30` on a
+  `decimal`), which the generic form refuses. Both now give the same error when the selector is built, and in arithmetic
+  the non-generic form names the literal instead of suggesting a cast. A saved non-generic selector of this kind now fails.
+- `Switch` refuses a match its subject's type can't hold (`Huge|Switch(-1, 1, 2)` on a `ulong`), in both forms, as `==` and `In`
+  do. Such a match could never be true. A saved selector with one now fails.
+- An enum is refused in arithmetic, in both forms, with a hint (decision 171). `Status + 1` used the enum's number, though an enum
+  isn't a number anywhere else; `Status * Price` on a `decimal` failed when built with an `InvalidOperationException`; and an enum
+  based on `long` was cut to an `int`. **A saved selector like `Status + 1` now fails:** write `Status|ToInt() + 1`.
 - An enum name piped into `Switch` (`"Pending"|Switch(Status, 1, 2)`) passed the check and then failed when the expression was
   built. It now works as `Switch("Pending", Status, 1, 2)` does.
 

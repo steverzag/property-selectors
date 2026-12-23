@@ -245,6 +245,24 @@ public class ParserPropertyTests
                 throw new Exception($"The generic form takes '{text}', the non-generic form doesn't: {error!.Message}", error);
         });
 
+    internal static void FormsRefuseAlike(long iterations)
+        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), iterations, text =>
+        {
+            if (Generic(text).Error is not { } error || NonGeneric(text).Value is not { } selector)
+                return;
+
+            // The non-generic form finds unknown properties and wrong types when it's built.
+            try
+            {
+                SelectorExpressions.CreateMemberAccess(Expression.Parameter(typeof(Order), "o"), selector);
+            }
+            catch (SelectorParseException)
+            {
+                return;
+            }
+            throw new Exception($"The non-generic form builds '{text}', the generic form refuses it: {error.Message}", error);
+        });
+
     internal static void TryParseAgrees(long iterations)
         => Check(AnyText, iterations, text =>
         {
@@ -275,6 +293,9 @@ public class ParserPropertyTests
 
     [Fact]
     public void WhatTheNonGenericFormWrites_RoundTrips() => NonGenericRoundTrips(Iterations);
+
+    [Fact]
+    public void WhatTheGenericFormRefuses_TheNonGenericFormRefuses() => FormsRefuseAlike(Iterations);
 
     [Fact]
     public void WhatTheGenericFormTakes_TheNonGenericFormTakes() => FormsAgree(Iterations);
@@ -392,6 +413,9 @@ public class ParserFuzzTests
 
     [FuzzFact]
     public void WhatTheNonGenericFormWrites_RoundTrips() => ParserPropertyTests.NonGenericRoundTrips(FuzzFactAttribute.Iterations);
+
+    [FuzzFact]
+    public void WhatTheGenericFormRefuses_TheNonGenericFormRefuses() => ParserPropertyTests.FormsRefuseAlike(FuzzFactAttribute.Iterations);
 
     [FuzzFact]
     public void WhatTheGenericFormTakes_TheNonGenericFormTakes() => ParserPropertyTests.FormsAgree(FuzzFactAttribute.Iterations);

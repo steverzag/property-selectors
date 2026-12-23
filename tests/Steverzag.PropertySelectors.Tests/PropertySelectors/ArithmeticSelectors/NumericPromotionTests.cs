@@ -87,6 +87,40 @@ public class NumericPromotionTests
     public void NegatingAULong_IsRefused(bool generic)
         => Assert.Equal("'-' can't negate a ulong: 'Huge' is ulong. Cast it: 'Huge|ToLong()'.", Rejected("-Huge", generic).Detail);
 
+    // ── An enum isn't a number (171) ────────────────────────────────────
+
+    public enum Level { Low = 1, High = 5 }
+
+    public enum WideLevel : long { Huge = 9_000_000_000 }
+
+    public class Ranked
+    {
+        public Level Level { get; set; }
+        public Level? MaybeLevel { get; set; }
+        public WideLevel Wide { get; set; }
+        public decimal Price { get; set; }
+        public List<Ranked> Kids { get; set; } = [];
+    }
+
+    [Theory]
+    [InlineData("Level + 1", "'+' needs numeric operands: 'Level' is Level. For its number, write 'Level|ToInt()'.")]
+    [InlineData("2 * Level", "'*' needs numeric operands: 'Level' is Level. For its number, write 'Level|ToInt()'.")]
+    [InlineData("Level - Level", "'-' needs numeric operands: 'Level' is Level. For its number, write 'Level|ToInt()'.")]
+    [InlineData("Level * Price", "'*' needs numeric operands: 'Level' is Level. For its number, write 'Level|ToInt()'.")]
+    [InlineData("MaybeLevel / 2", "'/' needs numeric operands: 'MaybeLevel' is Level?. For its number, write 'MaybeLevel|ToInt()'.")]
+    [InlineData("-Level", "'-' needs a numeric operand: 'Level' is Level. For its number, write 'Level|ToInt()'.")]
+    [InlineData("Wide + 1", "'+' needs numeric operands: 'Wide' is WideLevel. For its number, write 'Wide|ToLong()'.")]
+    [InlineData("Kids|Sum(Level * 2)", "'*' needs numeric operands: 'Level' is Level. For its number, write 'Level|ToInt()'.")]
+    public void AnEnum_IsRefusedInArithmetic_WithACast(string text, string detail)
+    {
+        var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<Ranked>)text);
+        var nonGeneric = Assert.Throws<SelectorParseException>(() =>
+            SelectorExpressions.CreateMemberAccess(System.Linq.Expressions.Expression.Parameter(typeof(Ranked), "r"), (PropertySelector)text));
+
+        Assert.Equal((SelectorErrorCode.TypeMismatch, detail), (generic.Code, generic.Detail));
+        Assert.Equal((SelectorErrorCode.TypeMismatch, detail), (nonGeneric.Code, nonGeneric.Detail));
+    }
+
     // ── A literal takes the other operand's type (103.4) ────────────────
 
     [Theory]
@@ -116,6 +150,64 @@ public class NumericPromotionTests
 
         Assert.Equal("The literal '1e30' doesn't fit in a decimal, the type of the value it's combined with.", exception.Detail);
         Assert.Equal(8, exception.Position);
+    }
+
+    [Theory]
+    [InlineData("Huge == -1", "-1", "ulong", 8)]
+    [InlineData("-1 < Huge", "-1", "ulong", 0)]
+    [InlineData("Huge + -1", "-1", "ulong", 7)]
+    [InlineData("-1 * Huge", "-1", "ulong", 0)]
+    [InlineData("Huge >= -5000000000L", "-5000000000L", "ulong", 8)]
+    [InlineData("Price > 1E+30", "1E+30", "decimal", 8)]
+    public void ALiteral_ThatDoesntFit_IsRefusedInBothForms(string text, string literal, string type, int position)
+    {
+        foreach (var generic in new[] { true, false })
+        {
+            var exception = Rejected(text, generic);
+
+            Assert.Equal(SelectorErrorCode.InvalidLiteral, exception.Code);
+            Assert.Contains($"The literal '{literal}' doesn't fit in ", exception.Detail);
+            Assert.Contains($" {type}, the type of the value it's combined with.", exception.Detail);
+            Assert.Equal((position, literal), (exception.Position, exception.Token));
+        }
+    }
+
+    [Theory]
+    [InlineData("Huge|Switch(-1, 1, 2)", "match 1 ('-1') doesn't fit. The literal '-1' doesn't fit in ")]
+    [InlineData("Switch(Huge, 1, 1, -1, 2, 3)", "match 2 ('-1') doesn't fit. The literal '-1' doesn't fit in ")]
+    [InlineData("(-1)|Switch(Huge, 1, 2)", "match 1 ('Huge') doesn't fit. The literal '-1' doesn't fit in ")]
+    [InlineData("Price|Switch(1E+30, 1, 2)", "match 1 ('1E+30') doesn't fit. The literal '1E+30' doesn't fit in ")]
+    public void AMatchOfSwitch_ThatDoesntFit_IsRefusedInBothForms(string text, string detail)
+    {
+        foreach (var generic in new[] { true, false })
+        {
+            var exception = Rejected(text, generic);
+
+            Assert.Equal(SelectorErrorCode.InvalidLiteral, exception.Code);
+            Assert.StartsWith("Switch: " + detail, exception.Detail);
+        }
+    }
+
+    [Theory]
+    [InlineData("Huge|Switch(1, 1, 2)", typeof(int))]
+    [InlineData("Huge|Switch(Quantity, 1, 2)", typeof(int))]
+    [InlineData("Unsigned|Switch(-1, 1, 2)", typeof(int))]
+    [InlineData("Huge|Switch(5, -1, -2)", typeof(int))]
+    [InlineData("Quantity|Switch(2.5, 1, 2)", typeof(int))]
+    public void AMatchOfSwitch_ThatFits_IsStillTaken(string text, Type type)
+    {
+        foreach (var generic in new[] { true, false })
+            Assert.Equal(type, Build(text, generic).Type);
+    }
+
+    [Theory]
+    [InlineData("Huge == Quantity")]
+    [InlineData("Huge > 1")]
+    [InlineData("Unsigned > -1")]
+    public void AComparison_ThatHasAnAnswer_IsStillTaken(string text)
+    {
+        foreach (var generic in new[] { true, false })
+            Assert.Equal(typeof(bool), Build(text, generic).Type);
     }
 
     [Theory]

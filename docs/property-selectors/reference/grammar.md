@@ -294,6 +294,7 @@ Numbers combine as in C#:
   gives `long`, whichever comes first.
 - **Refused pairs.** A `decimal` with a `double` or `float` is an error with a hint: "Cast the decimal one:
   'Price|ToDouble()'." So is a `ulong` with a signed type (`Huge|ToLong()`), and `-` on a `ulong`.
+- **An enum isn't a number.** `Status + 1` is an error; `Status|ToInt() + 1` uses its number.
 - **A literal takes the other value's type.** `Price * 1.1` on a `decimal` is `Price * 1.1m`, `Unsigned + 1` is `uint`,
   and `Count() * 2.5` stays `double`. Only two non-literal values of different families need a cast. A literal that
   doesn't fit the other type (`Price * 1e30`) is an error at the literal. `ToString()` keeps the literal as written.
@@ -377,7 +378,7 @@ Two functions pick a value by condition, like SQL's `CASE`. EF translates both t
   with the fix in the message, as in [conditions](#conditions).
 - **`Value|Switch(match1, value1, …, [else])`**, or `Switch(Value, match1, value1, …)`. Each match is compared with
   the subject by `==`'s rules: numbers widen, an enum matches a member name in quotes, a `Guid` matches its text in quotes, and a
-  match can be a property or a chain. A literal match is a query parameter. A null subject matches nothing and goes to the else, and a collection
+  match can be a property or a chain. A number the subject's type can't hold is an error. A literal match is a query parameter. A null subject matches nothing and goes to the else, and a collection
   can't be a subject. To match null, write `If(X == null, …)`.
 - **The else is optional.** Without one the result is null when nothing matches, as in SQL, and a value type becomes
   nullable: `If(Price > 100, 1)` is `int?`. Add an else, or `|Coalesce(0)`, for a non-nullable result.
@@ -441,8 +442,8 @@ The casts convert the piped value to another type, translated by the database. T
 
 | Cast | Takes | Gives |
 |---|---|---|
-| `ToInt()` | any number | `int`; a `double`, `float` or `decimal` is truncated (`2.7` and `-2.7` give 2 and -2) |
-| `ToLong()` | any number | `long`, truncated as `ToInt()` |
+| `ToInt()` | any number, or an enum for its number | `int`; a `double`, `float` or `decimal` is truncated (`2.7` and `-2.7` give 2 and -2) |
+| `ToLong()` | any number, or an enum for its number | `long`, truncated as `ToInt()` |
 | `ToDouble()` | any number | `double` |
 | `ToDecimal()` | an integer | `decimal` |
 | `ToText()` | an integer, a `decimal` or a `bool` | `string` |

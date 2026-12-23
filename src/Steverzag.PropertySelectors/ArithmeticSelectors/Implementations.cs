@@ -29,6 +29,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			var right = SelectorExpressions.CreateMemberAccess(target, selector.RightExpression!);
 			ArithmeticUtils.RequireNumericOperands(selector, left, right);
 
+			ArithmeticUtils.RequireLiteralsFit(selector.LeftExpression, left.Type, selector.RightExpression!, right.Type, ArithmeticOperationFormatter.Format(selector),
+				ArithmeticOperationFormatter.OperatorPosition(selector), ArithmeticOperationFormatter.Symbol(selector.Operator).ToString());
 			left = AdaptLiteral(target, selector.LeftExpression, left, right.Type);
 			right = AdaptLiteral(target, selector.RightExpression!, right, left.Type);
 

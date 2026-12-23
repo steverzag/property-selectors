@@ -9,8 +9,11 @@ internal static class Casts
 	private static readonly ArgumentConstraint IntegerOrDecimalOrBool = ArgumentConstraint.Family("an integer, a decimal or a boolean",
 		type => type == typeof(decimal) || type == typeof(bool) || ArgumentConstraint.Integer.Accepts(type));
 
-	internal static readonly BuiltInFunction ToInt = Number(SelectorDefaults.ToInt, typeof(int), ArgumentConstraint.Numeric, Whole);
-	internal static readonly BuiltInFunction ToLong = Number(SelectorDefaults.ToLong, typeof(long), ArgumentConstraint.Numeric, Whole);
+	private static readonly ArgumentConstraint NumberOrEnum = ArgumentConstraint.Family("a number or an enum",
+		type => type.IsEnum || ArgumentConstraint.Numeric.Accepts(type));
+
+	internal static readonly BuiltInFunction ToInt = Number(SelectorDefaults.ToInt, typeof(int), NumberOrEnum, Whole);
+	internal static readonly BuiltInFunction ToLong = Number(SelectorDefaults.ToLong, typeof(long), NumberOrEnum, Whole);
 	internal static readonly BuiltInFunction ToDouble = Number(SelectorDefaults.ToDouble, typeof(double), ArgumentConstraint.Numeric, Widen);
 	internal static readonly BuiltInFunction ToDecimal = Number(SelectorDefaults.ToDecimal, typeof(decimal), ArgumentConstraint.Integer, Widen);
 
@@ -43,7 +46,12 @@ internal static class Casts
 		return NullPropagation.IsNullableValue(target.Type) ? Expression.Property(target, nameof(Nullable<int>.Value)) : target;
 	}
 
-	private static Expression Whole(Expression value, Type result) => value.Type == result ? value : Expression.ConvertChecked(value, result);
+	private static Expression Whole(Expression value, Type result)
+	{
+		if (value.Type.IsEnum)
+			value = Expression.Convert(value, Enum.GetUnderlyingType(value.Type));
+		return value.Type == result ? value : Expression.ConvertChecked(value, result);
+	}
 
 	private static Expression Widen(Expression value, Type result) => value.Type == result ? value : Expression.Convert(value, result);
 

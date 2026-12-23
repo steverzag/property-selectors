@@ -3786,5 +3786,24 @@ the only way to tell errors apart was to read their messages.
 - **Expected and actual types as values,** to translate a type mismatch: can be added to `SelectorError`.
 - **The non-generic form:** it finds unknown properties and wrong types only when built, so `true` would promise too little.
 **Consequence:** additive, for `1.1.0`. A fuzz property checks that `TryParse` agrees with `Parse` and that no error of the
-library's own is `Other`. Found while testing, not changed: `Big == -1` on a `ulong` is refused in the generic form, but the
-non-generic form builds it.
+library's own is `Other`. Found while testing: `Big == -1` on a `ulong`, and `Price > 1e30` on a `decimal`, were refused in
+the generic form only. Fixed the same day (owner), as 103.4 and 168.3 already asked; a fuzz property now checks that what the
+generic form refuses, the non-generic form refuses too. A match of `Switch` follows the same rule since the same day (owner):
+both forms took `Big|Switch(-1, 1, 2)`, which `In` refused.
+
+### 171: An enum isn't a number in arithmetic; `ToInt()` and `ToLong()` give its number (2026-12-22)
+**Status:** accepted (owner, 2026-12-22). Built 2026-12-22. Amends 143 for the two casts.
+**Context:** arithmetic took enums by accident: the check for a number read an enum's type code. `Status + 1` gave an `int`,
+`Status * Price` on a `decimal` parsed and then failed with an `InvalidOperationException`, and an enum based on `long` was cut to
+an `int`. Functions, comparisons and `OperatorCatalog` already said an enum isn't a number. In `1.0.0`, undocumented.
+**Decision:**
+1. Every arithmetic operator refuses an enum, in both forms, with the cast as a hint (`ToLong()` when the enum's type doesn't
+   fit in an `int`).
+2. `ToInt()` and `ToLong()` take an enum, as C#'s `(int)status`. A value that doesn't fit is an error, as for numbers.
+3. The other casts don't: `ToInt()` first says what is meant, and `ToText()` would give the name in memory and the number in SQL.
+4. It ships as a fix in `1.1.0`, though a saved `Status + 1` stops working; the changelog says so.
+**Considered:**
+- **Converting through the number:** breaks nothing, but supports `Status * Price` while `Status == 1` is refused.
+- **C#'s rules** (`Status + 1` is a `Status`): changes saved selectors too, for a value few want.
+**Consequence:** EF Core 10 translates the casts on SQLite, SQL Server and PostgreSQL. With the enum stored as text they're wrong
+or fail in SQL; by 164 that's noted, not worked around.

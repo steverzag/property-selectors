@@ -1752,8 +1752,11 @@ points below are the recommendations from the discussion, not yet accepted.
   - Built 2026-12-22: 3685 library and 78 analyzer tests and the fuzz run pass, with a property that `TryParse` agrees with `Parse` and no
     error is `Other`; package validation against `1.0.0` passes.
     Left: QueryShaper can use it in place of its `catch` blocks, then release in `1.1.0`.
-- [ ] **A negative number against a `ulong` in the non-generic form** (found with 170). `Big == -1` is refused in the generic form and
-  built, compared as `decimal`, in the non-generic one. Decision 168.3 refuses it, so the forms should agree.
+- [x] **A literal that doesn't fit, in the non-generic form** (found with 170). `Big == -1` on a `ulong` and `Price > 1e30` on a
+  `decimal` were refused in the generic form and built in the non-generic one. Fixed 2026-12-22: both refuse them, with
+  a fuzz property that compares the forms. The matches of `Switch`, which both forms took, are refused too.
+- [x] **Enums in arithmetic** (decision 171; found by the fuzz property above). Refused in both forms with a cast as a hint, and
+  `ToInt()` and `ToLong()` take an enum. Built 2026-12-22.
 - [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
   `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
   a list, and which functions take one.

@@ -34,6 +34,8 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 			var left = SelectorExpressions.CreateMemberAccess(target, leftSelector);
 			var right = SelectorExpressions.CreateMemberAccess(target, rightSelector!);
 			Require(condition, left.Type, right.Type);
+			ArithmeticUtils.RequireLiteralsFit(leftSelector, left.Type, rightSelector!, right.Type, ConditionFormatter.Format(condition),
+				ConditionFormatter.OperatorPosition(condition), ConditionUtils.Symbol(condition.Operator));
 
 			return BuildComparison(condition.Operator, leftSelector, left, rightSelector!, right);
 		}

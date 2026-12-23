@@ -193,6 +193,6 @@ How to read the tables:
 | `ToDateOnly` | piped | a DateTime | none | `DateOnly` | gives null |
 | `ToDecimal` | piped | an integer | none | `decimal` | gives null |
 | `ToDouble` | piped | a number | none | `double` | gives null |
-| `ToInt` | piped | a number | none | `int` | gives null |
-| `ToLong` | piped | a number | none | `long` | gives null |
+| `ToInt` | piped | a number or an enum | none | `int` | gives null |
+| `ToLong` | piped | a number or an enum | none | `long` | gives null |
 | `ToText` | piped | an integer, a decimal or a boolean | none | `string` | gives null |

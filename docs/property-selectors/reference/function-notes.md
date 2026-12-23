@@ -227,6 +227,10 @@ The [grammar](grammar.md#casts) lists the casts. On SQLite, the preset runs `ToI
 `double`, as it does `Truncate()`. PostgreSQL's own cast rounds, so its preset truncates first for `ToInt()` and `ToLong()`;
 without the preset, PostgreSQL rounds there.
 
+`ToInt()` and `ToLong()` on an enum give its number, as C#'s `(int)status`. EF Core translates it when the column
+holds the number, its default. With the enum stored as text (`HasConversion<string>()`) the database casts the name: SQLite gives
+`0`, and SQL Server and PostgreSQL fail the query. Hide the casts there, or compare with the name (`Status == "Open"`).
+
 **Not offered** yet. A cast can be added later without breaking anything, so each waits for a need. The first reason is
 C#'s; the database findings in parentheses are why a preset would refuse it if it's added:
 - Text to a number: `int.Parse` throws on one bad row and reads the current culture. Parse text in memory instead, as
