@@ -53,7 +53,7 @@ namespace Steverzag.PropertySelectors
 				if (c == ')')
 				{
 					if (parenthesesDepth == 0)
-						throw new SelectorParseException("Unbalanced parentheses: unexpected ')'.", expression, i, ")");
+						throw new SelectorParseException(SelectorErrorCode.Syntax, "Unbalanced parentheses: unexpected ')'.", expression, i, ")");
 
 					parenthesesDepth--;
 					continue;
@@ -78,7 +78,7 @@ namespace Steverzag.PropertySelectors
 			}
 
 			if (parenthesesDepth != 0)
-				throw new SelectorParseException($"Unbalanced parentheses: {parenthesesDepth} unclosed '('.", expression, lastOpenParenthesis, "(");
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unbalanced parentheses: {parenthesesDepth} unclosed '('.", expression, lastOpenParenthesis, "(");
 
 			parts.Add(Part(expression, partStartIndex, expression.Length));
 
@@ -88,7 +88,7 @@ namespace Steverzag.PropertySelectors
 			foreach (var part in parts.Skip(1))
 			{
 				if (part.Text.StartsWith('('))
-					throw new SelectorParseException($"A group can only start a selector, not follow '{SelectorDefaults.PropertyDelimiter}'.", expression, part.Offset, part.Text);
+					throw new SelectorParseException(SelectorErrorCode.Syntax, $"A group can only start a selector, not follow '{SelectorDefaults.PropertyDelimiter}'.", expression, part.Offset, part.Text);
 			}
 
 			return new SelectorExpressionAnalysis(false, parts);
@@ -119,13 +119,13 @@ namespace Steverzag.PropertySelectors
 		}
 
 		internal static SelectorParseException ReservedCharacter(string expression, int position)
-			=> new($"'{SelectorDefaults.ReservedCharacter}' is reserved; write it inside a quoted string to use it as text.", expression, position, SelectorDefaults.ReservedCharacter.ToString());
+			=> new(SelectorErrorCode.Syntax, $"'{SelectorDefaults.ReservedCharacter}' is reserved; write it inside a quoted string to use it as text.", expression, position, SelectorDefaults.ReservedCharacter.ToString());
 
 		private static SelectorPartText Part(string expression, int start, int end)
 		{
 			var part = Trimmed(expression, start, end);
 			if (part.Text.Length == 0)
-				throw new SelectorParseException($"Empty part: '{SelectorDefaults.PropertyDelimiter}' must sit between two parts.", expression, start, SelectorDefaults.PropertyDelimiter);
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Empty part: '{SelectorDefaults.PropertyDelimiter}' must sit between two parts.", expression, start, SelectorDefaults.PropertyDelimiter);
 
 			return part;
 		}
@@ -146,7 +146,7 @@ namespace Steverzag.PropertySelectors
 		internal static int EndOfQuotedLiteralOrThrow(this string text, int openingQuoteIndex)
 			=> text.TryFindEndOfQuotedLiteral(openingQuoteIndex, out var end)
 				? end
-				: throw new SelectorParseException("Unterminated string literal: a '\"' is never closed.", text, openingQuoteIndex, text[openingQuoteIndex..]);
+				: throw new SelectorParseException(SelectorErrorCode.Syntax, "Unterminated string literal: a '\"' is never closed.", text, openingQuoteIndex, text[openingQuoteIndex..]);
 
 		private static bool TryFindEndOfQuotedLiteral(this string text, int openingQuoteIndex, out int end)
 		{

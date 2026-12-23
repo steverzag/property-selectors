@@ -114,11 +114,12 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 
 		private static void Require(IConditionSelector condition, Type? leftType, Type? rightType)
 		{
-			if (ConditionUtils.Check(condition.Operator, condition.LeftExpression, leftType, condition.RightExpression, rightType) is not { } detail)
+			if (ConditionUtils.Check(condition.Operator, condition.LeftExpression, leftType, condition.RightExpression, rightType) is not { } error)
 				return;
 
 			throw new SelectorParseException(
-				detail,
+				error.Code,
+				error.Detail,
 				ConditionFormatter.Format(condition),
 				ConditionFormatter.OperatorPosition(condition),
 				ConditionUtils.Symbol(condition.Operator));

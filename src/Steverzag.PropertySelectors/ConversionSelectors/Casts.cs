@@ -38,7 +38,7 @@ internal static class Casts
 	{
 		if (target is null)
 		{
-			throw new InvalidOperationException($"{name}() converts the value piped to it, as in 'Quantity|{name}()'.");
+			throw new CodedOperationException(SelectorErrorCode.Syntax, $"{name}() converts the value piped to it, as in 'Quantity|{name}()'.");
 		}
 		return NullPropagation.IsNullableValue(target.Type) ? Expression.Property(target, nameof(Nullable<int>.Value)) : target;
 	}

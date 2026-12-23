@@ -65,7 +65,7 @@ namespace Steverzag.PropertySelectors
 		}
 
 		internal static SelectorParseException AfterPipe(string part)
-			=> new($"'{SelectorDefaults.RootReference}' can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.",
+			=> new(SelectorErrorCode.Syntax, $"'{SelectorDefaults.RootReference}' can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.",
 				part, 0, SelectorDefaults.RootReference);
 	}
 

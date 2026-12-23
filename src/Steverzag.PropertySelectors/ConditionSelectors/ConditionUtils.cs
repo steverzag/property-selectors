@@ -4,6 +4,11 @@ using Steverzag.PropertySelectors.ValueSelectors;
 
 namespace Steverzag.PropertySelectors.ConditionSelectors
 {
+	internal readonly record struct ConditionError(string Detail, SelectorErrorCode Code)
+	{
+		public static implicit operator ConditionError?(string? detail) => detail is null ? null : new(detail, SelectorErrorCode.TypeMismatch);
+	}
+
 	internal static class ConditionUtils
 	{
 		internal const string NullKeyword = "null";
@@ -43,7 +48,7 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 			_ => throw new NotSupportedException($"Operator {op}")
 		};
 
-		internal static string? Check(ConditionOperator op, PropertySelector left, Type? leftType, PropertySelector? right, Type? rightType)
+		internal static ConditionError? Check(ConditionOperator op, PropertySelector left, Type? leftType, PropertySelector? right, Type? rightType)
 		{
 			if (op == ConditionOperator.Not)
 				return CheckLogical(op, left, leftType);
@@ -74,7 +79,7 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 			return $"'{Symbol(op)}' needs {needs}: '{text}' is {TypeDisplay.Name(type)}.";
 		}
 
-		private static string? CheckComparison(ConditionOperator op, PropertySelector left, Type? leftType, PropertySelector right, Type? rightType)
+		private static ConditionError? CheckComparison(ConditionOperator op, PropertySelector left, Type? leftType, PropertySelector right, Type? rightType)
 		{
 			var leftIsNull = left is INullLiteralSelector;
 			var rightIsNull = right is INullLiteralSelector;
@@ -100,9 +105,9 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 				if (TryReadText(operand.Type, operand.Text, out _))
 					return null;
 
-				return operand.Type.IsEnum
+				return new ConditionError(operand.Type.IsEnum
 					? $"'{operand.Text}' is not a member of {TypeDisplay.Name(operand.Type)}. Member names are case-sensitive."
-					: $"'{operand.Text}' is not a valid {TypeDisplay.Name(operand.Type)}.";
+					: $"'{operand.Text}' is not a valid {TypeDisplay.Name(operand.Type)}.", SelectorErrorCode.InvalidLiteral);
 			}
 
 			if (leftType is null || rightType is null)

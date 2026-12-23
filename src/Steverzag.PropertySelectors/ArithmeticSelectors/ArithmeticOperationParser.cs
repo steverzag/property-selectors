@@ -60,7 +60,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (_pos < _tokens.Count)
 			{
 				var unexpected = _tokens[_pos];
-				throw new SelectorParseException($"Unexpected '{unexpected.Value}': an operator is missing before it.", _text, unexpected.Position, unexpected.Value);
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected '{unexpected.Value}': an operator is missing before it.", _text, unexpected.Position, unexpected.Value);
 			}
 
 			return expression;
@@ -142,7 +142,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				&& node.ChildSelector is null && !_groups.Contains(node);
 
 		private SelectorParseException ChainedComparison(ArithmeticOperationToken op)
-			=> new(ConditionUtils.ChainedComparisonDetail, _text, op.Position, op.Value);
+			=> new(SelectorErrorCode.Syntax, ConditionUtils.ChainedComparisonDetail, _text, op.Position, op.Value);
 
 		private PropertySelector ParseAdditive()
 		{
@@ -231,16 +231,16 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				var open = Previous();
 				var expr = open.Synthetic ? ParseOr() : ParseNestedExpression();
 				if (!Match(ArithmeticOperationTokenType.RParen))
-					throw new SelectorParseException("Unbalanced parentheses: 1 unclosed '('.", _text, open.Position, "(");
+					throw new SelectorParseException(SelectorErrorCode.Syntax, "Unbalanced parentheses: 1 unclosed '('.", _text, open.Position, "(");
 
 				var close = Previous();
 				if (Match(ArithmeticOperationTokenType.Pipe))
 				{
 					var pipe = Previous();
 					if (expr is INullLiteralSelector)
-						throw new SelectorParseException(ConditionUtils.NullOutsideEqualityDetail, _text, pipe.Position, pipe.Value);
+						throw new SelectorParseException(SelectorErrorCode.TypeMismatch, ConditionUtils.NullOutsideEqualityDetail, _text, pipe.Position, pipe.Value);
 					if (!Match(ArithmeticOperationTokenType.Selector))
-						throw new SelectorParseException($"Empty part: '{SelectorDefaults.PropertyDelimiter}' must sit between two parts.", _text, pipe.Position, pipe.Value);
+						throw new SelectorParseException(SelectorErrorCode.Syntax, $"Empty part: '{SelectorDefaults.PropertyDelimiter}' must sit between two parts.", _text, pipe.Position, pipe.Value);
 					if (expr is ILiteralSelector && expr.ChildSelector is null)
 						expr = ParseOperand(expr.ToString());
 
@@ -254,38 +254,38 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (_pos < _tokens.Count)
 			{
 				var unexpected = _tokens[_pos];
-				throw new SelectorParseException($"Unexpected '{unexpected.Value}': an operand is expected here.", _text, unexpected.Position, unexpected.Value);
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected '{unexpected.Value}': an operand is expected here.", _text, unexpected.Position, unexpected.Value);
 			}
 
-			throw new SelectorParseException("The expression ends where an operand is expected.", _text, _text.Length, null);
+			throw new SelectorParseException(SelectorErrorCode.Syntax, "The expression ends where an operand is expected.", _text, _text.Length, null);
 		}
 
 		private PropertySelector CreateOperation(ArithmeticOperationToken op, PropertySelector left, PropertySelector? right, ArithmeticOperator @operator)
 		{
 			if ((ConditionUtils.CheckArithmeticOperand(left) ?? (right is null ? null : ConditionUtils.CheckArithmeticOperand(right))) is { } nullDetail)
-				throw new SelectorParseException(nullDetail, _text, op.Position, op.Value);
+				throw new SelectorParseException(SelectorErrorCode.TypeMismatch, nullDetail, _text, op.Position, op.Value);
 
 			if (ArithmeticUtils.FindNonNumericOperand(left, LeafType(left), right, right is null ? null : LeafType(right)) is { } bad)
-				throw new SelectorParseException(ArithmeticUtils.NonNumericDetail(@operator, bad.Operand, bad.Type, left, LeafType(left), right, right is null ? null : LeafType(right)), _text, op.Position, op.Value);
+				throw new SelectorParseException(SelectorErrorCode.TypeMismatch, ArithmeticUtils.NonNumericDetail(@operator, bad.Operand, bad.Type, left, LeafType(left), right, right is null ? null : LeafType(right)), _text, op.Position, op.Value);
 
 			CheckPolicy(op, left);
 
 			if (right is not null)
 			{
-				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [LeafType(left), LeafType(right)], [0, 1], [], (literal, target) => throw new SelectorParseException(
+				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [LeafType(left), LeafType(right)], [0, 1], [], (literal, target) => throw new SelectorParseException(SelectorErrorCode.InvalidLiteral,
 					ArithmeticUtils.DoesntFitDetail(TokenOf(literal)?.Value ?? literal.ToString(), target), _text, TokenOf(literal)?.Position ?? op.Position, TokenOf(literal)?.Value ?? literal.ToString()));
 				(left, right) = (adapted[0], adapted[1]);
 				if (LeafType(left) is { } leftType && LeafType(right) is { } rightType && ArithmeticUtils.IsNumericType(leftType) && ArithmeticUtils.IsNumericType(rightType)
 					&& ArithmeticUtils.Promote(NullPropagation.Unwrap(leftType), NullPropagation.Unwrap(rightType)) is null)
 				{
-					throw new SelectorParseException(
+					throw new SelectorParseException(SelectorErrorCode.TypeMismatch,
 						ArithmeticUtils.RefusedDetail($"'{ArithmeticOperationFormatter.Symbol(@operator)}'", left.ToString(), leftType, right.ToString(), rightType),
 						_text, op.Position, op.Value);
 				}
 			}
 			else if (LeafType(left) is { } operandType && ArithmeticUtils.IsNumericType(operandType) && ArithmeticUtils.NegationType(operandType) is null)
 			{
-				throw new SelectorParseException($"'-' can't negate a ulong: '{left}' is {Metadata.TypeDisplay.Name(operandType)}. Cast it: '{left}|{SelectorDefaults.ToLong}()'.",
+				throw new SelectorParseException(SelectorErrorCode.TypeMismatch, $"'-' can't negate a ulong: '{left}' is {Metadata.TypeDisplay.Name(operandType)}. Cast it: '{left}|{SelectorDefaults.ToLong}()'.",
 					_text, op.Position, op.Value);
 			}
 
@@ -301,14 +301,14 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 		private PropertySelector CreateCondition(ArithmeticOperationToken op, PropertySelector left, PropertySelector? right, ConditionOperator @operator)
 		{
-			if (ConditionUtils.Check(@operator, left, left.Type, right, right?.Type) is { } detail)
-				throw new SelectorParseException(detail, _text, op.Position, op.Value);
+			if (ConditionUtils.Check(@operator, left, left.Type, right, right?.Type) is { } error)
+				throw new SelectorParseException(error.Code, error.Detail, _text, op.Position, op.Value);
 
 			CheckPolicy(op, left);
 
 			if (right is not null && ConditionUtils.IsComparison(@operator) && (AdaptsTo(left, right) || AdaptsTo(right, left)))
 			{
-				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [left.Type, right.Type], [0, 1], [], (literal, target) => throw new SelectorParseException(
+				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [left.Type, right.Type], [0, 1], [], (literal, target) => throw new SelectorParseException(SelectorErrorCode.InvalidLiteral,
 					ArithmeticUtils.DoesntFitDetail(TokenOf(literal)?.Value ?? literal.ToString(), target), _text, TokenOf(literal)?.Position ?? op.Position, TokenOf(literal)?.Value ?? literal.ToString()));
 				(left, right) = (adapted[0], adapted[1]);
 			}
@@ -343,7 +343,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		private void CheckPolicy(ArithmeticOperationToken op, PropertySelector left)
 		{
 			if (SelectorPolicy.IsActive && SelectorPolicy.CheckOperator(op.Value, left.Type) is { } detail)
-				throw new SelectorParseException(detail, _text, op.Position, op.Value);
+				throw new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, detail, _text, op.Position, op.Value);
 		}
 
 		private static Type? LeafType(PropertySelector operand)

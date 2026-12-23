@@ -134,10 +134,10 @@ namespace Steverzag.PropertySelectors
 
 			var name = part[1..end];
 			if (!PropertySelectorUtils.IsIdentifier(name))
-				throw new SelectorParseException($"'{part}' isn't a valid name: use a letter or '_' after '{SelectorDefaults.ReservedCharacter}', then letters, digits or '_'.", part, 0, part);
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"'{part}' isn't a valid name: use a letter or '_' after '{SelectorDefaults.ReservedCharacter}', then letters, digits or '_'.", part, 0, part);
 
 			if (end < part.Length)
-				throw new SelectorParseException(
+				throw new SelectorParseException(SelectorErrorCode.Syntax,
 					$"A member can't follow a name with '.'. Write it after a pipe: '{part[..end]}{SelectorDefaults.PropertyDelimiter}{part[(end + 1)..]}'.", part, end, ".");
 
 			return name;
@@ -151,7 +151,7 @@ namespace Steverzag.PropertySelectors
 				throw UnknownName(part, name);
 
 			if (entry.RowType is { } rowType && !rowType.IsAssignableFrom(typeof(T)))
-				throw new SelectorParseException(
+				throw new SelectorParseException(SelectorErrorCode.TypeMismatch,
 					$"'{part}' is computed from a {TypeDisplay.Name(rowType)} row; here the row is a {TypeDisplay.Name(typeof(T))}.", part, 0, part);
 
 			return new NameSelector<T>(part, entry);
@@ -161,7 +161,7 @@ namespace Steverzag.PropertySelectors
 		{
 			var differentlyCased = _active?._names.Keys.FirstOrDefault(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase));
 			var hint = differentlyCased is null ? string.Empty : $" Names are case-sensitive: '{SelectorDefaults.ReservedCharacter}{differentlyCased}'.";
-			return new SelectorParseException($"Unknown name '{part}'.{hint}", part, 0, part);
+			return new SelectorParseException(SelectorErrorCode.UnknownName, $"Unknown name '{part}'.{hint}", part, 0, part);
 		}
 
 		private sealed class ParameterReplacer(ParameterExpression parameter, Expression replacement) : ExpressionVisitor
@@ -193,7 +193,7 @@ namespace Steverzag.PropertySelectors
 	{
 		public NameSelector(string text) : base(text)
 		{
-			PropertyAccess = _ => throw new SelectorParseException(
+			PropertyAccess = _ => throw new SelectorParseException(SelectorErrorCode.UnknownName,
 				$"'{text}' is a name, and only the generic form resolves names: parse it with the names, or convert it with ToGeneric<T>(names).", text, 0, text);
 		}
 	}

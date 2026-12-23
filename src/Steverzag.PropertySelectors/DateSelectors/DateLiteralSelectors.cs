@@ -63,7 +63,7 @@ internal static class DateLiterals
 			}
 			catch (FormatException e)
 			{
-				throw new ArgumentException($"Invalid {token} literal \"{text}\": {e.Message}", e);
+				throw new CodedArgumentException(SelectorErrorCode.InvalidLiteral, $"Invalid {token} literal \"{text}\": {e.Message}", e);
 			}
 
 			return _ => Expression.Constant(value, typeof(TValue));

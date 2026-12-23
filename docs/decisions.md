@@ -3763,3 +3763,28 @@ couldn't be written.
 **Consequence:** additive under 032.3, for `1.1.0`. `First`, `Last` and `ElementAt` on a nested collection give null when there's no
 such element, but a collection is taken as never null (076), so `Lines|Select(Tags)|First()|Count()` throws in memory when
 there are no lines. The same already held for a `List<List<T>>` member.
+
+### 170: `TryParse` gives the error as a value, and errors have codes (2026-12-22)
+**Status:** accepted (owner, 2026-12-22): a `SelectorError` rather than the exception, and the codes now. Built 2026-12-22. Wish
+list items 5 and 7. Extends 021.
+**Context:** a client's invalid selector is a normal case, but the only way to learn of it was to catch an exception, and
+the only way to tell errors apart was to read their messages.
+**Decision:**
+1. `SelectorPolicy.TryParse<T>`, with an overload for each of `Parse`'s. It's `false` when `Parse` throws a
+   `SelectorParseException`; what the app got wrong still throws.
+2. `null` and the empty text are errors, as in `IParsable` (161), since `true` promises a selector and `Parse("")` is `null`.
+3. `SelectorError` holds what a client may see. The reason behind a hidden member stays in the exception's `InnerException`,
+   and a hidden member has a missing one's code (047).
+4. `SelectorErrorCode` has a few broad values, since the code of each error is contract and can't be split later. The
+   exception has it too. `PropertyNotAvailable` was added while building, for members added as unavailable with a reason.
+5. It's written to JSON by name.
+**Considered:**
+- **The `SelectorParseException` as the out value:** no new type, but it carries a stack trace and the hidden reason.
+- **A parser that doesn't throw inside:** faster for invalid text only (about 0.1 ms today), and a rewrite of over 150 places.
+  `TryParse` keeps its shape if that happens (wish list item 22).
+- **Several errors at once:** the parser stops at the first.
+- **Expected and actual types as values,** to translate a type mismatch: can be added to `SelectorError`.
+- **The non-generic form:** it finds unknown properties and wrong types only when built, so `true` would promise too little.
+**Consequence:** additive, for `1.1.0`. A fuzz property checks that `TryParse` agrees with `Parse` and that no error of the
+library's own is `Other`. Found while testing, not changed: `Big == -1` on a `ulong` is refused in the generic form, but the
+non-generic form builds it.

@@ -30,7 +30,7 @@ its provider ([what a provider can't run](guides/selector-policies.md#what-a-pro
 - [Grammar](reference/grammar.md): the selector language, construct by construct.
 - [Functions](reference/functions.md): every built-in function, generated from the catalog.
 - [Function notes](reference/function-notes.md): what the functions mean, their edge cases and what each database runs.
-- [Errors and limits](reference/errors-and-limits.md): `SelectorParseException`, its messages and `SelectorLimits`.
+- [Errors and limits](reference/errors-and-limits.md): `SelectorParseException`, `TryParse`, the error codes and `SelectorLimits`.
 
 ## Concepts
 

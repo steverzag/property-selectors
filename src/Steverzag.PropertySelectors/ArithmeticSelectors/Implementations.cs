@@ -64,7 +64,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		private static SelectorParseException BuildError(IArithmeticOperationSelector selector, string detail)
-			=> new(detail, ArithmeticOperationFormatter.Format(selector), ArithmeticOperationFormatter.OperatorPosition(selector),
+			=> new(SelectorErrorCode.TypeMismatch, detail, ArithmeticOperationFormatter.Format(selector), ArithmeticOperationFormatter.OperatorPosition(selector),
 				selector.Operator == ArithmeticOperator.Negation ? "-" : ArithmeticOperationFormatter.Symbol(selector.Operator).ToString());
 
 		private static readonly ConcurrentDictionary<(MethodInfo DoubleOverload, Type OperandType), MethodInfo> TypedMathMethods = new();

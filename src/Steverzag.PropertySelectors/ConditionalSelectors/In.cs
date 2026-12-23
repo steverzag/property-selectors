@@ -64,8 +64,8 @@ internal static class In
 		if (valueType is not null && NullPropagation.IsCollection(valueType))
 			throw new InvalidOperationException($"{role} is a collection, and each value must be a single one. To look inside a collection, write '{value}|{SelectorDefaults.FilterAny}({SelectorDefaults.ElementReference} == …)'.");
 
-		if (ConditionUtils.Check(ConditionOperator.Equal, subject, subjectType, value, valueType) is { } detail)
-			throw new InvalidOperationException($"{role} doesn't fit. {detail}");
+		if (ConditionUtils.Check(ConditionOperator.Equal, subject, subjectType, value, valueType) is { } error)
+			throw new CodedOperationException(error.Code, $"{role} doesn't fit. {error.Detail}");
 
 		var adapted = ArithmeticUtils.AdaptLiterals([subject, value], [subjectType, valueType], [0, 1], [],
 			(literal, type) => $"{SelectorDefaults.In}: {ArithmeticUtils.DoesntFitDetail(literal.ToString(), type)}");
@@ -89,7 +89,7 @@ internal static class In
 			return (value, subjectType);
 
 		var wider = ArithmeticUtils.Promote(underlying, value.GetType())
-			?? throw new InvalidOperationException($"{SelectorDefaults.In}: {ArithmeticUtils.DoesntFitDetail(value.ToString()!, underlying)}");
+			?? throw new CodedOperationException(SelectorErrorCode.InvalidLiteral, $"{SelectorDefaults.In}: {ArithmeticUtils.DoesntFitDetail(value.ToString()!, underlying)}");
 		return (Convert.ChangeType(value, wider, CultureInfo.InvariantCulture), underlying == subjectType ? wider : typeof(Nullable<>).MakeGenericType(wider));
 	}
 

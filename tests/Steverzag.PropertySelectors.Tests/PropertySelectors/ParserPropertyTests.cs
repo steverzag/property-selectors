@@ -245,6 +245,22 @@ public class ParserPropertyTests
                 throw new Exception($"The generic form takes '{text}', the non-generic form doesn't: {error!.Message}", error);
         });
 
+    internal static void TryParseAgrees(long iterations)
+        => Check(AnyText, iterations, text =>
+        {
+            var (value, error) = Generic(text);
+            var parsed = SelectorPolicy.All.TryParse<Order>(text, out var selector, out var failure);
+
+            Assert.Equal(value is not null, parsed);
+            Assert.Equal(value?.ToString(), selector?.ToString());
+            if (error is SelectorParseException exception)
+                Assert.Equal((exception.Code, exception.Message), (failure!.Code, failure.ToString()));
+            Assert.NotEqual(SelectorErrorCode.Other, failure?.Code);
+        });
+
+    [Fact]
+    public void TryParse_AgreesWithParse_AndEveryErrorHasACode() => TryParseAgrees(Iterations);
+
     [Fact]
     public void TheGenericForm_ParsesOrRefuses() => GenericParsesOrRefuses(Iterations);
 
@@ -359,6 +375,9 @@ public class ParserPropertyTests
 [Trait("Category", "Fuzz")]
 public class ParserFuzzTests
 {
+    [FuzzFact]
+    public void TryParse_AgreesWithParse_AndEveryErrorHasACode() => ParserPropertyTests.TryParseAgrees(FuzzFactAttribute.Iterations);
+
     [FuzzFact]
     public void TheGenericForm_ParsesOrRefuses() => ParserPropertyTests.GenericParsesOrRefuses(FuzzFactAttribute.Iterations);
 

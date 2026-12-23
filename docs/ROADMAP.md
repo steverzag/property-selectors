@@ -1748,6 +1748,12 @@ points below are the recommendations from the discussion, not yet accepted.
   - Built 2026-12-22: 3616 library and 78 analyzer tests and the fuzz run pass, with `Select` in the fuzz grammar; package
     validation against `1.0.0` passes. In a scratch app on EF Core 10, 16 shapes translate on SQLite, SQL Server and PostgreSQL,
     and SQLite's results match memory's. Left: the QueryShaper provider tests, then release in `1.1.0`. `SelectMany` stays open.
+- [ ] **Parsing without exceptions, and error codes: `TryParse`** (decision 170, wish list items 5 and 7).
+  - Built 2026-12-22: 3685 library and 78 analyzer tests and the fuzz run pass, with a property that `TryParse` agrees with `Parse` and no
+    error is `Other`; package validation against `1.0.0` passes.
+    Left: QueryShaper can use it in place of its `catch` blocks, then release in `1.1.0`.
+- [ ] **A negative number against a `ulong` in the non-generic form** (found with 170). `Big == -1` is refused in the generic form and
+  built, compared as `decimal`, in the non-generic one. Decision 168.3 refuses it, so the forms should agree.
 - [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
   `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
   a list, and which functions take one.

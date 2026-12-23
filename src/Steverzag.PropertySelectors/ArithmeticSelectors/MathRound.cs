@@ -22,13 +22,13 @@ internal static class MathRound
 	private static Func<Expression?, Expression> BindToDigits(IReadOnlyList<PropertySelector> arguments)
 	{
 		if (arguments[0].Type is { } known && DigitsError(arguments, known) is { } error)
-			throw new InvalidOperationException(error);
+			throw new CodedOperationException(SelectorErrorCode.InvalidLiteral, error);
 
 		return target =>
 		{
 			var value = SelectorExpressions.ResolveArgument(target, arguments[0]);
 			if (DigitsError(arguments, value.Type) is { } late)
-				throw SignatureResolver.BuildError(SelectorDefaults.MathRound, arguments, new InvalidOperationException(late));
+				throw SignatureResolver.BuildError(SelectorDefaults.MathRound, arguments, new CodedOperationException(SelectorErrorCode.InvalidLiteral, late));
 			return NullPropagation.GuardAll([value, SelectorExpressions.ResolveArgument(target, arguments[1])],
 				operands => Implementations.CreateBinaryMath(MethodInfos.MathRound_2_MethodInfo, operands[0], operands[1], matchOperandType: true));
 		};

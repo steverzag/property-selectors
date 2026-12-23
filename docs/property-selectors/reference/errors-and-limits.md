@@ -7,6 +7,7 @@ endpoint can catch that one type and answer 400. It carries:
 
 | Property | Meaning |
 |---|---|
+| `Code` | The kind of error: see [error codes](#error-codes). |
 | `Detail` | What is wrong, without the position: "Property 'Missing' was not found on type 'Order'." |
 | `Selector` | The text the position refers to: the whole selector when it's parsed. |
 | `Position` | 0-based offset into `Selector` of the token at fault, or `null` if it isn't known. |
@@ -28,6 +29,45 @@ name or your data. A client can show `Detail` as it is.
 'Ticks' was not found on type 'DateTime'." is the same whether `Ticks` doesn't exist or the policy hides it, so a
 client can't learn what's hidden. The real reason is in `InnerException`, for logs. A hidden function reads "'AddDays'
 isn't available for a DateTimeOffset value."
+
+### Without an exception
+
+`SelectorPolicy.TryParse` gives the error as a value (decision 170):
+
+```csharp
+if (!policy.TryParse<Order>(text, out var selector, out var error))
+    return Results.BadRequest(error);
+```
+
+- `SelectorError` has `Code`, `Detail`, `Selector`, `Position` and `Token`, the exception's values. It leaves out the real
+  reason for a hidden member, so it's safe to send as it is. `ToString()` is the exception's `Message`.
+- There's an overload for each of `Parse`'s: with names, and with names and function sets.
+- It's `false` exactly when `Parse` throws a `SelectorParseException`, and also for `null` and for the empty text, which
+  `Parse` reads as the row itself.
+- What the app got wrong still throws: null `names`, or two sets with the same function.
+- It's for simpler code, not for speed: an invalid selector costs the same either way.
+- To check a selector with no policy, use `SelectorPolicy.All`. The non-generic form has no `TryParse` with an error, since
+  it finds unknown properties and wrong types only when the expression is built.
+
+### Error codes
+
+`SelectorErrorCode` lets an app act on an error, or show its own text, without reading the message. Which code an error
+has is contract; the wording isn't. A new version may add codes, so treat one you don't know as `Other`.
+System.Text.Json writes the name.
+
+| Code | Error |
+|---|---|
+| `Syntax` | The text doesn't follow the grammar, or something is written where it can't be. |
+| `UnknownProperty` | No such property, or a policy hides it. |
+| `PropertyNotAvailable` | A member [added as unavailable](../guides/names-and-members.md), with the app's reason as `Detail`. |
+| `UnknownFunction` | No such function. |
+| `FunctionNotAvailable` | A function or operator a policy hides, or one in a function set that isn't on. |
+| `UnknownName` | No such `:name`. |
+| `InvalidLiteral` | A written value isn't valid: a number, a date, an enum's name, a `Guid`, a negative `Take`. |
+| `ArgumentCount` | A function doesn't take that many arguments. |
+| `TypeMismatch` | A piped value, an argument or an operand has a type that doesn't fit. |
+| `TooLong`, `TooDeep` | Over a [limit](#limits). |
+| `Other` | Anything else, such as an error from a custom function. |
 
 ### When errors are found
 

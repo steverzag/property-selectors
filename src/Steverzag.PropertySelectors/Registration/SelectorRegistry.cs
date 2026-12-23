@@ -508,7 +508,7 @@ namespace Steverzag.PropertySelectors.Registration
 				case PipedForm.Rejected:
 					var name = TokenName(selectorPart);
 					var message = $"{name} takes no piped value, but '{pipedText}' is piped into it. Write it at the start of a chain: '{selectorPart}'.";
-					throw new ArgumentException(factories.PipedHint is null ? message : $"{message} {factories.PipedHint}");
+					throw new CodedArgumentException(SelectorErrorCode.Syntax, factories.PipedHint is null ? message : $"{message} {factories.PipedHint}");
 			}
 		}
 
@@ -625,12 +625,12 @@ namespace Steverzag.PropertySelectors.Registration
 			{
 				return factories.CreateWithParameters is not null
 					? factories.CreateWithParameters(parameters)
-					: throw new SelectorParseException($"{TokenName(selectorPart)} takes no arguments.", selectorPart, selectorPart.IndexOf('('), TokenName(selectorPart));
+					: throw new SelectorParseException(SelectorErrorCode.ArgumentCount, $"{TokenName(selectorPart)} takes no arguments.", selectorPart, selectorPart.IndexOf('('), TokenName(selectorPart));
 			}
 
 			return factories.CreateParameterless is not null
 				? factories.CreateParameterless()
-				: throw new SelectorParseException($"{TokenName(selectorPart)} needs arguments.", selectorPart, 0, TokenName(selectorPart));
+				: throw new SelectorParseException(SelectorErrorCode.ArgumentCount, $"{TokenName(selectorPart)} needs arguments.", selectorPart, 0, TokenName(selectorPart));
 		}
 
 		internal static bool IsRegistered(string token) => TryGetRegistration(TokenName(token), out _);

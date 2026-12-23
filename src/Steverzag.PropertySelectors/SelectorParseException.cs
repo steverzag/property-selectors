@@ -27,6 +27,13 @@ namespace Steverzag.PropertySelectors
 			Token = token;
 		}
 
+		internal SelectorParseException(SelectorErrorCode code, string detail, string selector, int? position = null, string? token = null, Exception? innerException = null)
+			: this(detail, selector, position, token, innerException)
+			=> Code = code;
+
+		/// <summary>The kind of error. <see cref="SelectorErrorCode.Other"/> unless it's set.</summary>
+		public SelectorErrorCode Code { get; init; }
+
 		/// <summary>What is wrong, without the position, for example "Property 'Missing' was not found on type 'Order'."</summary>
 		public string Detail { get; }
 
@@ -57,7 +64,7 @@ namespace Steverzag.PropertySelectors
 		}
 
 		internal SelectorParseException Within(string outerSelector, int offset)
-			=> new(Detail, outerSelector, (Position ?? 0) + offset, Token ?? Selector, InnerException ?? this);
+			=> new(Code, Detail, outerSelector, (Position ?? 0) + offset, Token ?? Selector, InnerException ?? this);
 
 		internal static bool IsSelectorError(Exception exception)
 			=> exception is SelectorParseException { IsLimit: false }
@@ -67,7 +74,16 @@ namespace Steverzag.PropertySelectors
 		internal static SelectorParseException From(Exception exception, string selector, int offset, string token)
 			=> exception is SelectorParseException parseException
 				? parseException.Within(selector, offset)
-				: new(DetailOf(exception), selector, offset, token, exception);
+				: new(CodeOf(exception), DetailOf(exception), selector, offset, token, exception);
+
+		internal static SelectorErrorCode CodeOf(Exception exception) => exception switch
+		{
+			SelectorParseException parseException => parseException.Code,
+			ICodedError coded => coded.Code,
+			InvalidOperationException => SelectorErrorCode.TypeMismatch,
+			FormatException => SelectorErrorCode.InvalidLiteral,
+			_ => SelectorErrorCode.Other,
+		};
 
 		private static string DetailOf(Exception exception)
 		{

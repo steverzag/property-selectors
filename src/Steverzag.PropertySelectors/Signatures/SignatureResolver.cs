@@ -68,7 +68,7 @@ namespace Steverzag.PropertySelectors
 		{
 			var byCount = signatures.Where(s => s.Accepts(arguments.Count)).ToList();
 			if (byCount.Count == 0)
-				throw new ArgumentException(FunctionSelectorFormatter.ArgumentCountMessage(token, arguments, signatures));
+				throw new CodedArgumentException(SelectorErrorCode.ArgumentCount, FunctionSelectorFormatter.ArgumentCountMessage(token, arguments, signatures));
 
 			var candidates = new List<(FunctionSignature Signature, ConstraintMatch[] Matches)>();
 			foreach (var signature in byCount)
@@ -103,7 +103,7 @@ namespace Steverzag.PropertySelectors
 			var function = FunctionSelectorFormatter.Format(token, arguments);
 			var position = arguments.Count > 0 && arguments[0] is PipedValueSelector piped ? piped.PipedText.Length + 1 : 0;
 
-			return new SelectorParseException(error.Message, Written(token, arguments), position, function, error);
+			return new SelectorParseException(SelectorParseException.CodeOf(error), error.Message, Written(token, arguments), position, function, error);
 		}
 
 		private static ConstraintMatch[] Match(FunctionSignature signature, IReadOnlyList<PropertySelector> arguments, Type? targetType, IReadOnlyList<Type?> argumentTypes)
