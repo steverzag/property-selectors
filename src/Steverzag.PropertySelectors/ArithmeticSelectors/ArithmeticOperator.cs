@@ -11,6 +11,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		Subtraction,
 		Multiplication,
 		Division,
+		Modulo,
 		Negation
 	}
 }

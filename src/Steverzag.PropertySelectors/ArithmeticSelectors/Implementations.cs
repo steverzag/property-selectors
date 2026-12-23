@@ -44,16 +44,17 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				ArithmeticOperator.Addition => Expression.Add(left, right),
 				ArithmeticOperator.Subtraction => Expression.Subtract(left, right),
 				ArithmeticOperator.Multiplication => Expression.Multiply(left, right),
-				ArithmeticOperator.Division => ArithmeticUtils.GuardsDivision(selector.RightExpression!) ? DivideOrNull(left, right) : Expression.Divide(left, right),
+				ArithmeticOperator.Division => ArithmeticUtils.GuardsDivision(selector.RightExpression!) ? NullOnZero(right, Expression.Divide(left, right)) : Expression.Divide(left, right),
+				ArithmeticOperator.Modulo => ArithmeticUtils.GuardsDivision(selector.RightExpression!) ? NullOnZero(right, Expression.Modulo(left, right)) : Expression.Modulo(left, right),
 				_ => throw new NotSupportedException($"Operator {selector.Operator}")
 			};
 		}
 
-		private static Expression DivideOrNull(Expression left, Expression right)
+		private static Expression NullOnZero(Expression divisor, Expression quotient)
 		{
-			var result = SelectorExpressions.LiftToNullable(left.Type);
-			var zero = Expression.Constant(Convert.ChangeType(0, NullPropagation.Unwrap(right.Type), System.Globalization.CultureInfo.InvariantCulture), right.Type);
-			return Expression.Condition(Expression.Equal(right, zero), Expression.Constant(null, result), Expression.Convert(Expression.Divide(left, right), result));
+			var result = SelectorExpressions.LiftToNullable(quotient.Type);
+			var zero = Expression.Constant(Convert.ChangeType(0, NullPropagation.Unwrap(divisor.Type), System.Globalization.CultureInfo.InvariantCulture), divisor.Type);
+			return Expression.Condition(Expression.Equal(divisor, zero), Expression.Constant(null, result), Expression.Convert(quotient, result));
 		}
 
 		private static Expression AdaptLiteral(Expression? target, PropertySelector operand, Expression built, Type otherType)

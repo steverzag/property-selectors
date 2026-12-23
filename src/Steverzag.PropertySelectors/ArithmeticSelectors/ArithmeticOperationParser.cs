@@ -165,14 +165,17 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		{
 			var left = ParseFactor();
 
-			while (Match(ArithmeticOperationTokenType.Multiply) || Match(ArithmeticOperationTokenType.Divide))
+			while (Match(ArithmeticOperationTokenType.Multiply) || Match(ArithmeticOperationTokenType.Divide) || Match(ArithmeticOperationTokenType.Modulo))
 			{
 				var op = Previous();
 				var right = ParseFactor();
 
-				left = CreateOperation(op, left, right, op.Type == ArithmeticOperationTokenType.Multiply
-					? ArithmeticOperator.Multiplication
-					: ArithmeticOperator.Division);
+				left = CreateOperation(op, left, right, op.Type switch
+				{
+					ArithmeticOperationTokenType.Multiply => ArithmeticOperator.Multiplication,
+					ArithmeticOperationTokenType.Divide => ArithmeticOperator.Division,
+					_ => ArithmeticOperator.Modulo,
+				});
 			}
 
 			return left;

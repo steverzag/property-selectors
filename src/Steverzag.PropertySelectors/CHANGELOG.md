@@ -45,6 +45,9 @@ validation must pass against `1.0.0`.
 - Grammar: `ToInt()` and `ToLong()` take an enum and give its number (decision 171): `Priority|ToInt() * 10`.
 - Grammar: `Abs()`, a number without its sign (decision 172): `Balance|Abs()`, `Abs(Price - Cost) > 5`. It keeps the value's type, as
   C#'s `Math.Abs`. `SelectorDefaults.MathAbs`.
+- Grammar: the remainder operator `%` (decision 173): `Number % 2 == 0`. It binds as `*` and `/`, takes the sign of its left side as
+  in C#, and gives `null` for a zero divisor, as `/` does. `OperatorCatalog` and completion offer it. A policy that hides
+  `"/"` doesn't hide `"%"`.
 - `SelectorDefaults.FilterWhere`, `FilterAny`, `FilterAll`, `FilterTake`, `FilterSkip`, `FilterDistinct`,
   `FilterDistinctBy` and `ElementReference`; `FunctionCategory.Filtering`.
 - `SelectorContinuations.ElementReferenceType`: where `$` can be written, the element's type, so a UI can offer `$`.

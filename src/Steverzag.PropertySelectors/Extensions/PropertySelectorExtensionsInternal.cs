@@ -10,7 +10,7 @@ namespace Steverzag.PropertySelectors
 
 	internal static class PropertySelectorExtensionsInternal
 	{
-		private static readonly SearchValues<char> ArithmeticOperatorChars = SearchValues.Create("+-*/<>=!&");
+		private static readonly SearchValues<char> ArithmeticOperatorChars = SearchValues.Create("+-*/%<>=!&");
 
 		internal static SelectorExpressionAnalysis AnalyzePropertySelector(this string expression)
 		{
@@ -64,7 +64,7 @@ namespace Steverzag.PropertySelectors
 				if (c is '+' or '-' && IsExponentSign(expression, i))
 					continue;
 
-				if (mayBeArithmetic && (c is '+' or '-' or '*' or '/' || ArithmeticOperationTokenizer.IsConditionOperatorStart(c)))
+				if (mayBeArithmetic && (c is '+' or '-' or '*' or '/' or '%' || ArithmeticOperationTokenizer.IsConditionOperatorStart(c)))
 					return new SelectorExpressionAnalysis(true, []);
 
 				if (c == selectorDelimiter && i + 1 < expression.Length && expression[i + 1] == selectorDelimiter)
@@ -115,7 +115,7 @@ namespace Steverzag.PropertySelectors
 			while (previous >= 0 && char.IsWhiteSpace(text[previous]))
 				previous--;
 
-			return previous < 0 || text[previous] is '(' or ',' or '|' or '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&';
+			return previous < 0 || text[previous] is '(' or ',' or '|' or '+' or '-' or '*' or '/' or '%' or '<' or '>' or '=' or '!' or '&';
 		}
 
 		internal static SelectorParseException ReservedCharacter(string expression, int position)
