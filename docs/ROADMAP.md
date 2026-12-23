@@ -1760,6 +1760,10 @@ points below are the recommendations from the discussion, not yet accepted.
 - [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
   `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
   a list, and which functions take one.
+- [ ] **Limits per policy** (parked by the owner, 2026-12-22, until an app needs it; wish list item 8). Sketch, not decided:
+  `policy.WithLimits(maxLength, maxDepth)`, where a limit not set follows `SelectorLimits`. To settle: whether a policy can raise the
+  global limits or only lower them, and whether a second call replaces the first. To check: `Switch` and `In` read their piped text
+  again when built, with no policy active, so a raised limit might not reach them.
 - [ ] **Arguments that take only a literal** (to discuss). The owner's rule (167.6) is that an argument takes any selector.
   Exceptions today: `ElementAt`'s index and the text of `DateTime`, `DateTimeOffset`, `DateOnly` and `TimeOnly`.
 
