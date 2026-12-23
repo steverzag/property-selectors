@@ -44,6 +44,27 @@ PropertySelector<OrderLine> shareUnderPolicy = policy.Parse<OrderLine>("Quantity
 - **Completion:** `policy.Complete<OrderLine>("Quantity / :total|", names)` completes what follows a name by its type, and
   lists the names in `Names`, with their types, wherever a selector can start.
 
+### A list as a name
+
+A name can stand for a whole list. `In` tests a value against it, and a collection function reads it after a pipe:
+
+```csharp
+var names = SelectorNames.Empty
+    .AddValue("allowed", new[] { Status.Open, Status.Pending })                     // sent as parameters
+    .Add("activeSkus", db.Products.Where(p => p.Active).Select(p => p.Sku).Expression)  // a subquery: IN (SELECT …)
+    .Add<Order, IEnumerable<string>>("skus", o => o.Lines.Select(l => l.Sku));      // computed from each row
+
+names.Parse<Order>("Status|In(:allowed)");
+names.Parse<OrderLine>("Sku|In(:activeSkus)");
+names.Parse<Order>(":skus|Count()");
+```
+
+- **Give the list the type of what it's compared with.** For an enum, parse the text first and pass `Status[]`: a `string[]` is
+  refused when the selector is parsed. Numbers widen, and a list of `int` or `Guid` works against an `int?` or `Guid?`.
+- **An empty list** matches nothing. **A null one** is an `ArgumentNullException` in memory, so pass an empty list when there's nothing
+  to pass.
+- **A `HashSet` with its own comparer** uses it in memory, as C#'s `Contains` does. A database compares by its own rules.
+
 ## Members
 
 A type can be given members it doesn't declare, each built from the row by an expression you supply, such as a

@@ -50,6 +50,10 @@ public class InTests
         public Feature Features { get; set; } = Feature.Gift | Feature.Express;
         public Customer? Customer { get; set; }
         public List<string> Tags { get; set; } = ["a", "b"];
+        public List<int> Numbers { get; set; } = [1, 3];
+        public List<int?> MaybeNumbers { get; set; } = [null, 7];
+        public double[] Ratios { get; set; } = [2.5, 10.5];
+        public Status[] Statuses { get; set; } = [Status.Pending];
         public List<Line> Lines { get; set; } = [new() { Sku = "x", Quantity = 1 }, new() { Sku = "y", Quantity = 3 }];
     }
 
@@ -159,7 +163,10 @@ public class InTests
     [InlineData("Status|In(\"Open\", \"Shut\")", "In: value 2 ('\"Shut\"') doesn't fit. 'Shut' is not a member of Status. Member names are case-sensitive.")]
     [InlineData("Id|In(\"abc\")", "In: value 1 ('\"abc\"') doesn't fit. 'abc' is not a valid Guid.")]
     [InlineData("Name|In(\"a\", 1)", "In: value 2 ('1') doesn't fit. '==' can't compare 'Name' (string) with '1' (int).")]
-    [InlineData("Name|In(Tags)", "In: value 1 ('Tags') is a collection, and each value must be a single one. To look inside a collection, write 'Tags|Any($ == …)'.")]
+    [InlineData("Quantity|In(1, Tags)", "In: value 2 ('Tags') doesn't fit. '==' can't compare 'Quantity' (int) with its elements (string).")]
+    [InlineData("Status|In(Tags)", "In: value 1 ('Tags') doesn't fit. '==' can't compare 'Status' (Status) with its elements (string).")]
+    [InlineData("\"Shut\"|In(Statuses)", "In: value 1 ('Statuses') doesn't fit. 'Shut' is not a member of Status. Member names are case-sensitive.")]
+    [InlineData("Quantity|In(Lines)", "In: value 1 ('Lines') doesn't fit. '==' can't compare 'Quantity' (int) with its elements (Line).")]
     [InlineData("Tags|In(\"a\")", "In: the piped value 'Tags' must be a single value, not a List<string>: 'Tags|In(\"a\")'.")]
     public void AValueThatDoesntFit_IsRejected(string text, string detail)
     {
@@ -213,6 +220,125 @@ public class InTests
         var policy = SelectorPolicy.All.WithFunctions(SelectorFunction.Define("Twice", (int value) => value * 2));
         Assert.Equal(true, Evaluate(policy.Parse<Order>("Quantity|Twice()|In(5, 6)"), Sample));
         Assert.Equal(true, Evaluate(policy.Parse<Order>("6|In(Quantity|Twice())"), Sample));
+    }
+
+    // ---- collections (decision 174)
+
+    private static readonly SelectorNames Lists = SelectorNames.Empty
+        .AddValue("statuses", new[] { Status.Open, Status.Pending })
+        .AddValue("names", new HashSet<string> { "Hoe", "Rake" })
+        .AddValue("text", new[] { "Open", "Pending" })
+        .AddValue("longs", new List<long> { 1, 3 })
+        .AddValue("ints", new[] { 1, 3 })
+        .AddValue("bigs", new[] { 9007199254740993 })
+        .AddValue("doubles", new[] { double.NaN, 1e30, 10.5 })
+        .AddValue("decimals", new[] { 1m, 10.5m })
+        .AddValue("ids", new[] { Guid.Parse("11111111-1111-1111-1111-111111111111") })
+        .AddValue("withNull", new string?[] { null, "x" })
+        .AddValue("maybeInts", new int?[] { null, 1 })
+        .AddValue("empty", Array.Empty<string>())
+        .AddValue("missing", (string[]?)null)
+        .Add("query", new[] { "Rake" }.AsQueryable().Where(n => n != "x").Expression)
+        .Add<Order, IEnumerable<string>>("skus", o => o.Lines.Select(l => l.Sku));
+
+    [Theory]
+    [InlineData("City|In(Tags)", false)]
+    [InlineData("\"b\"|In(Tags)", true)]
+    [InlineData("In(\"b\", Tags)", true)]
+    [InlineData("\"Pending\"|In(Statuses)", true)]
+    [InlineData("Status|In(Statuses)", true)]
+    [InlineData("Status|In(\"Closed\", Statuses)", true)]
+    [InlineData("Quantity|In(1, Reserved + 1, Numbers)", true)]
+    [InlineData("Quantity|In(Lines.Quantity)", true)]
+    [InlineData("Quantity|In(Lines|Select(Quantity + 1))", false)]
+    [InlineData("Quantity|In(Numbers|Where($ < 3))", false)]
+    [InlineData("Views|In(Numbers)", false)]
+    [InlineData("Tiny|In(Numbers)", false)]
+    [InlineData("Price|In(Ratios)", true)]
+    [InlineData("Score|In(Numbers, Ratios)", true)]
+    [InlineData("3|In(Numbers)", true)]
+    [InlineData("Lines|Any(Quantity|In($root.Numbers))", true)]
+    [InlineData("Lines|All(Sku|In($root.Tags))", false)]
+    [InlineData("Tags|Any($|In($root.Tags))", true)]
+    public void ACollection_StandsForItsElements(string text, bool expected)
+        => AssertBoth(text, expected);
+
+    [Theory]
+    [InlineData("Status|In(:statuses)", true)]
+    [InlineData("Status|In(\"Closed\", :statuses)", true)]
+    [InlineData("\"Closed\"|In(:statuses)", false)]
+    [InlineData("Name|In(:names)", true)]
+    [InlineData("Quantity|In(:longs)", true)]
+    [InlineData("Views|In(:ints)", false)]
+    [InlineData("Views|In(:bigs, 2.5)", true)]
+    [InlineData("Price|In(:doubles)", true)]
+    [InlineData("Score|In(:decimals)", false)]
+    [InlineData("Id|In(:ids)", true)]
+    [InlineData("Name|In(:query)", true)]
+    [InlineData("Name|In(:skus)", false)]
+    [InlineData("\"y\"|In(:skus)", true)]
+    [InlineData("Name|In(:empty)", false)]
+    [InlineData("!Name|In(:empty)", true)]
+    [InlineData("Tags|Any($|In(:names))", false)]
+    [InlineData("Lines|Any(Quantity|In(:longs))", true)]
+    public void ANameCanCarryTheList(string text, bool expected)
+    {
+        var selector = Lists.Parse<Order>(text);
+        Assert.Equal(typeof(bool), selector.Type);
+        Assert.Equal(expected, Evaluate(selector, Sample));
+        Assert.Equal(expected, Evaluate(((PropertySelector)text).ToGeneric<Order>(Lists), Sample));
+    }
+
+    [Fact]
+    public void ANullValue_IsInACollectionThatHasANull_AndInNoOther()
+    {
+        foreach (var text in new[] { "Rating|In(:ints)", "Rating|In(:longs)", "ParentId|In(:ids)", "PreviousStatus|In(:statuses)", "Nickname|In(:names)", "Rating|In(Numbers)" })
+            Assert.Equal(false, Evaluate(Lists.Parse<Order>(text), Sample));
+
+        foreach (var text in new[] { "Nickname|In(:withNull)", "Rating|In(:maybeInts)", "Rating|In(MaybeNumbers)", "Discount|In(:maybeInts)", "Discount|In(MaybeNumbers)" })
+            Assert.Equal(true, Evaluate(Lists.Parse<Order>(text), Sample));
+
+        Assert.Equal(false, Evaluate(Lists.Parse<Order>("Quantity|In(:maybeInts)"), Sample));
+        Assert.Equal(true, Evaluate(Lists.Parse<Order>("Rating|In(:ints)"), new Order { Rating = 3 }));
+    }
+
+    [Theory]
+    [InlineData("Name|In(:missing)")]
+    [InlineData("!Name|In(:missing)")]
+    public void ANullCollection_Throws_AsInCSharp(string text)
+    {
+        var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => Evaluate(Lists.Parse<Order>(text), Sample));
+        Assert.IsType<ArgumentNullException>(error.InnerException);
+    }
+
+    [Fact]
+    public void ANamedListOfText_IsNotReadAsEnumMembers()
+        => Assert.Equal("In: value 1 (':text') doesn't fit. '==' can't compare 'Status' (Status) with its elements (string).",
+            Assert.Throws<SelectorParseException>(() => Lists.Parse<Order>("Status|In(:text)")).Detail);
+
+    [Theory]
+    [InlineData("Quantity|In(:ints)", typeof(int[]))]
+    [InlineData("Quantity|In(:longs)", typeof(List<long>))]
+    [InlineData("Views|In(:ints)", typeof(long[]))]
+    [InlineData("Rating|In(:ints)", typeof(int?[]))]
+    [InlineData("ParentId|In(:ids)", typeof(Guid?[]))]
+    public void ANamedList_IsOneParameter_InTheTypeTheyAreComparedIn(string text, Type list)
+    {
+        var call = Assert.IsAssignableFrom<MethodCallExpression>(Build(Lists.Parse<Order>(text)));
+        Assert.Equal(nameof(Enumerable.Contains), call.Method.Name);
+        var parameter = Assert.IsAssignableFrom<MemberExpression>(call.Arguments[0]);
+        Assert.IsAssignableFrom<ConstantExpression>(parameter.Expression);
+        Assert.Equal(list, parameter.Type);
+    }
+
+    [Theory]
+    [InlineData("Price|In(:decimals)")]
+    [InlineData("Discount|In(:decimals)")]
+    public void UnderAPolicyThatInlinesDecimals_ANamedListsValuesAreConstants(string text)
+    {
+        var selector = SelectorPolicy.All.InlineValuesOf(typeof(decimal)).Parse<Order>(text, Lists);
+        var list = Assert.IsAssignableFrom<NewArrayExpression>(Assert.IsAssignableFrom<MethodCallExpression>(Build(selector)).Arguments[0]);
+        Assert.Equal([1m, 10.5m], list.Expressions.Select(e => Assert.IsAssignableFrom<ConstantExpression>(e).Value));
     }
 
     [Theory]

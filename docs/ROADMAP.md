@@ -1767,9 +1767,8 @@ points below are the recommendations from the discussion, not yet accepted.
 - [x] **QueryShaper on `1.1.0`** (work in its repository; carried over from the items above; done, owner, 2026-12-23). Provider tests for the new
   functions, `$`, `$root` and `Guid` text; its presets hide `DistinctBy` or rewrite it (164); `TryParse` in place of its
   `catch` blocks (170).
-- [ ] **Collections as literals and variables** (owner, 2026-12-22; to discuss, wish list item 31). A whole list as one value:
-  `Status|In(:allowed)`, `Name|In(Tags)`. To settle: whether the text gets a list literal, how a caller-supplied name carries
-  a list, and which functions take one.
+- [x] **Collections in `In`** (decision 174, wish list item 31). `Status|In(:allowed)`, `City|In(Cities)`. Built 2026-12-23; not released yet.
+  No list literal in the text: `In("Open", "Pending")` covers it, and it can be added later without a break.
 - [ ] **Limits per policy** (parked by the owner, 2026-12-22, until an app needs it; wish list item 8). Sketch, not decided:
   `policy.WithLimits(maxLength, maxDepth)`, where a limit not set follows `SelectorLimits`. To settle: whether a policy can raise the
   global limits or only lower them, and whether a second call replaces the first. To check: `Switch` and `In` read their piped text

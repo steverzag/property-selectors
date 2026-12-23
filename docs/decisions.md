@@ -3836,3 +3836,28 @@ that's noted, not worked around.
 - **A function `Mod(a, b)`:** a second way to write the same.
 **Consequence:** additive, for `1.1.0`. EF Core 10 writes `%` for every number on SQLite, SQL Server and PostgreSQL, but the last two don't
 have it for `double` and `float`; by 164 that's noted, not worked around.
+
+### 174: A collection as an argument of `In` stands for its elements (2026-12-23)
+**Status:** accepted (owner, 2026-12-23). Built 2026-12-23. Wish list item 31.
+**Context:** a name could already carry a list (`AddValue("allowed", list)`), but `In` refused every collection (167.5), so "in the list
+the app has" was `:allowed|Any($ == $root.Status)`.
+**Decision:**
+1. A collection argument of `In` means any of its elements: a name, a property or a computed one, alone or next to single
+   values (`Status|In("Open", :others)`). This replaces 167.5 for collections; the subject still can't be one.
+2. The elements follow `==`'s rules for values that aren't literals: numbers widen, and an enum isn't compared with a list of text.
+3. It's built as `Enumerable.Contains`, in the type `==` would compare in. When that isn't the element's type, a list from
+   `AddValue` is converted when the expression is built, so it stays a parameter; any other collection, a query included, gets a
+   `Select` with the conversion.
+4. A value of a named list that the comparison type can't hold (`NaN` next to a `decimal`) equals nothing, so it's left out.
+5. An empty collection gives `false`. A null in it matches a null value. A null collection throws in memory, as for `Any`.
+6. Under `InlineValuesOf` (132) a named list's values are written out as constants, as literals are.
+7. No list literal in the text.
+**Considered:**
+- **A list of text for an enum:** convenient for a request's `["Open"]`, but `==` refuses it, and the error comes at parse time.
+- **A null list as an empty one:** `!Status|In(:blocked)` would let everything through with no error.
+- **`Any(x => x == value)`:** it's exactly `==`, but `Contains` is what C# code uses and what providers turn into `IN`. The two differ
+  in memory on `NaN`, and on a `HashSet` with its own comparer.
+- **A list literal:** `In("Open", "Pending")` covers it. It can be added later without a break.
+**Consequence:** additive under 032.3. In a scratch app on EF Core 10, 30 shapes translate on SQLite, SQL Server and PostgreSQL, and
+SQLite's rows match memory's; the queries weren't run on the other two. PostgreSQL gets a named list as one array parameter; the other
+two get a parameter for each value.

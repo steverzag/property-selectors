@@ -279,7 +279,8 @@ namespace Steverzag.PropertySelectors
 		public const string Switch = "Switch";
 		/// <summary>
 		/// <c>In()</c>: whether the piped value equals one of the arguments, like SQL's <c>IN</c>:
-		/// <c>Status|In("Open", "Pending")</c>. Each argument is compared with <c>==</c>'s rules. The result is a
+		/// <c>Status|In("Open", "Pending")</c>. Each argument is compared with <c>==</c>'s rules, and
+		/// a collection stands for its elements: <c>Status|In(:allowed)</c>, <c>City|In(Cities)</c>. The result is a
 		/// <see cref="bool"/>, also for a null piped value.
 		/// </summary>
 		public const string In = "In";

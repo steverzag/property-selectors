@@ -403,6 +403,8 @@ Two functions pick a value by condition, like SQL's `CASE`. EF translates both t
 "!Status|In(\"Closed\")"                   // not in the list
 "City|In(\"Lima\", BillingCity)"           // a value can be a property, a chain or a function
 "Lines|Any(Sku|In(\"A-1\", \"B-2\"))"      // read on each line
+"Status|In(:allowed)"                      // a list the app supplies as a name
+"City|In(Cities, \"Lima\")"                // or a collection of the row, next to single values
 ```
 
 - **`Value|In(value1, value2, …)`**, or `In(Value, value1, …)`, with at least one value. Each one is compared by
@@ -410,11 +412,17 @@ Two functions pick a value by condition, like SQL's `CASE`. EF translates both t
 - **The result is `bool`,** also for a null value, which isn't in a list of literals: `Rating|In(1, 2)` is false and
   `!Rating|In(1, 2)` true when `Rating` is null.
 - **`null` can't be a value,** since outside a condition it's a property name: write `X == null || X|In(…)`.
-- **A collection can't be a value or the subject.** To look inside one, write `Tags|Any($ == "x")`.
+- **A collection stands for its elements:** a [name](../guides/names-and-members.md#a-list-as-a-name), a property or a computed one
+  (`Sku|In($root.Lines|Select(Sku))`). It's built as C#'s `Contains`. The elements follow `==`'s rules for values that aren't
+  literals, so an `int` can be in a list of `long`, but an enum isn't in a list of text. An empty collection has nothing in
+  it: `In` is false and `!X|In(…)` true.
+- **Nulls in a collection:** a null value is in it if it has a null. A null collection throws an `ArgumentNullException` in
+  memory, as for `Any`.
+- **A collection can't be the subject.** To look inside one, write `Tags|Any($ == "x")` or `Tags|Any($|In(:allowed))`.
 - **Literals are one parameter,** a list, so two and twenty values share one compiled query in EF. The database gets
   `IN (…)`, or `= ANY (…)` on PostgreSQL. Values that aren't literals are compared one by one, joined with `OR`.
 - Errors quote the value: "In: value 2 ('"Shut"') doesn't fit. 'Shut' is not a member of Status. Member names are
-  case-sensitive." `SelectorLimits.MaxLength` bounds the list.
+  case-sensitive." `SelectorLimits.MaxLength` bounds the values written in the text, not a list that comes from a name.
 
 ## `Coalesce`: a default for null
 

@@ -10,6 +10,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Added
+- Grammar: a collection as an argument of `In` stands for its elements (decision 174): `Status|In(:allowed)` with a list the
+  caller supplies as a name, `City|In(Cities)`, `Status|In("Open", :others)`. It was an error before. A list from `AddValue` is
+  sent as query parameters, and one from a query becomes a subquery.
+
 ## [1.1.0] - 2026-12-22
 
 Filters on collections and `$` for the element (decision PS-160): grammar 1.1. Additive, so it ships as `1.1.0`; package
