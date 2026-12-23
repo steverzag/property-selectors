@@ -37,7 +37,7 @@ namespace Steverzag.PropertySelectors.FilteringSelectors
 			{
 				var argument = arguments[0];
 				if (ArithmeticUtils.NumericLiteral(argument) is { Value: int and < 0 })
-					throw new InvalidOperationException(
+					throw new CodedOperationException(SelectorErrorCode.InvalidLiteral,
 						$"{function}: the count ('{argument}') can't be negative: '{SignatureResolver.Written(function, arguments)}'.");
 				CheckCount(function, argument, argument.Type);
 

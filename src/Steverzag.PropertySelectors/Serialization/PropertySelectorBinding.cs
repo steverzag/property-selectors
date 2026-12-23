@@ -5,7 +5,7 @@ namespace Steverzag.PropertySelectors.Serialization
 		internal static PropertySelector? Parse(string text) => text;
 
 		internal static PropertySelector ParseValue(string text)
-			=> Parse(text) ?? throw new SelectorParseException(
+			=> Parse(text) ?? throw new SelectorParseException(SelectorErrorCode.Syntax,
 				"The selector is empty. The empty selector is the root itself, which has no value to bind here: leave the value out instead.", text);
 
 		internal static bool TryParse(string? text, out PropertySelector result)

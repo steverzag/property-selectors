@@ -62,7 +62,7 @@ namespace Steverzag.PropertySelectors
 		internal static TSelector Parse<TSelector>(string selector, Func<string, TSelector> parse) where TSelector : PropertySelector
 		{
 			if (selector is not null && selector.Length > MaxLength)
-				throw new SelectorParseException(
+				throw new SelectorParseException(SelectorErrorCode.TooLong,
 					$"The selector is {selector.Length} characters long; the limit is {MaxLength} ({nameof(SelectorLimits)}.{nameof(MaxLength)}).",
 					selector) { IsLimit = true };
 
@@ -126,7 +126,7 @@ namespace Steverzag.PropertySelectors
 				throw TooDeep(maxDepth);
 
 			if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
-				throw new SelectorParseException("The selector is nested too deeply to parse.", _outermost ?? string.Empty) { IsLimit = true };
+				throw new SelectorParseException(SelectorErrorCode.TooDeep, "The selector is nested too deeply to parse.", _outermost ?? string.Empty) { IsLimit = true };
 
 			_nesting++;
 		}
@@ -136,7 +136,7 @@ namespace Steverzag.PropertySelectors
 		internal static void Resume() => _nesting++;
 
 		private static SelectorParseException TooDeep(int maxDepth)
-			=> new($"The selector is nested more than {maxDepth} levels deep ({nameof(SelectorLimits)}.{nameof(MaxDepth)}).", _outermost ?? string.Empty) { IsLimit = true };
+			=> new(SelectorErrorCode.TooDeep, $"The selector is nested more than {maxDepth} levels deep ({nameof(SelectorLimits)}.{nameof(MaxDepth)}).", _outermost ?? string.Empty) { IsLimit = true };
 
 		internal static int Depth(PropertySelector? selector) => DepthWithin(selector, int.MaxValue - 1);
 

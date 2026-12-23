@@ -64,8 +64,8 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 			var body = literal[1..^1];
 
 			if (body.Replace("\"\"", string.Empty).Contains('"'))
-				throw new ArgumentException(
-					$"Invalid string literal {literal}: a '\"' inside a string must be doubled (\"\").", nameof(literal));
+				throw new CodedArgumentException(SelectorErrorCode.InvalidLiteral,
+					$"Invalid string literal {literal}: a '\"' inside a string must be doubled (\"\").");
 
 			return body.Replace("\"\"", "\"");
 		}
@@ -85,7 +85,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 
 				case 'l':
 					if (!isInteger)
-						throw new ArgumentException($"Invalid literal '{literal}': the 'L' suffix needs an integer.", nameof(literal));
+						throw new CodedArgumentException(SelectorErrorCode.InvalidLiteral, $"Invalid literal '{literal}': the 'L' suffix needs an integer.");
 					return long.TryParse(number, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var longValue)
 						? longValue
 						: throw OutOfRange(literal, "long");
@@ -105,7 +105,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 				: throw OutOfRange(literal, "long");
 		}
 
-		private static ArgumentException OutOfRange(string literal, string type)
-			=> new($"The literal '{literal}' does not fit in a {type}.", "selectorPart");
+		private static CodedArgumentException OutOfRange(string literal, string type)
+			=> new(SelectorErrorCode.InvalidLiteral, $"The literal '{literal}' does not fit in a {type}.");
 	}
 }

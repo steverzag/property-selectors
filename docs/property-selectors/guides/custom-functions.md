@@ -113,6 +113,8 @@ run twice.
   `null` then rather than guess.
 - **`Bind`**, which receives the arguments and returns the function that builds the expression from the target. It
   runs when the overload is resolved, so it can validate the arguments; an exception it throws is a parse error.
+  To choose its [code](../reference/errors-and-limits.md#error-codes), throw a `SelectorParseException` with `Code` set;
+  otherwise an `InvalidOperationException` is `TypeMismatch`, a `FormatException` is `InvalidLiteral` and the rest are `Other`.
 
 How overloads are chosen is in [how a selector resolves](../concepts/how-selectors-resolve.md#function-overloads).
 

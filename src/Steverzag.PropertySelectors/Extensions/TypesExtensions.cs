@@ -19,7 +19,7 @@ internal static class TypesExtensions
 			: Registration.SelectorRegistry.IsRegistered(propertyName) ? $" To call the function, write '{propertyName}()'."
 			: string.Empty;
 
-		return new($"Property '{propertyName}' was not found on type '{TypeDisplay.Name(type)}'.{hint}", propertyPath, offset, propertyName, innerException);
+		return new(SelectorErrorCode.UnknownProperty, $"Property '{propertyName}' was not found on type '{TypeDisplay.Name(type)}'.{hint}", propertyPath, offset, propertyName, innerException);
 	}
 
 	public static Type GetPropertyType(this Type rootType, PropertySelector propertySelector)
@@ -79,7 +79,7 @@ internal static class TypesExtensions
 			if (property is SelectorMemberProperty member)
 			{
 				if (member.Unavailable is { } reason)
-					throw new SelectorParseException(reason, propertyPath, offset, property.Name);
+					throw new SelectorParseException(SelectorErrorCode.PropertyNotAvailable, reason, propertyPath, offset, property.Name);
 				SelectorMembers.Cross(property.Name, propertyPath, offset);
 			}
 			source = (property, owner);
@@ -115,7 +115,7 @@ internal static class TypesExtensions
 
 		var name = segment[1..];
 		if (name.Length == 0 || name[0] == SelectorDefaults.PropertyNameEscape)
-			throw new SelectorParseException($"'{SelectorDefaults.PropertyNameEscape}' must be followed by a property name.", propertyPath, offset, SelectorDefaults.PropertyNameEscape.ToString());
+			throw new SelectorParseException(SelectorErrorCode.Syntax, $"'{SelectorDefaults.PropertyNameEscape}' must be followed by a property name.", propertyPath, offset, SelectorDefaults.PropertyNameEscape.ToString());
 
 		return name;
 	}

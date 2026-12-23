@@ -141,7 +141,7 @@ public class OrderByAscendingSelectorTests
         var parameters = new List<PropertySelector> { param1, param2 };
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => BuiltIn.Create(OrderByAscending.Function, parameters));
+        Assert.ThrowsAny<ArgumentException>(() => BuiltIn.Create(OrderByAscending.Function, parameters));
     }
 
     // ── Parsing and evaluation ──────────────────────────────────────────────

@@ -512,6 +512,75 @@ namespace Steverzag.PropertySelectors
 			return SelectorRegistry.With(this, sets, () => ParseWithActiveSets<T>(selector, names));
 		}
 
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T}(string)"/> does, and gives an invalid one's error as a value instead of throwing.
+		/// </summary>
+		/// <remarks>
+		/// It's for simpler code, not for speed: an invalid selector costs the same as with <see cref="Parse{T}(string)"/>.
+		/// The empty text, which <see cref="Parse{T}(string)"/> reads as the row itself, is an error here, and so is
+		/// <see langword="null"/>. What the app got wrong rather than the selector still throws.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="result">The parsed selector, or <see langword="null"/> if the text is invalid.</param>
+		/// <param name="error">What is wrong with the text, or <see langword="null"/> if it's valid.</param>
+		/// <returns><see langword="true"/> if the text is a valid selector.</returns>
+		public bool TryParse<T>([NotNullWhen(true)] string? selector, [NotNullWhen(true)] out PropertySelector<T>? result, [NotNullWhen(false)] out SelectorError? error)
+			=> TryParse(selector, SelectorNames.Empty, out result, out error);
+
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T}(string, SelectorNames)"/> does, and gives an invalid one's error as a value
+		/// instead of throwing. See <see cref="TryParse{T}(string, out PropertySelector{T}, out SelectorError)"/>.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use.</param>
+		/// <param name="result">The parsed selector, or <see langword="null"/> if the text is invalid.</param>
+		/// <param name="error">What is wrong with the text, or <see langword="null"/> if it's valid.</param>
+		/// <returns><see langword="true"/> if the text is a valid selector.</returns>
+		public bool TryParse<T>([NotNullWhen(true)] string? selector, SelectorNames names, [NotNullWhen(true)] out PropertySelector<T>? result, [NotNullWhen(false)] out SelectorError? error)
+		{
+			ArgumentNullException.ThrowIfNull(names);
+			return TryParse(selector, text => Parse<T>(text, names), out result, out error);
+		}
+
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T}(string, SelectorNames, FunctionSet[])"/> does, and gives an invalid one's error
+		/// as a value instead of throwing. See <see cref="TryParse{T}(string, out PropertySelector{T}, out SelectorError)"/>.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use; <see cref="SelectorNames.Empty"/> for none.</param>
+		/// <param name="result">The parsed selector, or <see langword="null"/> if the text is invalid.</param>
+		/// <param name="error">What is wrong with the text, or <see langword="null"/> if it's valid.</param>
+		/// <param name="sets">The function sets to turn on, from <see cref="SelectorRegistry.Set{TKey}"/>.</param>
+		/// <returns><see langword="true"/> if the text is a valid selector.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		public bool TryParse<T>([NotNullWhen(true)] string? selector, SelectorNames names, [NotNullWhen(true)] out PropertySelector<T>? result, [NotNullWhen(false)] out SelectorError? error, params FunctionSet[] sets)
+		{
+			ArgumentNullException.ThrowIfNull(names);
+			ArgumentNullException.ThrowIfNull(sets);
+			return TryParse(selector, text => Parse<T>(text, names, sets), out result, out error);
+		}
+
+		private static bool TryParse<T>(string? selector, Func<string, PropertySelector<T>> parse, out PropertySelector<T>? result, out SelectorError? error)
+		{
+			try
+			{
+				result = string.IsNullOrEmpty(selector)
+					? throw new SelectorParseException(SelectorErrorCode.Syntax, "The selector is empty.", string.Empty)
+					: parse(selector);
+				error = null;
+				return true;
+			}
+			catch (SelectorParseException e)
+			{
+				result = null;
+				error = new SelectorError(e);
+				return false;
+			}
+		}
+
 		internal PropertySelector<T> ParseWithActiveSets<T>(string selector, SelectorNames names)
 		{
 			var previous = _active;
@@ -664,7 +733,7 @@ namespace Steverzag.PropertySelectors
 					? $"Property '{property.Name}' on '{TypeDisplay.Name(type)}' is not allowed after '{from.Property.Name}'."
 					: $"Property '{property.Name}' on '{TypeDisplay.Name(type)}' is not allowed.";
 				throw TypesExtensions.PropertyNotFound(property.Name, type, propertyPath, offset,
-					new SelectorParseException(reason, propertyPath, offset, property.Name), source);
+					new SelectorParseException(SelectorErrorCode.UnknownProperty, reason, propertyPath, offset, property.Name), source);
 			}
 		}
 
@@ -677,7 +746,7 @@ namespace Steverzag.PropertySelectors
 		internal static void CheckFunction(string name, Type? pipedType, bool isBuiltIn, string selectorPart)
 		{
 			if (_active is { } policy && !policy.AllowsFunction(name, pipedType, isBuiltIn))
-				throw new SelectorParseException(NotAvailable(name, pipedType), selectorPart, 0, name);
+				throw new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, NotAvailable(name, pipedType), selectorPart, 0, name);
 		}
 
 		internal static Func<Expression, Expression>? RewriteOf(string name, Type? pipedType)

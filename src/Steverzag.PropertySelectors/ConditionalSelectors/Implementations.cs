@@ -78,8 +78,8 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 			for (var i = 0; i < (types.Count - 1) / 2; i++)
 			{
 				var match = 2 * i + 1;
-				if (ConditionUtils.Check(ConditionOperator.Equal, subject, types[0], arguments[match], types[match]) is { } detail)
-					throw new InvalidOperationException($"{SelectorDefaults.Switch}: match {i + 1} ('{Text(arguments[match])}') doesn't fit. {detail}");
+				if (ConditionUtils.Check(ConditionOperator.Equal, subject, types[0], arguments[match], types[match]) is { } error)
+					throw new CodedOperationException(error.Code, $"{SelectorDefaults.Switch}: match {i + 1} ('{Text(arguments[match])}') doesn't fit. {error.Detail}");
 			}
 
 			return Unify(SelectorDefaults.Switch, SwitchValues(arguments, types), HasSwitchElse(types.Count));

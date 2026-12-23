@@ -82,7 +82,7 @@ public class FirstElementSelectorTests
         var parameters = new List<PropertySelector> { param };
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => BuiltIn.Create(FirstElement.Function, parameters));
+        Assert.ThrowsAny<ArgumentException>(() => BuiltIn.Create(FirstElement.Function, parameters));
     }
 
     [Fact]

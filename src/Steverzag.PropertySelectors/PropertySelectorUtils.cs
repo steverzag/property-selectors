@@ -108,13 +108,13 @@ namespace Steverzag.PropertySelectors
 
 			var trimmed = name.TrimEnd();
 			if (trimmed.Length < name.Length && selectorPart.Length > name.Length)
-				return new SelectorParseException(
+				return new SelectorParseException(SelectorErrorCode.Syntax,
 					$"No space is allowed between a function and its '(': write '{trimmed}('.", selectorPart, trimmed.Length, name[trimmed.Length..]);
 
 			if (SelectorRegistry.SetNotOnWith(name) is { } set)
 			{
 				var reason = string.IsNullOrWhiteSpace(set.Hint) ? string.Empty : $" {set.Hint.Trim()}";
-				return new SelectorParseException($"'{name}' can't be used here.{reason}", selectorPart, 0, name);
+				return new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, $"'{name}' can't be used here.{reason}", selectorPart, 0, name);
 			}
 
 			var differentlyCased = SelectorRegistry.FindTokenIgnoringCase(name);
@@ -122,7 +122,7 @@ namespace Steverzag.PropertySelectors
 				: IsPropertyOf(scope, name) ? $" '{name}' is a property: write it without '()'."
 				: string.Empty;
 
-			return new SelectorParseException($"Unknown function '{name}'.{hint}", selectorPart, 0, name);
+			return new SelectorParseException(SelectorErrorCode.UnknownFunction, $"Unknown function '{name}'.{hint}", selectorPart, 0, name);
 		}
 
 		private static bool IsPropertyOf(Type? scope, string name)
@@ -137,7 +137,7 @@ namespace Steverzag.PropertySelectors
 		internal static void ValidatePropertyPath(string path)
 		{
 			if (path.Length > 0 && (char.IsDigit(path[0]) || (path[0] == '.' && path.Length > 1 && char.IsDigit(path[1]))))
-				throw new SelectorParseException(MalformedNumber(path), path, 0, path);
+				throw new SelectorParseException(SelectorErrorCode.InvalidLiteral, MalformedNumber(path), path, 0, path);
 
 			var segmentStart = 0;
 			for (var i = 0; i <= path.Length; i++)
@@ -153,18 +153,18 @@ namespace Steverzag.PropertySelectors
 		private static void ValidateName(string path, int start, int end)
 		{
 			if (start == end)
-				throw new SelectorParseException($"Empty property name: '.' must sit between two names.", path, start == path.Length ? start - 1 : start, ".");
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Empty property name: '.' must sit between two names.", path, start == path.Length ? start - 1 : start, ".");
 
 			var nameStart = start;
 			if (path[start] == SelectorDefaults.PropertyNameEscape)
 			{
 				nameStart++;
 				if (nameStart == end || path[nameStart] == SelectorDefaults.PropertyNameEscape)
-					throw new SelectorParseException($"'{SelectorDefaults.PropertyNameEscape}' must be followed by a property name.", path, start, SelectorDefaults.PropertyNameEscape.ToString());
+					throw new SelectorParseException(SelectorErrorCode.Syntax, $"'{SelectorDefaults.PropertyNameEscape}' must be followed by a property name.", path, start, SelectorDefaults.PropertyNameEscape.ToString());
 			}
 
 			if (char.IsDigit(path[nameStart]))
-				throw new SelectorParseException("A property name can't start with a digit.", path, nameStart, path[nameStart..end]);
+				throw new SelectorParseException(SelectorErrorCode.Syntax, "A property name can't start with a digit.", path, nameStart, path[nameStart..end]);
 
 			for (var i = nameStart; i < end; i++)
 			{
@@ -175,18 +175,18 @@ namespace Steverzag.PropertySelectors
 				if (c == '(')
 				{
 					if (nameStart > start || start == 0)
-						throw new SelectorParseException("'(' can't follow a property name: an escaped name is never a function.", path, i, "(");
+						throw new SelectorParseException(SelectorErrorCode.Syntax, "'(' can't follow a property name: an escaped name is never a function.", path, i, "(");
 
 					var function = path[start..];
-					throw new SelectorParseException(
+					throw new SelectorParseException(SelectorErrorCode.Syntax,
 						$"A function can't follow '.'. Write it after a pipe: '{path[..(start - 1)]}{SelectorDefaults.PropertyDelimiter}{function}'.",
 						path, start, path[start..i]);
 				}
 
 				if (char.IsWhiteSpace(c))
-					throw new SelectorParseException("A property name can't contain whitespace.", path, i, c.ToString());
+					throw new SelectorParseException(SelectorErrorCode.Syntax, "A property name can't contain whitespace.", path, i, c.ToString());
 
-				throw new SelectorParseException($"Unexpected character '{c}' in a property name.", path, i, c.ToString());
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected character '{c}' in a property name.", path, i, c.ToString());
 			}
 		}
 
@@ -208,13 +208,13 @@ namespace Steverzag.PropertySelectors
 		}
 
 		internal static SelectorParseException LiteralAfterPipe(string selectorPart)
-			=> new($"A literal can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.", selectorPart, 0, selectorPart);
+			=> new(SelectorErrorCode.Syntax, $"A literal can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.", selectorPart, 0, selectorPart);
 
 		internal static SelectorParseException NameAfterPipe(string selectorPart)
-			=> new($"A name can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.", selectorPart, 0, selectorPart);
+			=> new(SelectorErrorCode.Syntax, $"A name can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.", selectorPart, 0, selectorPart);
 
 		internal static SelectorParseException MemberAfterFunction(string selectorPart, string function, string member, int dotPosition)
-			=> new($"A member can't follow a function with '.'. Write it after a pipe: '{function}{SelectorDefaults.PropertyDelimiter}{member}'.", selectorPart, dotPosition, ".");
+			=> new(SelectorErrorCode.Syntax, $"A member can't follow a function with '.'. Write it after a pipe: '{function}{SelectorDefaults.PropertyDelimiter}{member}'.", selectorPart, dotPosition, ".");
 
 		internal static string FunctionName(string selectorPart)
 		{
@@ -233,14 +233,14 @@ namespace Steverzag.PropertySelectors
 
 			var endingParenthesesIndex = selector.LastIndexOf(')');
 			if (endingParenthesesIndex < startingParenthesesIndex)
-				throw new SelectorParseException("Unbalanced parentheses: 1 unclosed '('.", selector, startingParenthesesIndex, "(");
+				throw new SelectorParseException(SelectorErrorCode.Syntax, "Unbalanced parentheses: 1 unclosed '('.", selector, startingParenthesesIndex, "(");
 
 			var trailing = selector[(endingParenthesesIndex + 1)..];
 			if (trailing.StartsWith('.') && trailing.Length > 1)
 				throw MemberAfterFunction(selector, selector[..(endingParenthesesIndex + 1)], trailing[1..].Trim(), endingParenthesesIndex + 1);
 
 			if (!string.IsNullOrWhiteSpace(trailing))
-				throw new SelectorParseException($"Unexpected '{trailing.Trim()}' after the closing ')'.", selector, endingParenthesesIndex + 1 + (trailing.Length - trailing.TrimStart().Length), trailing.Trim());
+				throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected '{trailing.Trim()}' after the closing ')'.", selector, endingParenthesesIndex + 1 + (trailing.Length - trailing.TrimStart().Length), trailing.Trim());
 
 			var argumentsStart = startingParenthesesIndex + 1;
 			var innerParameters = selector[argumentsStart..endingParenthesesIndex];
@@ -285,7 +285,7 @@ namespace Steverzag.PropertySelectors
 				var offset = argumentsStart + start + (raw.Length - raw.TrimStart().Length);
 
 				if (text.Length == 0)
-					throw new SelectorParseException($"Empty argument {result.Count + 1}.", selector, argumentsStart + start, ",");
+					throw new SelectorParseException(SelectorErrorCode.Syntax, $"Empty argument {result.Count + 1}.", selector, argumentsStart + start, ",");
 
 				result.Add(parse(text, offset));
 			}

@@ -66,6 +66,9 @@ validation must pass against `1.0.0`.
   gives an `Expression<Func<T, TResult>>` and checks that the selector produces `TResult` (or converts to it without
   changing the query). `CreateLambda<T>` gives a `LambdaExpression` typed by the selector, for a result type known only
   at run time.
+- `SelectorPolicy.TryParse<T>` parses without throwing (decision 170): it gives the selector, or a `SelectorError` with the
+  `Code`, `Detail`, `Selector`, `Position` and `Token`, safe to send to a client. One overload for each of `Parse`'s.
+- `SelectorErrorCode`, the kind of error, on `SelectorError` and as `SelectorParseException.Code`.
 - `PropertySelector` binds from selector text by itself (decision 161): System.Text.Json reads and writes it
   (`PropertySelectorJsonConverter`, named on the type), configuration and MVC binding use its `TypeConverter`, and
   minimal APIs bind route and query values through `IParsable<PropertySelector>`. An invalid selector is a

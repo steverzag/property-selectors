@@ -171,7 +171,7 @@ namespace Steverzag.PropertySelectors
 		{
 			_depth++;
 			if (_active?.MaxDepth is { } max && _depth > max)
-				throw new SelectorParseException($"'{name}' is nested {_depth} members deep; at most {max} can be nested in one selector.", path, offset, name);
+				throw new SelectorParseException(SelectorErrorCode.TooDeep, $"'{name}' is nested {_depth} members deep; at most {max} can be nested in one selector.", path, offset, name);
 		}
 	}
 

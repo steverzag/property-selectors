@@ -89,13 +89,13 @@ namespace Steverzag.PropertySelectors
 		private static void CheckScope(string part)
 		{
 			if (!InScope)
-				throw new SelectorParseException(
+				throw new SelectorParseException(SelectorErrorCode.Syntax,
 					$"'{SelectorDefaults.ElementReference}' is the element of a collection, and works only inside the argument of a function that reads each element, such as {SelectorDefaults.FilterWhere}(), {SelectorDefaults.FilterAny}() or {SelectorDefaults.SumAggregateFunction}(): 'Lines{SelectorDefaults.PropertyDelimiter}{SelectorDefaults.FilterWhere}($.Quantity > 5)'.",
 					part, 0, SelectorDefaults.ElementReference.ToString());
 		}
 
 		internal static SelectorParseException AfterPipe(string part)
-			=> new($"'{SelectorDefaults.ElementReference}' can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.",
+			=> new(SelectorErrorCode.Syntax, $"'{SelectorDefaults.ElementReference}' can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.",
 				part, 0, SelectorDefaults.ElementReference.ToString());
 	}
 

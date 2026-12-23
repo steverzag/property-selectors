@@ -375,7 +375,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			var function = FunctionCatalog.FindWithActiveSets(token, piped ? target : null, piped) ?? throw PropertySelectorUtils.UnknownFunction(token);
 			if (piped && !policy.AllowsFunction(token, target, function.IsBuiltIn))
-				throw new SelectorParseException(SelectorPolicy.NotAvailable(token, target), token, 0, token);
+				throw new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, SelectorPolicy.NotAvailable(token, target), token, 0, token);
 
 			var argumentScope = !function.HasGenericForm ? null : function.Arguments switch
 			{
@@ -435,7 +435,7 @@ namespace Steverzag.PropertySelectors.Metadata
 				return Parse(policy, root, head);
 
 			_ = Parse(policy, root, text);
-			throw new SelectorParseException($"Empty part: '{text}' has nothing before its separator.", text, 0, text[..1]);
+			throw new SelectorParseException(SelectorErrorCode.Syntax, $"Empty part: '{text}' has nothing before its separator.", text, 0, text[..1]);
 		}
 
 		private static PropertySelector ParseAs<T>(SelectorPolicy policy, string text) => policy.ParseWithActiveSets<T>(text, SelectorNames.Active);

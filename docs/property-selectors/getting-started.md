@@ -79,6 +79,9 @@ A hidden member is reported exactly like a missing one, so a client can't learn 
 `SelectorParseException` (it derives from `ArgumentException`) and answer 400 with its `Detail`: the libraries write
 their messages for clients, and never include your data.
 
+Or use `policy.TryParse<Order>(clientText, out var selector, out var error)`, which gives a `SelectorError` with a code
+instead of throwing. See [errors and limits](reference/errors-and-limits.md#without-an-exception).
+
 Length and nesting are capped by `SelectorLimits` (2,000 characters, 32 levels by default), so a hostile selector can't
 exhaust the stack.
 

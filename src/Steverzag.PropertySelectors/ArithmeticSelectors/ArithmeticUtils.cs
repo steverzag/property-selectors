@@ -143,7 +143,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (FindNonNumericOperand(operation.LeftExpression, left.Type, operation.RightExpression, right?.Type) is not { } bad)
 				return;
 
-			throw new SelectorParseException(
+			throw new SelectorParseException(SelectorErrorCode.TypeMismatch,
 				NonNumericDetail(operation.Operator, bad.Operand, bad.Type, operation.LeftExpression, left.Type, operation.RightExpression, right?.Type),
 				ArithmeticOperationFormatter.Format(operation),
 				ArithmeticOperationFormatter.OperatorPosition(operation),
@@ -273,7 +273,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				var converted = Fit(literal.Value, target);
 				if (converted is null && Promote(literal.Value.GetType(), common!) is not null)
 					continue;
-				adapted[i] = literal.WithValue(converted ?? throw new InvalidOperationException(doesntFit(adapted[i], target)));
+				adapted[i] = literal.WithValue(converted ?? throw new CodedOperationException(SelectorErrorCode.InvalidLiteral, doesntFit(adapted[i], target)));
 			}
 			return adapted;
 		}

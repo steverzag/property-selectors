@@ -85,7 +85,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					'/' => new ArithmeticOperationToken(ArithmeticOperationTokenType.Divide, "/", _pos),
 					'(' => new ArithmeticOperationToken(ArithmeticOperationTokenType.LParen, "(", _pos),
 					')' => new ArithmeticOperationToken(ArithmeticOperationTokenType.RParen, ")", _pos),
-					_ => throw new SelectorParseException($"Unexpected character '{c}'.", _text, _pos, c.ToString())
+					_ => throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected character '{c}'.", _text, _pos, c.ToString())
 				});
 
 				_pos++;
@@ -102,9 +102,9 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			{
 				('|', '|') => Operator(ArithmeticOperationTokenType.Or, "||"),
 				('&', '&') => Operator(ArithmeticOperationTokenType.And, "&&"),
-				('&', _) => throw new SelectorParseException("'&' isn't an operator: write '&&'.", _text, _pos, "&"),
+				('&', _) => throw new SelectorParseException(SelectorErrorCode.Syntax, "'&' isn't an operator: write '&&'.", _text, _pos, "&"),
 				('=', '=') => Operator(ArithmeticOperationTokenType.Equal, "=="),
-				('=', _) => throw new SelectorParseException("'=' isn't an operator: write '==' to compare.", _text, _pos, "="),
+				('=', _) => throw new SelectorParseException(SelectorErrorCode.Syntax, "'=' isn't an operator: write '==' to compare.", _text, _pos, "="),
 				('!', '=') => Operator(ArithmeticOperationTokenType.NotEqual, "!="),
 				('!', _) => Operator(ArithmeticOperationTokenType.Not, "!"),
 				('<', '=') => Operator(ArithmeticOperationTokenType.LessOrEqual, "<="),
@@ -178,7 +178,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (char.IsLetter(c) || c is '_' or '@')
 				return ReadChain(start);
 
-			throw new SelectorParseException($"Unexpected character '{c}'.", _text, _pos, c.ToString());
+			throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected character '{c}'.", _text, _pos, c.ToString());
 		}
 
 		private void ReadNumber()
@@ -276,7 +276,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				next++;
 
 			if (next < _text.Length && _text[next] == '(')
-				throw new SelectorParseException(
+				throw new SelectorParseException(SelectorErrorCode.Syntax,
 					$"No space is allowed between a function and its '(': write '{_text[functionStart.._pos]}('.", _text, _pos, _text[_pos..next]);
 		}
 
