@@ -81,6 +81,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			ArithmeticOperator.Subtraction => '-',
 			ArithmeticOperator.Multiplication => '*',
 			ArithmeticOperator.Division => '/',
+			ArithmeticOperator.Modulo => '%',
 			_ => throw new NotSupportedException($"Operator {op}")
 		};
 	}

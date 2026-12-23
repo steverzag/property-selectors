@@ -3821,3 +3821,18 @@ or fail in SQL; by 164 that's noted, not worked around.
 - **Refusing a `ulong`:** no gain, the answer is known.
 **Consequence:** additive, for `1.1.0`. EF Core 10 translates it, except on a `decimal` in SQLite and an `sbyte` in PostgreSQL; by 164
 that's noted, not worked around.
+
+### 173: `%`, C#'s remainder, with `null` for a zero divisor (2026-12-22)
+**Status:** accepted (owner, 2026-12-22). Built 2026-12-22. Wish list item 26.
+**Context:** `Number % 2 == 0` had only a formula as a substitute, and only for integers. `%` was an error everywhere.
+**Decision:**
+1. `%` binds as `*` and `/`, left to right, and follows the arithmetic rules for types, literals, enums and refused pairs.
+2. The result has the sign of the left side, as in C#.
+3. A zero divisor gives `null` for every type, as for `/` (120, 142), so the result is nullable unless the divisor is a literal
+   other than zero.
+4. A policy names it `"%"`.
+**Considered:**
+- **C#'s `DivideByZeroException` and `NaN`:** one zero row would fail a whole query, and it would differ from `/`.
+- **A function `Mod(a, b)`:** a second way to write the same.
+**Consequence:** additive, for `1.1.0`. EF Core 10 writes `%` for every number on SQLite, SQL Server and PostgreSQL, but the last two don't
+have it for `double` and `float`; by 164 that's noted, not worked around.

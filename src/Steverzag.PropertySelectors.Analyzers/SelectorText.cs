@@ -128,7 +128,7 @@ namespace Steverzag.PropertySelectors.Analyzers
 				return null;
 			}
 
-			var mayBeArithmetic = text.IndexOfAny(new[] { '+', '-', '*', '/', '<', '>', '=', '!', '&' }) >= 0;
+			var mayBeArithmetic = text.IndexOfAny(new[] { '+', '-', '*', '/', '%', '<', '>', '=', '!', '&' }) >= 0;
 			var depth = 0;
 			var partStart = 0;
 
@@ -157,7 +157,7 @@ namespace Steverzag.PropertySelectors.Analyzers
 				if (c is '+' or '-' && IsExponentSign(text, i))
 					continue;
 
-				if (mayBeArithmetic && c is '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&')
+				if (mayBeArithmetic && c is '+' or '-' or '*' or '/' or '%' or '<' or '>' or '=' or '!' or '&')
 				{
 					isArithmetic = true;
 					return null;

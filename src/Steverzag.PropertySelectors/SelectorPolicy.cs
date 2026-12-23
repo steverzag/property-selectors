@@ -23,7 +23,7 @@ namespace Steverzag.PropertySelectors
 
 	/// <summary>A function or operator a selector uses, as a <see cref="SelectorPolicy"/> function rule sees it.</summary>
 	/// <param name="Name">
-	/// The function's name, such as <c>AddDays</c>, or the operator's symbol: <c>+</c>, <c>-</c>, <c>*</c>, <c>/</c>,
+	/// The function's name, such as <c>AddDays</c>, or the operator's symbol: <c>+</c>, <c>-</c>, <c>*</c>, <c>/</c>, <c>%</c>,
 	/// <c>==</c>, <c>!=</c>, <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c>, <c>&gt;=</c>, <c>&amp;&amp;</c>, <c>||</c> or <c>!</c>.
 	/// A unary minus is <c>-</c>.
 	/// </param>

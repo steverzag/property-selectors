@@ -31,7 +31,7 @@ namespace Steverzag.PropertySelectors
 			var previous = index - 1;
 			while (previous >= 0 && char.IsWhiteSpace(text[previous]))
 				previous--;
-			if (previous >= 0 && text[previous] is not ('(' or ',' or '|' or '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&'))
+			if (previous >= 0 && text[previous] is not ('(' or ',' or '|' or '+' or '-' or '*' or '/' or '%' or '<' or '>' or '=' or '!' or '&'))
 				return false;
 
 			var next = index + 1;
@@ -44,7 +44,7 @@ namespace Steverzag.PropertySelectors
 			if (c == '.')
 				return next + 1 < text.Length && (char.IsLetter(text[next + 1]) || text[next + 1] is '_' or SelectorDefaults.PropertyNameEscape);
 
-			return char.IsWhiteSpace(c) || c is ')' or ',' or '|' or '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&';
+			return char.IsWhiteSpace(c) || c is ')' or ',' or '|' or '+' or '-' or '*' or '/' or '%' or '<' or '>' or '=' or '!' or '&';
 		}
 
 		internal static PropertySelector Create<T>(string part)

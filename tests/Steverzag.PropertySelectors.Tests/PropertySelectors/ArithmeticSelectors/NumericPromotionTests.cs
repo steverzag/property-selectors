@@ -17,6 +17,7 @@ public class NumericPromotionTests
         public double Ratio { get; set; } = 0.5;
         public float Single { get; set; } = 2f;
         public bool Active { get; set; } = true;
+        public List<int> Numbers { get; set; } = [3, 4];
     }
 
     private static readonly Item Sample = new();
@@ -119,6 +120,83 @@ public class NumericPromotionTests
 
         Assert.Equal((SelectorErrorCode.TypeMismatch, detail), (generic.Code, generic.Detail));
         Assert.Equal((SelectorErrorCode.TypeMismatch, detail), (nonGeneric.Code, nonGeneric.Detail));
+    }
+
+    // ── The remainder (173) ─────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("Quantity % 4", typeof(int), "3")]
+    [InlineData("Quantity % -4", typeof(int), "3")]
+    [InlineData("-Quantity % 4", typeof(int), "-3")]
+    [InlineData("Quantity%4", typeof(int), "3")]
+    [InlineData("Tiny % 7", typeof(int), "4")]
+    [InlineData("Unsigned % 3", typeof(uint), "1")]
+    [InlineData("Unsigned % Quantity", typeof(long?), "4")]
+    [InlineData("Huge % 3", typeof(ulong), "2")]
+    [InlineData("Price % 2.5", typeof(decimal), "0.0")]
+    [InlineData("Price % Quantity", typeof(decimal?), "3")]
+    [InlineData("(Ratio + 7) % 2", typeof(double), "1.5")]
+    [InlineData("MaybePrice % 3", typeof(decimal?), "")]
+    [InlineData("1 + Quantity % 4 * 2", typeof(int), "7")]
+    [InlineData("Quantity * 2 % 4", typeof(int), "2")]
+    [InlineData("Quantity * (2 % 4)", typeof(int), "14")]
+    [InlineData("20 / Quantity % 4", typeof(int?), "2")]
+    [InlineData("Quantity % 2 == 1", typeof(bool), "True")]
+    [InlineData("Quantity % Zero", typeof(int?), "")]
+    [InlineData("Price % Zero", typeof(decimal?), "")]
+    [InlineData("Ratio % Zero", typeof(double?), "")]
+    [InlineData("Quantity % 0", typeof(int?), "")]
+    [InlineData("(Quantity % Zero)|Coalesce(9)", typeof(int), "9")]
+    public void TheRemainder_FollowsCSharp_AndAZeroDivisorGivesNull(string text, Type type, string expected)
+    {
+        Assert.Equal(type, ((PropertySelector<Item>)text).Type);
+        foreach (var generic in new[] { true, false })
+        {
+            Assert.Equal(type, Build(text, generic).Type);
+            Assert.Equal(expected, Convert.ToString(Evaluate(text, generic), System.Globalization.CultureInfo.InvariantCulture));
+
+            var written = Parse(text, generic).ToString();
+            Assert.Equal(expected, Convert.ToString(Evaluate(written, generic), System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    [Theory]
+    [InlineData("Active % 2", "'%' needs numeric operands: 'Active' is bool.")]
+    [InlineData("Price % Ratio", "'%' can't combine decimal and double without losing values: 'Price' is decimal and 'Ratio' is double. Cast the decimal one: 'Price|ToDouble()'.")]
+    public void TheRemainder_RefusesWhatTheOtherOperatorsDo(string text, string detail)
+    {
+        foreach (var generic in new[] { true, false })
+            Assert.Equal(detail, Rejected(text, generic).Detail);
+    }
+
+    [Theory]
+    [InlineData("Numbers|Any($ % 2 == 0)", true)]
+    [InlineData("Numbers|All($%2==0)", false)]
+    [InlineData("Numbers|Sum($root.Quantity%$)", 4)]
+    public void TheRemainder_WorksOnAnElement(string text, object expected)
+    {
+        foreach (var generic in new[] { true, false })
+            Assert.Equal(expected, Evaluate(text, generic));
+    }
+
+    [Fact]
+    public void APolicy_NamesTheRemainderByItsSymbol()
+    {
+        var policy = SelectorPolicy.All.ExceptFunctions(f => f.Name == "%");
+
+        Assert.False(policy.TryParse<Item>("Quantity % 2", out _, out var error));
+        Assert.Equal((SelectorErrorCode.FunctionNotAvailable, 9), (error.Code, error.Position));
+        Assert.True(policy.TryParse<Item>("Quantity / 2", out _, out _));
+    }
+
+    [Theory]
+    [InlineData("Quantity %")]
+    [InlineData("% 2")]
+    [InlineData("Quantity % % 2")]
+    public void TheRemainder_NeedsBothOperands(string text)
+    {
+        foreach (var generic in new[] { true, false })
+            Assert.Equal(SelectorErrorCode.Syntax, Rejected(text, generic).Code);
     }
 
     // ── A literal takes the other operand's type (103.4) ────────────────

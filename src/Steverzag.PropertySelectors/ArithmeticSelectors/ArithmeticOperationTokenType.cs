@@ -7,6 +7,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		Minus,
 		Multiply,
 		Divide,
+		Modulo,
 		LParen,
 		RParen,
 		Pipe,

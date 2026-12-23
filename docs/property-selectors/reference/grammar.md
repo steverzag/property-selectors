@@ -67,7 +67,7 @@ and        = equality , { "&&" , equality } ;
 equality   = relational , [ ( "==" | "!=" ) , relational ] ;   (* not chained: a == b == c is rejected *)
 relational = sum , [ ( "<" | ">" | "<=" | ">=" ) , sum ] ;  (* not chained: a < b < c is rejected *)
 sum        = product , { ( "+" | "-" ) , product } ;
-product    = unary , { ( "*" | "/" ) , unary } ;
+product    = unary , { ( "*" | "/" | "%" ) , unary } ;
 unary      = ( "-" | "!" ) , unary | primary ;
 primary    = group , { "|" , step } | operand ;
 group      = "(" , or , ")" ;
@@ -84,7 +84,7 @@ named `First`. Date and time literals are functions (`DateTime("…")`), so they
 ## Which rule applies
 
 1. **A selector that is exactly a number literal is that literal**, so `-3` and `1e-3` aren't arithmetic.
-2. **A selector is an expression** (arithmetic or a condition) when it has a `+`, `-`, `*`, `/`, `<`, `>`, `=`, `!`,
+2. **A selector is an expression** (arithmetic or a condition) when it has a `+`, `-`, `*`, `/`, `%`, `<`, `>`, `=`, `!`,
    `&` or `||` outside quoted strings and parentheses, or when it starts with `(`. `AddDays(Created, -3)` isn't
    arithmetic: the `-` is inside parentheses.
 3. **Otherwise it's a chain**, split at every `|` outside quoted strings and parentheses. Each part is, in order:
@@ -107,7 +107,7 @@ named `First`. Date and time literals are functions (`DateTime("…")`), so they
 | tightest | `.` | member access inside one path |
 | | `\|` | `A + B\|Round()` is `A + (B\|Round())`; `-Age\|Sqrt()` is `-(sqrt(Age))` |
 | | unary `-` `!` | `--3` is `3`; `!A && B` is `(!A) && B` |
-| | `*` `/` | left-associative |
+| | `*` `/` `%` | left-associative |
 | | `+` `-` | left-associative: `Amount - 3 - 2` is `(Amount - 3) - 2` |
 | | `<` `>` `<=` `>=` | not chained |
 | | `==` `!=` | not chained; a comparison inside a comparison needs parentheses: `(A < 1) == B` |
@@ -133,9 +133,9 @@ whitespace is rejected (it's an empty part), while the empty string is the root 
 | Function | `Name(arg, …)`, or `Name()` with no arguments. Arguments are selectors themselves. A function gets its subject from the pipe or from its first argument; see [piped and static forms](#piped-and-static-forms). | `Substring(0, 3)`, `Price\|Round(2)`, `UtcNow()` |
 | Number literal | Read with the invariant culture. An integer is `int`, or `long` if it doesn't fit. A `.` or an exponent makes it `double`. The suffix `L` gives `long` and `m` gives `decimal`. A minus sign in front of a number is part of it. A number that doesn't fit its type is rejected. Next to another value, a literal takes that value's type: see [numbers](#numbers). | `55`, `-3`, `1.5`, `1e-3`, `5L`, `9.99m` |
 | Boolean literal | `true` / `false`, in any case. A property with one of these names is written `@True`. | `true` |
-| String literal | `"quoted string"`. Everything between the quotes is text, including `\| + - * / ( ) , $ :`. Write a `"` inside as `""`. | `"Hi"`, `"n/a"`, `"say ""hi"""` |
+| String literal | `"quoted string"`. Everything between the quotes is text, including `\| + - * / % ( ) , $ :`. Write a `"` inside as `""`. | `"Hi"`, `"n/a"`, `"say ""hi"""` |
 | Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC); on PostgreSQL write it with `Z`, since Npgsql only writes a UTC `DateTime` to a `timestamp with time zone`. A `DateTimeOffset` needs `Z` or an offset, and keeps the offset. | `DateTime("2025-01-31T08:30:00")`, `DateTimeOffset("2025-01-31T08:30:00+02:00")`, `DateOnly("2025-01-31")`, `TimeOnly("08:30")` |
-| Arithmetic | `+ - * /`, unary `-`, parentheses. Operands are paths, literals, functions or chains; `\|` binds tighter than every operator. Any operand can be piped, a literal too (`Age + 2\|Pow(3)`). A parenthesized group can start a chain. A function's `(` is never a group: `Round(Price) * 2` multiplies the function's result. Operands must be numeric; dates go through the date functions. Types: see [numbers](#numbers). | `Amount - 3 - 2`, `(Age + 1)\|Round()` |
+| Arithmetic | `+ - * / %`, unary `-`, parentheses. Operands are paths, literals, functions or chains; `\|` binds tighter than every operator. Any operand can be piped, a literal too (`Age + 2\|Pow(3)`). A parenthesized group can start a chain. A function's `(` is never a group: `Round(Price) * 2` multiplies the function's result. Operands must be numeric; dates go through the date functions. Types: see [numbers](#numbers). | `Amount - 3 - 2`, `(Age + 1)\|Round()` |
 | Condition | Comparisons and logic, giving a `bool`. See [conditions](#conditions). | `Price > Cost && !IsArchived` |
 | Reference | `:name`, a value the caller supplies when it parses. See [names the caller supplies](../guides/names-and-members.md). | `Quantity / :total * 100` |
 
@@ -309,6 +309,9 @@ Numbers combine as in C#:
   failed query. So a division's type is nullable (`Price / Quantity` is `decimal?`), unless it divides by a literal
   other than zero (`Quantity / 2` stays `int`). Write `(Price / Quantity)|Coalesce(0)` for a default. It covers `double`
   too, where C# gives `Infinity` or `NaN`: SQL Server and PostgreSQL fail the query there, and JSON can't carry either.
+- **`%` is C#'s remainder**, with the sign of its left side: `-7 % 3` is `-1`. So test for an odd number with
+  `Number % 2 != 0`; `== 1` misses the negative ones. A zero divisor gives `null`, as for `/`. SQL Server and PostgreSQL have no `%` for a
+  `double` or `float`, so the query fails there. In a URL, write `%` as `%25`.
 
 ## Conditions
 

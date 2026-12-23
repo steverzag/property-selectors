@@ -25,7 +25,7 @@ public class AgreementTests
         "Linez|Sum(Quantity)", "Sum", "Count", "@Nope", "Lines|Summ(Quantity)", "Lines|sum(Quantity)", "Total|Discount(5)",
         "Lines|First()|Product", "Lines|First()|Nope", "Nope + 1", "Tags.Length", "Number.Length", "Customer.Address",
         "Lines.Product", "Customer.Orders|Count()", "Lines|OrderBy(Quantity)|First()|Product.Sku", "Paid && Total > 3",
-        "Paid || Total > 3", "!Paid", "Total-1", "Total - -1", "2e-3", "Id|ToText()", "Lines.Quantity|Sum()",
+        "Paid || Total > 3", "!Paid", "Total-1", "Total - -1", "Id % 2 == 0", "Id%2", "Lines|Any($.Quantity%2==0)", "Id %", "% 2", "Custmer % 2", "2e-3", "Id|ToText()", "Lines.Quantity|Sum()",
         "$root", "$root.Total", "$root.Nope", "$root|Total", "$root.Lines|Count()", "Lines|Any(Quantity > $root.Total)",
         "Lines|$root", "Lines|Take(2)", "Lines|DistinctBy(Quantity)", "Lines|Select(Quantity * 2)",
         ":name", "$", "$.Id", "Id:", "Customer..Name", ".Id", "Id.", "1Id", "Customer.1Name", "@", "@@Id", "Id Id",
@@ -43,7 +43,7 @@ public class AgreementTests
         [
             "Id", "Customer", "Name", "Lines", "Quantity", "Product", "Total", "Priority", "Delivery", "City", "Tags", "Paid",
             "Custmer", "Nme", "Value", "Count", "Sum", "Summ", "First", "Where", "Any", "Round", "If",
-            ".", ".", "|", "|", "(", ")", "()", "\"", "\"x\"", ",", " ", "+", "-", "*", "==", "<", "&&", "||", "!",
+            ".", ".", "|", "|", "(", ")", "()", "\"", "\"x\"", ",", " ", "+", "-", "*", "%", "==", "<", "&&", "||", "!",
             "$", ":", "@", "1", "2.5", "e",
         ];
 

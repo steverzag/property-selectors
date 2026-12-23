@@ -62,7 +62,7 @@ With valid arguments, a match parses and declares the result type it reports.
 `OperatorMatch` with its `Text` and `Kind` (`Arithmetic`, `Comparison`, `Logical`):
 
 ```csharp
-OperatorCatalog.After(typeof(decimal), policy);   // + - * /  == != < > <= >=
+OperatorCatalog.After(typeof(decimal), policy);   // + - * / %  == != < > <= >=
 OperatorCatalog.After(typeof(string), policy);    // == !=
 ```
 
@@ -122,7 +122,7 @@ policy.Complete<Product>("");          // the root's members (and Count(), Sum(â
   offered; `Argument` still names the function, so a UI can offer a date picker inside `DateTime("`.
 - **Operators.** When the text ends with a whole operand whose type is known, `Operators` lists the operators that can
   follow it, adjusted to where the operand sits: after a comparison, no comparison is offered (`Price > 1` offers
-  `+ - * /` and `&& ||`); `&&` and `||` are offered once the expression so far is a `bool`; nothing is offered while a
+  `+ - * / %` and `&& ||`); `&&` and `||` are offered once the expression so far is a `bool`; nothing is offered while a
   name is half typed, after an operator, on a collection, or for an operand the policy hides.
 - `policy.Complete(Type root, text)` is the same for a root known only at run time. `Complete` never sees a
   [function set](custom-functions.md#function-sets); `CompleteWith<T>(text, sets)` does.

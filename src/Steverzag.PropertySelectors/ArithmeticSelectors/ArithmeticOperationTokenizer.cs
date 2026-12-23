@@ -83,6 +83,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					'-' => new ArithmeticOperationToken(ArithmeticOperationTokenType.Minus, "-", _pos),
 					'*' => new ArithmeticOperationToken(ArithmeticOperationTokenType.Multiply, "*", _pos),
 					'/' => new ArithmeticOperationToken(ArithmeticOperationTokenType.Divide, "/", _pos),
+					'%' => new ArithmeticOperationToken(ArithmeticOperationTokenType.Modulo, "%", _pos),
 					'(' => new ArithmeticOperationToken(ArithmeticOperationTokenType.LParen, "(", _pos),
 					')' => new ArithmeticOperationToken(ArithmeticOperationTokenType.RParen, ")", _pos),
 					_ => throw new SelectorParseException(SelectorErrorCode.Syntax, $"Unexpected character '{c}'.", _text, _pos, c.ToString())
@@ -254,7 +255,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					parenDepth++;
 					hasArguments = true;
 				}
-				else if (c is '+' or '-' or '*' or '/' or '(' or ')' || IsConditionOperatorStart(c))
+				else if (c is '+' or '-' or '*' or '/' or '%' or '(' or ')' || IsConditionOperatorStart(c))
 				{
 					break;
 				}

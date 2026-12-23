@@ -217,7 +217,7 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 		internal static int Of(ArithmeticOperator op) => op switch
 		{
 			ArithmeticOperator.Addition or ArithmeticOperator.Subtraction => 5,
-			ArithmeticOperator.Multiplication or ArithmeticOperator.Division => 6,
+			ArithmeticOperator.Multiplication or ArithmeticOperator.Division or ArithmeticOperator.Modulo => 6,
 			_ => Unary
 		};
 	}

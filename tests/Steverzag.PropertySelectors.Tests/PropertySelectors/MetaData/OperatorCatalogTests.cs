@@ -25,7 +25,7 @@ public class OperatorCatalogTests
         public List<int> Numbers { get; set; } = [];
     }
 
-    private static readonly string[] Arithmetic = ["+", "-", "*", "/"];
+    private static readonly string[] Arithmetic = ["+", "-", "*", "/", "%"];
     private static readonly string[] Equality = ["==", "!="];
     private static readonly string[] Comparisons = ["==", "!=", "<", ">", "<=", ">="];
     private static readonly string[] Logical = ["&&", "||"];
@@ -64,25 +64,25 @@ public class OperatorCatalogTests
     }
 
     [Theory]
-    [InlineData("Price", new[] { "+", "-", "*", "/", "==", "!=", "<", ">", "<=", ">=" })]
-    [InlineData("Price ", new[] { "+", "-", "*", "/", "==", "!=", "<", ">", "<=", ">=" })]
+    [InlineData("Price", new[] { "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=" })]
+    [InlineData("Price ", new[] { "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=" })]
     [InlineData("Name", new[] { "==", "!=" })]
     [InlineData("IsActive", new[] { "==", "!=", "&&", "||" })]
     [InlineData("IsGift", new[] { "==", "!=" })]
     [InlineData("Customer", new[] { "==", "!=" })]
     [InlineData("Customer.Name", new[] { "==", "!=" })]
-    [InlineData("Numbers|Count()", new[] { "+", "-", "*", "/", "==", "!=", "<", ">", "<=", ">=" })]
-    [InlineData("Round(Price, 2)", new[] { "+", "-", "*", "/", "==", "!=", "<", ">", "<=", ">=" })]
+    [InlineData("Numbers|Count()", new[] { "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=" })]
+    [InlineData("Round(Price, 2)", new[] { "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=" })]
     [InlineData("(Price > 1)", new[] { "==", "!=", "&&", "||" })]
     [InlineData("!IsActive", new[] { "==", "!=", "&&", "||" })]
     public void Completions_OfferTheOperatorsAfterAWholeOperand(string text, string[] expected)
         => Assert.Equal(expected, Texts(SelectorPolicy.All.Complete<Product>(text).Operators));
 
     [Theory]
-    [InlineData("Price > 1", new[] { "+", "-", "*", "/", "&&", "||" })]
-    [InlineData("Price > Price + 1", new[] { "+", "-", "*", "/", "&&", "||" })]
+    [InlineData("Price > 1", new[] { "+", "-", "*", "/", "%", "&&", "||" })]
+    [InlineData("Price > Price + 1", new[] { "+", "-", "*", "/", "%", "&&", "||" })]
     [InlineData("Name == \"a\"", new[] { "&&", "||" })]
-    [InlineData("Price > 1 && Price", new[] { "+", "-", "*", "/", "==", "!=", "<", ">", "<=", ">=" })]
+    [InlineData("Price > 1 && Price", new[] { "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=" })]
     [InlineData("Price > 1 && Name", new[] { "==", "!=" })]
     [InlineData("Price > 1 && IsActive", new[] { "==", "!=", "&&", "||" })]
     [InlineData("Stock == null", new[] { "&&", "||" })]
@@ -105,7 +105,7 @@ public class OperatorCatalogTests
     {
         var next = SelectorPolicy.All.Complete<Product>("IsGift|Coalesce(Price > 1");
 
-        Assert.Equal(["+", "-", "*", "/", "&&", "||"], Texts(next.Operators));
+        Assert.Equal(["+", "-", "*", "/", "%", "&&", "||"], Texts(next.Operators));
     }
 
     [Fact]

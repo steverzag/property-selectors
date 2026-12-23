@@ -100,7 +100,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				return null;
 
 			var nullable = NullPropagation.IsNullableValue(left) || NullPropagation.IsNullableValue(right)
-				|| (operation.Operator == ArithmeticOperator.Division && GuardsDivision(operation.RightExpression!));
+				|| (operation.Operator is ArithmeticOperator.Division or ArithmeticOperator.Modulo && GuardsDivision(operation.RightExpression!));
 			return nullable ? typeof(Nullable<>).MakeGenericType(common) : common;
 		}
 

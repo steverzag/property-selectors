@@ -85,7 +85,7 @@ SelectorPolicy.All.OnlyFunctions(f => f.Name is "Round" or "Sum" or "+" or "-");
 - The rule receives a `FunctionContext`: the `Name`, the `PipedType` (the type of the value the function works on) and
   `IsBuiltIn`.
 - Operators go through the same rules, named by their symbol (`"/"`, `"=="`), with the left operand's type as
-  `PipedType`.
+  `PipedType`. Each symbol is its own rule: hiding `"/"` leaves `"%"`.
 - A hidden function is reported as not available for that type: "'AddDays' isn't available for a DateTimeOffset
   value." Completion, `FunctionCatalog.After(type, policy)`, `OperatorCatalog.After(type, policy)` and QueryShaper's
   descriptions leave it out.

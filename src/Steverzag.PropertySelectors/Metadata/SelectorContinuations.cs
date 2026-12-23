@@ -208,7 +208,7 @@ namespace Steverzag.PropertySelectors.Metadata
 							level.ExpressionStart = i + 1;
 						}
 						break;
-					case '+' or '-' or '*' or '/':
+					case '+' or '-' or '*' or '/' or '%':
 						if (!IsExponentSign(text, i))
 							level.Start = i + 1;
 						break;
@@ -456,7 +456,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		}
 
 		private static bool IsTokenDelimiter(char c) =>
-			char.IsWhiteSpace(c) || c is '|' or '.' or '(' or ')' or ',' or '"' or '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&';
+			char.IsWhiteSpace(c) || c is '|' or '.' or '(' or ')' or ',' or '"' or '+' or '-' or '*' or '/' or '%' or '<' or '>' or '=' or '!' or '&';
 
 		private static bool IsExponentSign(string text, int i)
 		{

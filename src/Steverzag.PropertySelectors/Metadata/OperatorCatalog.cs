@@ -27,7 +27,7 @@ namespace Steverzag.PropertySelectors.Metadata
 	public static class OperatorCatalog
 	{
 		private static readonly OperatorMatch[] Arithmetic =
-			[.. new[] { "+", "-", "*", "/" }.Select(text => new OperatorMatch(text, OperatorKind.Arithmetic))];
+			[.. new[] { "+", "-", "*", "/", "%" }.Select(text => new OperatorMatch(text, OperatorKind.Arithmetic))];
 
 		private static readonly OperatorMatch[] Equality =
 			[new("==", OperatorKind.Comparison), new("!=", OperatorKind.Comparison)];

@@ -93,12 +93,12 @@ public class ParserPropertyTests
         "Unknown",
     ];
 
-    private static readonly string[] Operators = ["+", "-", "*", "/", "==", "!=", "<", ">", "<=", ">=", "&&", "||"];
+    private static readonly string[] Operators = ["+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "&&", "||"];
 
     private static readonly string[] Tokens =
     [
         .. Paths, .. Literals, .. Functions, .. Operators, "(", ")", "|", ".", ",", "\"", "@", "$", "$root", "$root.Name", ":", ":n", "!", "=",
-        "&", " ", "  ", "\t", "\\", "[", "]", "{", "}", "'", "?", "#", "%", "^", "~", "é", "€", "\0", "\uD800",
+        "&", " ", "  ", "\t", "\\", "[", "]", "{", "}", "'", "?", "#", "^", "~", "é", "€", "\0", "\uD800",
     ];
 
     private static Gen<string> Grammar(int depth)
