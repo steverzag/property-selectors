@@ -3881,3 +3881,26 @@ two get a parameter for each value.
 - **A `Type` parameter, or "any number":** `selector.Type` answers both. They can be added.
 - **The non-generic form:** it knows its type only when built.
 **Consequence:** additive under 032.3.
+
+### 176: `GetMemberReads` lists the members a selector's text reads (2026-12-23)
+**Status:** accepted (owner, 2026-12-23). Built 2026-12-23. Wish list item 9.
+**Context:** an app that audits columns, or loads what an in-memory selector needs, had to read the text or the built expression. Conditions
+and `$root` make the first hard; the second also has what null handling and functions add.
+**Decision:**
+1. `SelectorExpressions.GetMemberReads<T>(selector)` gives a list of `SelectorMemberRead`: `Property`, and `Path` from the root.
+2. Every step of a written path is listed once, in the order it's first read, including conditions, arguments and both branches of an
+   `If`. A path inside a condition continues its collection's.
+3. `Path` is `null` when the value doesn't come from one place in the root: an `If` between two objects, a name, a function's result.
+4. What the caller supplied isn't opened: names, members (listed as themselves) and function lambdas. It's the line the
+   policy rules draw: they check what the text says.
+5. A hidden member can't appear, since the selector wouldn't parse.
+**How:** the one place that turns a written path into properties records them while the expression is built. A lambda's parameter is traced
+to its collection in the built expression afterwards.
+**Considered:**
+- **Walking the finished expression only:** it lists `.Value` and date parts nobody wrote, and loses the caller's members, which are
+  replaced by their expression.
+- **Properties without paths:** enough for an audit, not for `Include`.
+- **Only navigations:** what is one is the EF Core model's to say, and the library doesn't depend on it.
+- **The non-generic form:** it has no root type until it's converted.
+**Consequence:** additive under 032.3. A custom function that builds an argument from its own selector text has that text's members
+listed too.

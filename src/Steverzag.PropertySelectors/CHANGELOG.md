@@ -17,6 +17,8 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - `SelectorPolicy.Parse<T, TResult>` and `TryParse<T, TResult>`, with the same overloads as `Parse<T>` and `TryParse<T>`, and
   `SelectorNames.Parse<T, TResult>` (decision 175): they refuse a selector that gives another type, with the new code
   `SelectorErrorCode.ResultType`, so a filter that isn't a condition is an error when it's parsed.
+- `SelectorExpressions.GetMemberReads<T>` and `SelectorMemberRead` (decision 176): the members a selector's text reads, each with its
+  path from the root, for an audit or to load what a selector run in memory needs.
 
 ## [1.1.0] - 2026-12-22
 

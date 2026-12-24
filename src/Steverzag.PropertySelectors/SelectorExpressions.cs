@@ -214,6 +214,35 @@ namespace Steverzag.PropertySelectors
 			return Expression.Lambda<Func<T, TResult>>(body, parameter);
 		}
 
+		/// <summary>
+		/// Lists the members the selector's text reads, each with its path from the object the selector starts from, for an
+		/// audit, for loading what an in-memory selector needs, or to know which types a cached result depends on.
+		/// </summary>
+		/// <remarks>
+		/// Every step of a path is a member of its own, listed once, in the order it's first read. Conditions, arguments and
+		/// both branches of an <c>If</c> count, whether or not a given row reaches them. What a built-in function reads by
+		/// itself doesn't, nor does what is inside an expression the caller supplied: a <see cref="SelectorNames"/> name, a
+		/// member from <see cref="SelectorMembers"/> (listed as that member) or a function's own lambda. A selector that gives
+		/// a whole object lists that object, not its members.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="selector">The selector.</param>
+		/// <returns>The members, or an empty list for a selector that reads none.</returns>
+		/// <exception cref="ArgumentNullException"><paramref name="selector"/> is <see langword="null"/>.</exception>
+		/// <example>
+		/// <code>
+		/// var reads = SelectorExpressions.GetMemberReads&lt;Order&gt;("Lines|Where(Returned)|Sum(Quantity)");
+		/// var paths = reads.Select(read => read.Path); // Lines, Lines.Returned, Lines.Quantity
+		/// </code>
+		/// </example>
+		public static IReadOnlyList<SelectorMemberRead> GetMemberReads<T>(PropertySelector<T> selector)
+		{
+			ArgumentNullException.ThrowIfNull(selector);
+
+			var root = Expression.Parameter(typeof(T), "x");
+			return MemberReadRecorder.Record(root, () => CreateMemberAccess(root, selector));
+		}
+
 		internal static bool CanGive(Type type, Type resultType)
 			=> type == resultType || (type.IsValueType ? Nullable.GetUnderlyingType(resultType) == type : resultType.IsAssignableFrom(type));
 
@@ -240,6 +269,7 @@ namespace Steverzag.PropertySelectors
 					first = false;
 				}
 
+				MemberReadRecorder.Built(memberAccess);
 				return memberAccess;
 			}
 			finally
@@ -343,6 +373,7 @@ namespace Steverzag.PropertySelectors
 				}
 
 				Expression property = propertyInfo is SelectorMemberProperty member ? member.Build(current) : Expression.Property(current, propertyInfo);
+				MemberReadRecorder.Read(current, propertyInfo, property);
 				memberMayBeNull = propertyInfo is SelectorMemberProperty { MayBeNull: true };
 				var propertyType = property.Type;
 
