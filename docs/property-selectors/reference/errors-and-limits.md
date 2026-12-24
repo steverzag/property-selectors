@@ -49,6 +49,18 @@ if (!policy.TryParse<Order>(text, out var selector, out var error))
 - To check a selector with no policy, use `SelectorPolicy.All`. The non-generic form has no `TryParse` with an error, since
   it finds unknown properties and wrong types only when the expression is built.
 
+### A result of a given type
+
+`Parse<T, TResult>` and `TryParse<T, TResult>` also check what the selector gives (decision 175), with an overload for each of
+`Parse<T>`'s. A mismatch has the code `ResultType`: "The selector must give bool, and 'Name' gives string."
+
+- **They take what `CreateLambda<T, TResult>` takes,** so the lambda can always be built: the type itself, a value type for its
+  nullable form (`decimal` for `decimal?`), and a derived type for a base type or an interface.
+- **A number isn't widened:** `Quantity * 2` is an `int`, not a `decimal`. Write `Quantity * 2m` or `Quantity|ToDecimal()`.
+- **A `bool?` isn't a `bool`:** the error says to write `Flagged == true` or `Flagged != false`.
+- **The empty text is an error** in both.
+- For a type known only at run time, or a rule such as "any number", parse with `Parse<T>` and look at `selector.Type`.
+
 ### Error codes
 
 `SelectorErrorCode` lets an app act on an error, or show its own text, without reading the message. Which code an error
@@ -66,6 +78,7 @@ System.Text.Json writes the name.
 | `InvalidLiteral` | A written value isn't valid: a number, a date, an enum's name, a `Guid`, a negative `Take`. |
 | `ArgumentCount` | A function doesn't take that many arguments. |
 | `TypeMismatch` | A piped value, an argument or an operand has a type that doesn't fit. |
+| `ResultType` | The selector is valid but gives [another type](#a-result-of-a-given-type) than the one asked for. |
 | `TooLong`, `TooDeep` | Over a [limit](#limits). |
 | `Other` | Anything else, such as an error from a custom function. |
 

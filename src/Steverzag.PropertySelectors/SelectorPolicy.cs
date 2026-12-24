@@ -513,6 +513,77 @@ namespace Steverzag.PropertySelectors
 		}
 
 		/// <summary>
+		/// Parses a selector as <see cref="Parse{T}(string)"/> does, and checks that it gives a <typeparamref name="TResult"/>.
+		/// </summary>
+		/// <remarks>
+		/// It takes the types <see cref="SelectorExpressions.CreateLambda{T, TResult}(PropertySelector{T}, string)"/> takes, so the lambda
+		/// can always be built: <typeparamref name="TResult"/> itself, the value type when it's the nullable form (<c>decimal</c> for
+		/// <c>decimal?</c>), and a type derived from it when it's a reference type. A number isn't widened: an <c>int</c> isn't a
+		/// <c>long</c>. The empty text, which <see cref="Parse{T}(string)"/> reads as the row itself, is an error.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <returns>The parsed selector.</returns>
+		/// <exception cref="SelectorParseException">
+		/// The text is empty or an invalid selector, or the selector gives another type (<see cref="SelectorErrorCode.ResultType"/>).
+		/// </exception>
+		/// <example>
+		/// <code>
+		/// var filter = policy.Parse&lt;Order, bool&gt;("Total > 100"); // "Total" alone is an error
+		/// var orders = db.Orders.Where(SelectorExpressions.CreateLambda&lt;Order, bool&gt;(filter));
+		/// </code>
+		/// </example>
+		public PropertySelector<T> Parse<T, TResult>(string selector) => Parse<T, TResult>(selector, SelectorNames.Empty);
+
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T}(string, SelectorNames)"/> does, and checks that it gives a
+		/// <typeparamref name="TResult"/>. See <see cref="Parse{T, TResult}(string)"/>.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use.</param>
+		/// <returns>The parsed selector.</returns>
+		/// <exception cref="SelectorParseException">
+		/// The text is empty or an invalid selector, or the selector gives another type (<see cref="SelectorErrorCode.ResultType"/>).
+		/// </exception>
+		public PropertySelector<T> Parse<T, TResult>(string selector, SelectorNames names)
+			=> Giving<T, TResult>(selector, Parse<T>(NotEmpty(selector), names));
+
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T}(string, SelectorNames, FunctionSet[])"/> does, and checks that it gives a
+		/// <typeparamref name="TResult"/>. See <see cref="Parse{T, TResult}(string)"/>.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use.</param>
+		/// <param name="sets">The function sets to turn on, from <see cref="SelectorRegistry.Set{TKey}"/>.</param>
+		/// <returns>The parsed selector.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		/// <exception cref="SelectorParseException">
+		/// The text is empty or an invalid selector, or the selector gives another type (<see cref="SelectorErrorCode.ResultType"/>).
+		/// </exception>
+		public PropertySelector<T> Parse<T, TResult>(string selector, SelectorNames names, params FunctionSet[] sets)
+			=> Giving<T, TResult>(selector, Parse<T>(NotEmpty(selector), names, sets));
+
+		private static string NotEmpty(string? selector)
+			=> string.IsNullOrEmpty(selector) ? throw new SelectorParseException(SelectorErrorCode.Syntax, "The selector is empty.", string.Empty) : selector;
+
+		private static PropertySelector<T> Giving<T, TResult>(string text, PropertySelector<T> selector)
+		{
+			var type = selector.Type ?? SelectorExpressions.CreateLambda(selector).Body.Type;
+			if (SelectorExpressions.CanGive(type, typeof(TResult)))
+				return selector;
+
+			var written = ConditionSelectors.ConditionUtils.OperandText(selector);
+			throw new SelectorParseException(SelectorErrorCode.ResultType, type == typeof(bool?) && typeof(TResult) == typeof(bool)
+				? $"The selector must give bool, and '{selector}' is bool?. Write '{written} == true' (null counts as false) or '{written} != false' (null counts as true)."
+				: $"The selector must give {TypeDisplay.Name(typeof(TResult))}, and '{selector}' gives {TypeDisplay.Name(type)}.", text);
+		}
+
+		/// <summary>
 		/// Parses a selector as <see cref="Parse{T}(string)"/> does, and gives an invalid one's error as a value instead of throwing.
 		/// </summary>
 		/// <remarks>
@@ -563,13 +634,61 @@ namespace Steverzag.PropertySelectors
 			return TryParse(selector, text => Parse<T>(text, names, sets), out result, out error);
 		}
 
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T, TResult}(string)"/> does, and gives the error of an invalid one, or of one that gives
+		/// another type, as a value instead of throwing.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="result">The parsed selector, or <see langword="null"/> if the text is invalid or gives another type.</param>
+		/// <param name="error">What is wrong with the text, or <see langword="null"/> if nothing is.</param>
+		/// <returns><see langword="true"/> if the text is a valid selector that gives a <typeparamref name="TResult"/>.</returns>
+		public bool TryParse<T, TResult>([NotNullWhen(true)] string? selector, [NotNullWhen(true)] out PropertySelector<T>? result, [NotNullWhen(false)] out SelectorError? error)
+			=> TryParse<T, TResult>(selector, SelectorNames.Empty, out result, out error);
+
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T, TResult}(string, SelectorNames)"/> does, and gives the error of an invalid one, or of
+		/// one that gives another type, as a value instead of throwing.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use.</param>
+		/// <param name="result">The parsed selector, or <see langword="null"/> if the text is invalid or gives another type.</param>
+		/// <param name="error">What is wrong with the text, or <see langword="null"/> if nothing is.</param>
+		/// <returns><see langword="true"/> if the text is a valid selector that gives a <typeparamref name="TResult"/>.</returns>
+		public bool TryParse<T, TResult>([NotNullWhen(true)] string? selector, SelectorNames names, [NotNullWhen(true)] out PropertySelector<T>? result, [NotNullWhen(false)] out SelectorError? error)
+		{
+			ArgumentNullException.ThrowIfNull(names);
+			return TryParse(selector, text => Parse<T, TResult>(text, names), out result, out error);
+		}
+
+		/// <summary>
+		/// Parses a selector as <see cref="Parse{T, TResult}(string, SelectorNames, FunctionSet[])"/> does, and gives the error of an invalid
+		/// one, or of one that gives another type, as a value instead of throwing.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use.</param>
+		/// <param name="result">The parsed selector, or <see langword="null"/> if the text is invalid or gives another type.</param>
+		/// <param name="error">What is wrong with the text, or <see langword="null"/> if nothing is.</param>
+		/// <param name="sets">The function sets to turn on, from <see cref="SelectorRegistry.Set{TKey}"/>.</param>
+		/// <returns><see langword="true"/> if the text is a valid selector that gives a <typeparamref name="TResult"/>.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		public bool TryParse<T, TResult>([NotNullWhen(true)] string? selector, SelectorNames names, [NotNullWhen(true)] out PropertySelector<T>? result, [NotNullWhen(false)] out SelectorError? error, params FunctionSet[] sets)
+		{
+			ArgumentNullException.ThrowIfNull(names);
+			ArgumentNullException.ThrowIfNull(sets);
+			return TryParse(selector, text => Parse<T, TResult>(text, names, sets), out result, out error);
+		}
+
 		private static bool TryParse<T>(string? selector, Func<string, PropertySelector<T>> parse, out PropertySelector<T>? result, out SelectorError? error)
 		{
 			try
 			{
-				result = string.IsNullOrEmpty(selector)
-					? throw new SelectorParseException(SelectorErrorCode.Syntax, "The selector is empty.", string.Empty)
-					: parse(selector);
+				result = parse(NotEmpty(selector));
 				error = null;
 				return true;
 			}

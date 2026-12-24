@@ -1769,6 +1769,8 @@ points below are the recommendations from the discussion, not yet accepted.
   `catch` blocks (170).
 - [x] **Collections in `In`** (decision 174, wish list item 31). `Status|In(:allowed)`, `City|In(Cities)`. Built 2026-12-23; not released yet.
   No list literal in the text: `In("Open", "Pending")` covers it, and it can be added later without a break.
+- [x] **Result type checked at parse: `Parse<T, TResult>`, `TryParse<T, TResult>`** (decision 175, wish list item 6). Built 2026-12-23; not
+  released yet.
 - [ ] **Limits per policy** (parked by the owner, 2026-12-22, until an app needs it; wish list item 8). Sketch, not decided:
   `policy.WithLimits(maxLength, maxDepth)`, where a limit not set follows `SelectorLimits`. To settle: whether a policy can raise the
   global limits or only lower them, and whether a second call replaces the first. To check: `Switch` and `In` read their piped text

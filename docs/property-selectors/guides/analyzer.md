@@ -32,7 +32,7 @@ Messages are the ones the library throws, so the error at compile time reads lik
   type depends on the function, so `"Lines|First()|Product"` is checked up to `First()`.
 - **`PropertySelector`:** syntax and function names. It has no root type, so properties are checked when it's
   converted, as at run time.
-- **`SelectorPolicy.Parse<T>`:** syntax only. A policy can add members (`WithMembers`) and functions
+- **`SelectorPolicy.Parse<T>` and `Parse<T, TResult>`:** syntax only. A policy can add members (`WithMembers`) and functions
   (`WithFunctions`), which the analyzer can't see.
 
 Properties are looked up as the library does: public instance properties, by exact name, on the type and its base

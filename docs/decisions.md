@@ -3861,3 +3861,23 @@ the app has" was `:allowed|Any($ == $root.Status)`.
 **Consequence:** additive under 032.3. In a scratch app on EF Core 10, 30 shapes translate on SQLite, SQL Server and PostgreSQL, and
 SQLite's rows match memory's; the queries weren't run on the other two. PostgreSQL gets a named list as one array parameter; the other
 two get a parameter for each value.
+
+### 175: `Parse<T, TResult>` checks the type a selector gives (2026-12-23)
+**Status:** accepted (owner, 2026-12-23). Built 2026-12-23. Wish list item 6. Extends 160 and 170.
+**Context:** a client's filter that isn't a condition parsed without an error. It failed in `CreateLambda<T, bool>`, as an
+`ArgumentException` that reads as the app's bug, unless the app remembered to check `Type`.
+**Decision:**
+1. `SelectorPolicy.Parse<T, TResult>` and `TryParse<T, TResult>`, with an overload for each of `Parse<T>`'s and `TryParse<T>`'s, and
+   `SelectorNames.Parse<T, TResult>`. They give a `PropertySelector<T>`.
+2. They take exactly what `CreateLambda<T, TResult>` takes (160.2), by one shared rule: if it parses, the lambda builds.
+3. A mismatch is a `SelectorParseException` with a new code, `ResultType`, and no position, since it's about the whole selector. A
+   `bool?` where a `bool` is needed gets the hint conditions give.
+4. The empty text is an error in both, since as the row itself it would be `null` and skip the check.
+**Considered:**
+- **The code `TypeMismatch`:** no new value, but an app couldn't tell "this isn't a condition" from an error inside the selector, and a
+  code can't be split later (170.4).
+- **A `PropertySelector<T, TResult>` type:** the type would travel with the selector, for much more public API.
+- **Widening numbers:** it would differ from `CreateLambda`. Allowing it later breaks nothing.
+- **A `Type` parameter, or "any number":** `selector.Type` answers both. They can be added.
+- **The non-generic form:** it knows its type only when built.
+**Consequence:** additive under 032.3.

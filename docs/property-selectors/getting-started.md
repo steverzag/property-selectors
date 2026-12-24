@@ -82,6 +82,15 @@ their messages for clients, and never include your data.
 Or use `policy.TryParse<Order>(clientText, out var selector, out var error)`, which gives a `SelectorError` with a code
 instead of throwing. See [errors and limits](reference/errors-and-limits.md#without-an-exception).
 
+When the result must have a certain type, name it too. A filter must be a `bool`:
+
+```csharp
+if (!policy.TryParse<Order, bool>(clientText, out var filter, out var error))
+    return Results.BadRequest(new { error.Code, error.Detail });   // "Total" alone: "The selector must give bool, and 'Total' gives decimal."
+
+var orders = db.Orders.Where(SelectorExpressions.CreateLambda<Order, bool>(filter));
+```
+
 Length and nesting are capped by `SelectorLimits` (2,000 characters, 32 levels by default), so a hostile selector can't
 exhaust the stack.
 

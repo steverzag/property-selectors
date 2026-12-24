@@ -141,6 +141,7 @@ public class SelectorAnalyzerTests
     {
         // A policy can add members (WithMembers) and functions (WithFunctions), so neither is known here.
         Assert.Empty(AnalyzeStatements("""var s = SelectorPolicy.All.Parse<Order>("Visits|Custom()");"""));
+        Assert.Single(AnalyzeStatements("""var s = SelectorPolicy.All.Parse<Order, int>("Lines|Sum(");"""));
         var single = Assert.Single(AnalyzeStatements("""var s = SelectorPolicy.All.Parse<Order>("Lines|Sum(");"""));
         Assert.Equal("PSEL001", single.Id);
         Assert.Equal("(", single.Marked);

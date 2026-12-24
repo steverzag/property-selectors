@@ -14,6 +14,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - Grammar: a collection as an argument of `In` stands for its elements (decision 174): `Status|In(:allowed)` with a list the
   caller supplies as a name, `City|In(Cities)`, `Status|In("Open", :others)`. It was an error before. A list from `AddValue` is
   sent as query parameters, and one from a query becomes a subquery.
+- `SelectorPolicy.Parse<T, TResult>` and `TryParse<T, TResult>`, with the same overloads as `Parse<T>` and `TryParse<T>`, and
+  `SelectorNames.Parse<T, TResult>` (decision 175): they refuse a selector that gives another type, with the new code
+  `SelectorErrorCode.ResultType`, so a filter that isn't a condition is an error when it's parsed.
 
 ## [1.1.0] - 2026-12-22
 

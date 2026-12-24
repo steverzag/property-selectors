@@ -36,5 +36,7 @@ namespace Steverzag.PropertySelectors
 		TooLong,
 		/// <summary>The selector nests deeper than <see cref="SelectorLimits.MaxDepth"/> or the depth its <see cref="SelectorMembers"/> allow.</summary>
 		TooDeep,
+		/// <summary>The selector is valid but gives another type than the one asked for, as in <see cref="SelectorPolicy.Parse{T, TResult}(string)"/>.</summary>
+		ResultType,
 	}
 }

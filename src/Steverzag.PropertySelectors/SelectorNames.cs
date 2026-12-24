@@ -93,6 +93,19 @@ namespace Steverzag.PropertySelectors
 		/// <exception cref="SelectorParseException">The text isn't a valid selector, or it uses a name the set doesn't have.</exception>
 		public PropertySelector<T> Parse<T>(string selector) => SelectorPolicy.All.Parse<T>(selector, this);
 
+		/// <summary>
+		/// Parses selector text with these names and no selector policy, and checks that it gives a <typeparamref name="TResult"/>. See
+		/// <see cref="SelectorPolicy.Parse{T, TResult}(string)"/>.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <typeparam name="TResult">The type the selector must give.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <returns>The parsed selector.</returns>
+		/// <exception cref="SelectorParseException">
+		/// The text is empty or an invalid selector, or the selector gives another type (<see cref="SelectorErrorCode.ResultType"/>).
+		/// </exception>
+		public PropertySelector<T> Parse<T, TResult>(string selector) => SelectorPolicy.All.Parse<T, TResult>(selector, this);
+
 		internal static SelectorNames Active => _active ?? Empty;
 
 		internal IEnumerable<string> All => _names.Keys.Order(StringComparer.Ordinal);

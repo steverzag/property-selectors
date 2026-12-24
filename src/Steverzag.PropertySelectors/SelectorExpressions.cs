@@ -203,16 +203,19 @@ namespace Steverzag.PropertySelectors
 
 			if (body.Type != resultType)
 			{
-				if (Nullable.GetUnderlyingType(resultType) == body.Type)
-					body = Expression.Convert(body, resultType);
-				else if (body.Type.IsValueType || !resultType.IsAssignableFrom(body.Type))
+				if (!CanGive(body.Type, resultType))
 					throw new ArgumentException(
 						$"The selector '{selector}' produces {Metadata.TypeDisplay.Name(body.Type)}, not {Metadata.TypeDisplay.Name(resultType)}.",
 						nameof(selector));
+				if (body.Type.IsValueType)
+					body = Expression.Convert(body, resultType);
 			}
 
 			return Expression.Lambda<Func<T, TResult>>(body, parameter);
 		}
+
+		internal static bool CanGive(Type type, Type resultType)
+			=> type == resultType || (type.IsValueType ? Nullable.GetUnderlyingType(resultType) == type : resultType.IsAssignableFrom(type));
 
 		private static Expression BuildMemberAccess(Expression? target, PropertySelector selector)
 			=> FromOutermostRoot(target, () => BuildInScope(target, selector));
