@@ -86,8 +86,12 @@ public class CastTests
     public void ACast_ConvertsThePipedValue_InBothForms(string text, object? expected, Type type)
     {
         Assert.Equal(type, TypeOf(text));
-        Assert.Equal(expected, Evaluate(text, generic: true));
-        Assert.Equal(expected, Evaluate(text, generic: false));
+        // ToText() writes the current culture's decimal separator (CultureTests).
+        TestCulture.Under("", () =>
+        {
+            Assert.Equal(expected, Evaluate(text, generic: true));
+            Assert.Equal(expected, Evaluate(text, generic: false));
+        });
     }
 
     [Fact]

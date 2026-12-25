@@ -3904,3 +3904,17 @@ to its collection in the built expression afterwards.
 - **The non-generic form:** it has no root type until it's converted.
 **Consequence:** additive under 032.3. A custom function that builds an argument from its own selector text has that text's members
 listed too.
+
+### 177: Functions on text follow the current culture in memory, as C# does (2026-12-24)
+**Status:** accepted (owner, 2026-12-24). Wish list item 18. Corrects 093.7, which says casts have no culture.
+**Context:** running the tests under `tr-TR` and `de-DE` failed one: `Price|ToText()` gave `10,50`. A probe found the same dependence in
+`ToLower`, `ToUpper`, `Compare`, `StartsWith`, `EndsWith`, `IndexOf`, and in ordering text. Reading a selector had none.
+**Decision:**
+1. The functions stay C#'s own methods, with C#'s dependence on `CultureInfo.CurrentCulture`. The function notes list them.
+2. Reading a selector never depends on the culture (017), and neither do `==`, `In` and `Contains`.
+3. CI runs both test projects under `tr-TR` and `de-DE`, and on Windows as well as Ubuntu. `TEST_CULTURE` sets the culture of a run.
+**Considered:**
+- **The culture-free methods** (`ToLowerInvariant`, `ToString(culture)`, an ordinal `Compare`): in a scratch app on EF Core 10, SQLite,
+  SQL Server and PostgreSQL translate none of them, and all of the plain ones.
+- **Setting the culture while a selector runs:** the library only builds the expression; the app runs it.
+**Consequence:** no change in behaviour. The function notes said `StartsWith` and `EndsWith` were ordinal in memory; they aren't.

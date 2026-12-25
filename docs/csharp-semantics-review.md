@@ -28,7 +28,7 @@ Each item is one of:
 | P9 | `First`, `Last`, `ElementAt` with no element | `null` or the type's default | Throws | Safety | Keep |
 | P10 | `Greatest`, `Least` | Ignore nulls; built as a conditional; `Greatest(NaN, 1)` is 1 | `Math.Max` has no null form, and propagates `NaN` | Grammar's own | Keep; the conditional is a translation choice made in the grammar |
 | P11 | `DiffMonths`, `DiffYears` | Complete units, Feb 29 as PostgreSQL's `age()` | No C# counterpart | Grammar's own | Keep; the docs cite a database only as an example |
-| P12 | `Contains`, `StartsWith`, `EndsWith`, equality on text | Ordinal in memory | Ordinal | C# | Keep; SQL follows the column's collation (documented) |
+| P12 | `Contains`, `StartsWith`, `EndsWith`, equality on text | `Contains` and equality are ordinal in memory; `StartsWith` and `EndsWith` follow the current culture (corrected 2026-12-24, decision 177) | The same | C# | Keep; SQL follows the column's collation (documented) |
 | P13 | Arithmetic types (promotion, `decimal` with `double` refused, integer division) | As C# | | C# | Keep |
 
 ## The presets' rewrites

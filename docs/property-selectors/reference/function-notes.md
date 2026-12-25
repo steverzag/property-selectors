@@ -161,7 +161,8 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
   functions give null on a null piped value.
 - In memory these are the .NET methods: an argument that is null (`Name|Substring(MaybeIndex)`) throws, and so does a `Substring` past
   the end of the text. A database gives `null`, and the text there is. QueryShaper's uploads and blends do as a database does.
-- `Contains`, `StartsWith`, `EndsWith` and equality are ordinal in memory and follow the column's collation in SQL.
+- `Contains` and equality are ordinal in memory. The other functions that compare or change case follow the [culture](#culture).
+  In SQL, all of them follow the column's collation.
 
 ## Dates
 
@@ -248,3 +249,22 @@ C#'s; the database findings in parentheses are why a preset would refuse it if i
   own offset. It runs on SQL Server and on PostgreSQL, which stores UTC, so there it's the UTC date. SQLite reads no member of
   a `DateTimeOffset`, so its preset refuses it. A `DateTime` to a `TimeOnly`: no need yet. (SQLite doesn't translate it.)
 - Other date conversions, `Guid`, `char` and enums: no need yet, and no probe covered them.
+
+## Culture
+
+Reading a selector never depends on the culture: numbers, dates and names mean the same on every server. What some functions
+give in memory does, because they are C#'s own methods and those use `CultureInfo.CurrentCulture` (decision 177):
+
+| | Depends on the culture | Example |
+|---|---|---|
+| `ToText()` | the decimal separator and the minus sign | `10.50` is `10,50` under `de-DE` |
+| `ToLower()`, `ToUpper()` | the Turkish `i` | `INFO` is `ınfo` under `tr-TR`, so `Name\|ToLower() == "info"` misses it |
+| `StartsWith()`, `EndsWith()`, `IndexOf()` | what counts as a letter | `csak` doesn't start with `c` under `hu-HU`, where `cs` is one letter |
+| `Compare()`, and `OrderBy`, `Min` and `Max` on text | the alphabet's order | `ö` comes before `z` under `de-DE` and after it under `sv-SE` |
+
+`==`, `In` and `Contains` compare text character by character, whatever the culture. In a query the database
+decides, by its own rules and collation, whatever the server's culture is.
+
+For the same result on every server, set `CultureInfo.CurrentCulture = CultureInfo.InvariantCulture` before running a
+selector in memory. The functions don't do it themselves: EF Core translates `ToLower()` and `ToString()`, but not
+`ToLowerInvariant()` or `ToString(culture)`.
