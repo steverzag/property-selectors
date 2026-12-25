@@ -34,6 +34,15 @@ namespace Steverzag.PropertySelectors
 		/// </summary>
 		public ArgumentConstraint? Rest { get; init; }
 
+		/// <summary>
+		/// What a piped value means for this overload, when it isn't what the function says. <c>Join</c>'s overload for separate
+		/// strings is <see cref="PipedForm.Rejected"/>, while its overload for a collection is piped.
+		/// </summary>
+		public PipedForm? Piped { get; internal init; }
+
+		/// <summary>An extra sentence for the error when a call doesn't fit, from the arguments, the target's type and the arguments' types.</summary>
+		internal Func<IReadOnlyList<PropertySelector>, Type?, IReadOnlyList<Type?>, string?>? Hint { get; init; }
+
 		internal Func<IReadOnlyList<PropertySelector>, Type?, IReadOnlyList<Type?>, PropertySelector[]>? AdaptLiterals { get; init; }
 
 		internal Func<Type, bool>? OfferedAfter { get; init; }

@@ -120,7 +120,8 @@ How to read the tables:
 | `IndexOf` | piped | a string | a string | `int` | gives null |
 | `IsNullOrEmpty` | piped or static | a string | none | `bool` | handled |
 | `IsNullOrWhiteSpace` | piped or static | a string | none | `bool` | handled |
-| `Join` | static | — | a string, a string, a string, … | `string` | — |
+| `Join` | piped | a collection of strings | a string | `string` | gives null |
+|  | static | — | a string, a string, a string, … | `string` |  |
 | `Replace` | piped | a string | a string, a string | same as the piped value | gives null |
 | `StartsWith` | piped | a string | a string | `bool` | gives null |
 | `Substring` | piped | a string | an integer | same as the piped value | gives null |

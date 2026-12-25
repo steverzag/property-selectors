@@ -108,7 +108,7 @@ run twice.
   what error messages and the [functions reference](../reference/functions.md) show.
 - **`Target`** (default `Any`): what the piped value must be, for a function that works on it (`Collection` for the
   aggregates, `String` for `Trim`).
-- **`Rest`** (optional): the constraint for any number of extra arguments, as in `Coalesce` and `Join`.
+- **`Rest`** (optional): the constraint for any number of extra arguments, as in `Coalesce` and `In`.
 - **A result rule** `(targetType, argumentTypes) → Type?`. Either type may be `null` when it isn't known yet; return
   `null` then rather than guess.
 - **`Bind`**, which receives the arguments and returns the function that builds the expression from the target. It

@@ -265,9 +265,9 @@ reference](functions.md) gives each function's forms:
 
 | Forms | Functions |
 |---|---|
-| piped only | the aggregates, `Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `Select`, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
+| piped only | the aggregates, `Where`, `Any`, `All`, `Take`, `Skip`, `Distinct`, `DistinctBy`, `Select`, `First`, `Last`, `ElementAt`, the orderings, `Join` on a collection, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce`, the casts |
 | piped or static | every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…`, `If`, `Switch`, `In` |
-| static only | `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`, the date and time literals, `Join` |
+| static only | `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`, the date and time literals, `Join` on separate strings |
 
 ```csharp
 "Created|AddDays(3)"                            // p.Created.AddDays(3)
@@ -280,8 +280,9 @@ reference](functions.md) gives each function's forms:
   called with 2 arguments besides the piped value… The piped value is its first argument, so 'Inner|Greatest(…)' means
   'Greatest(Inner, …)'."
 - **Functions without a subject reject the pipe** when parsed: "Now takes no piped value, but 'Created' is piped
-  into it. Write it at the start of a chain: 'Now()'." `Join` is static only too, because its first argument is the
-  separator: write `Join(", ", Name, Nickname)`.
+  into it. Write it at the start of a chain: 'Now()'."
+- **`Join` has two overloads with different forms** (decision 178). A collection of strings is piped: `Tags|Join(", ")`. Separate
+  strings follow the separator, as in C#, at the start of a chain: `Join(", ", Name, Nickname)`. Neither has the other form.
 - A piped function used at the head of a chain gets the root as its subject (`Count()` on a group).
 - `ToString()` writes the form that was parsed.
 

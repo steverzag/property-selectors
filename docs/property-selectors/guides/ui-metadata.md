@@ -41,7 +41,8 @@ MemberTree tree = new MemberExplorer<Person>().Explore(maxDepth: 4, policy);
   returns one `FunctionMatch` per overload that accepts the type. A match carries the arguments still to write
   (`Parameters` and `Rest`, without the piped one), the `ResultType` (with `ResultTypeName`), and the `Text` to write
   after the `|`: `Round()` when nothing is left to write, `Round(` when arguments follow. The result type is `null`
-  when it depends on an argument, as for `Greatest`. Functions that reject the pipe (`Now`, `Join`) are never listed.
+  when it depends on an argument, as for `Greatest`. Functions that reject the pipe (`Now`) are never listed.
+  An overload can differ from its function: `Signature.Piped` says so, as for `Join` on separate strings, which isn't listed either.
   `After(type)` without a policy lists the whole grammar.
 
 ```csharp

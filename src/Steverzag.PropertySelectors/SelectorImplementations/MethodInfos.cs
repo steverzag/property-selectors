@@ -119,6 +119,9 @@ namespace Steverzag.PropertySelectors.SelectorImplementations
 				.First(m => m.Name == "Join" && m.GetParameters().Length == 2
 					&& m.GetParameters()[0].ParameterType == typeof(string)
 					&& m.GetParameters()[1].ParameterType == typeof(string[]));
+		// string.Join(string separator, IEnumerable<string> values): the shape providers translate over a group (STRING_AGG).
+		internal readonly static MethodInfo StringJoinCollectionMethodInfo =
+				typeof(string).GetMethod(nameof(string.Join), [typeof(string), typeof(IEnumerable<string>)])!;
 		internal readonly static MethodInfo StringCompareMethodInfo = typeof(string).GetMethods()
 				.First(m => m.Name == "Compare" && m.GetParameters().Length == 2
 					&& m.GetParameters()[0].ParameterType == typeof(string)

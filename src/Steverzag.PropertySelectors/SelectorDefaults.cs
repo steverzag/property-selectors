@@ -167,7 +167,7 @@ namespace Steverzag.PropertySelectors
 		public const string StringEndsWith = "EndsWith";
 		/// <summary><c>Concat()</c>: strings joined end to end.</summary>
 		public const string StringConcat = "Concat";
-		/// <summary><c>Join()</c>: values joined with a separator. It takes no piped value.</summary>
+		/// <summary><c>Join()</c>: the strings of a piped collection, or separate strings, joined with a separator.</summary>
 		public const string StringJoin = "Join";
 		/// <summary><c>Compare()</c>: a negative number, 0 or a positive number, by how two strings sort.</summary>
 		public const string StringCompare = "Compare";

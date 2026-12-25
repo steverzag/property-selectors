@@ -82,7 +82,7 @@ public static class FunctionReference
                 {
                     sb.Append("| ")
                         .Append(first ? $"`{function.Name}`" : "")
-                        .Append(" | ").Append(first ? Forms(function) : "")
+                        .Append(" | ").Append(first || signature.Piped is not null ? Forms(function, signature) : "")
                         .Append(" | ").Append(PipedValue(function, signature))
                         .Append(" | ").Append(ArgumentList(function, signature))
                         .Append(" | ").Append(Result(function, signature))
@@ -104,9 +104,11 @@ public static class FunctionReference
         _ => category.ToString(),
     };
 
-    private static string Forms(FunctionDescriptor function)
+    private static PipedForm FormOf(FunctionDescriptor function, FunctionSignature signature) => signature.Piped ?? function.Piped;
+
+    private static string Forms(FunctionDescriptor function, FunctionSignature signature)
     {
-        var forms = function.Piped switch
+        var forms = FormOf(function, signature) switch
         {
             PipedForm.Target => "piped",
             PipedForm.FirstArgument => "piped or static",
@@ -124,7 +126,7 @@ public static class FunctionReference
     private static string Null(FunctionDescriptor function) =>
         function.Piped == PipedForm.Rejected ? "—" : function.HandlesNull ? "handled" : "gives null";
 
-    private static string PipedValue(FunctionDescriptor function, FunctionSignature signature) => function.Piped switch
+    private static string PipedValue(FunctionDescriptor function, FunctionSignature signature) => FormOf(function, signature) switch
     {
         PipedForm.Target => signature.Target.Description,
         PipedForm.FirstArgument when signature.Parameters.Count > 0 => signature.Parameters[0].Description,
@@ -135,7 +137,7 @@ public static class FunctionReference
     private static string ArgumentList(FunctionDescriptor function, FunctionSignature signature)
     {
         var parameters = signature.Parameters.Select(p => p.Description).ToList();
-        if (function.Piped == PipedForm.FirstArgument && parameters.Count > 0)
+        if (FormOf(function, signature) == PipedForm.FirstArgument && parameters.Count > 0)
             parameters.RemoveAt(0);
         if (signature.Rest is not null)
             parameters.Add($"{signature.Rest.Description}, …");
@@ -144,7 +146,7 @@ public static class FunctionReference
 
     private static string Result(FunctionDescriptor function, FunctionSignature signature)
     {
-        if (function.Piped == PipedForm.Rejected)
+        if (FormOf(function, signature) == PipedForm.Rejected)
             return Code(Compute(signature, null, ArgumentSamples(signature.Parameters, null, alternate: false))) ?? FollowsArguments;
 
         if (function.Arguments == ArgumentScope.TargetElement && function.Category == FunctionCategory.Aggregation && signature.Parameters.Count > 0)

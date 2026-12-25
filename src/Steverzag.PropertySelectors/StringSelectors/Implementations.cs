@@ -51,6 +51,9 @@ namespace Steverzag.PropertySelectors.StringSelectors
 			return Expression.Call(MethodInfos.StringJoinMethodInfo, separatorExpr, Expression.NewArrayInit(typeof(string), values));
 		}
 
+		public static Expression CreateCollectionJoinFunction(this Expression target, PropertySelector separatorParameter)
+			=> Expression.Call(MethodInfos.StringJoinCollectionMethodInfo, SelectorExpressions.ResolveArgument(target, separatorParameter), target);
+
 		private static Expression CreateStringInstanceExpression(this Expression? target, string functionName)
 		{
 			if (target is null)

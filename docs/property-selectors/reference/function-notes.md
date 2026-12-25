@@ -159,6 +159,15 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 - A string's length is its `Length` property: `Name|Length`, or `Name.Length`.
 - `Concat`, `Compare`, `IsNullOrEmpty` and `IsNullOrWhiteSpace` handle a null value themselves; the other string
   functions give null on a null piped value.
+- **`Join` puts a separator between strings:** a collection's, `Tags|Join(", ")`, or separate ones, `Join(", ", Name, City)`. Both are C#'s
+  `string.Join`: a null counts as empty text, and a collection with no elements gives `""`.
+  - The elements must be strings. Take or compute them first: `Lines.Name|Join(", ")`, `Lines|Select(Quantity|ToText())|Join(", ")`.
+  - To skip nulls and set the order: `Lines|Where(Name != null)|OrderBy(Name)|Select(Name)|Join(", ")`.
+  - In EF Core 10 it's for showing values. On a related table EF Core reads the rows and joins them in memory; filtering by the result fails
+    on SQLite, SQL Server and PostgreSQL. For a list stored in a column, only PostgreSQL can filter by it. SQLite can't show it
+    after `Distinct()`.
+  - On a group (`Select(Name)|Join(", ")`) the database joins: `STRING_AGG`, `string_agg` or `group_concat`. With an `OrderBy`, SQLite
+    joins in memory instead. Without one, the database chooses the order.
 - In memory these are the .NET methods: an argument that is null (`Name|Substring(MaybeIndex)`) throws, and so does a `Substring` past
   the end of the text. A database gives `null`, and the text there is. QueryShaper's uploads and blends do as a database does.
 - `Contains` and equality are ordinal in memory. The other functions that compare or change case follow the [culture](#culture).

@@ -3918,3 +3918,21 @@ listed too.
   SQL Server and PostgreSQL translate none of them, and all of the plain ones.
 - **Setting the culture while a selector runs:** the library only builds the expression; the app runs it.
 **Consequence:** no change in behaviour. The function notes said `StartsWith` and `EndsWith` were ordinal in memory; they aren't.
+
+### 178: `Join` is piped on a collection of strings (2026-12-24)
+**Status:** accepted (owner, 2026-12-24). Built 2026-12-24. Wish list item 28. Amends 016.3, which rejected any value piped into `Join`.
+**Context:** nothing put a collection's strings together. In functions with both forms the piped value is the first argument, and `Join`'s
+first argument is the separator. The options are compared in [proposals/join-collection.md](proposals/join-collection.md).
+**Decision:**
+1. `Tags|Join(", ")` builds `string.Join(string, IEnumerable<string>)`. It's piped only, like the aggregates, so the first-argument rule
+   doesn't apply to it.
+2. `Join(", ", Name, City)` stays static only. `Join(", ", Tags)` stays an error, which now shows the piped form.
+3. The elements must be strings, as the static form's values must. The error for a type `ToText()` takes shows `Select($|ToText())`.
+4. Whether a value can be piped is set per overload where it differs from the function: `FunctionSignature.Piped`, which only
+   the library sets for now.
+**Considered:**
+- **C#'s order**, `Join(", ", Tags)`, alone or as well: it puts a long chain inside the parentheses. It can be added later.
+- **A new name:** 077.6 invents names only where .NET has none.
+- **Any element, as C#:** a collection of objects joined by mistake would give class names, and EF Core 10 doesn't translate it over a group.
+**Consequence:** additive under 032.3. In `FunctionCatalog`, `Join` changes from `Rejected` to `Target`. Unpiped, `Join(", ")` stays an
+argument-count error, even where the root is a collection.

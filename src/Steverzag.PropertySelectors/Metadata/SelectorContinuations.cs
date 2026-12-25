@@ -385,6 +385,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			var position = level.Index + (piped && function.Piped == PipedForm.FirstArgument ? 1 : 0);
 			var constraints = function.Signatures
+				.Where(signature => !(piped && signature.Piped == PipedForm.Rejected))
 				.Where(signature => position < signature.Parameters.Count || signature.Rest is not null)
 				.Select(signature => signature.ConstraintAt(position))
 				.DistinctBy(constraint => constraint.Description)

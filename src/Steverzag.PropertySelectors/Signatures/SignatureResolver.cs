@@ -68,7 +68,8 @@ namespace Steverzag.PropertySelectors
 		{
 			var byCount = signatures.Where(s => s.Accepts(arguments.Count)).ToList();
 			if (byCount.Count == 0)
-				throw new CodedArgumentException(SelectorErrorCode.ArgumentCount, FunctionSelectorFormatter.ArgumentCountMessage(token, arguments, signatures));
+				throw new CodedArgumentException(SelectorErrorCode.ArgumentCount, FunctionSelectorFormatter.ArgumentCountMessage(token, arguments, signatures)
+					+ HintOf(signatures, arguments, targetType, argumentTypes));
 
 			var candidates = new List<(FunctionSignature Signature, ConstraintMatch[] Matches)>();
 			foreach (var signature in byCount)
@@ -79,7 +80,8 @@ namespace Steverzag.PropertySelectors
 			}
 
 			if (candidates.Count == 0)
-				throw new InvalidOperationException(MismatchMessage(token, byCount, arguments, targetType, argumentTypes));
+				throw new InvalidOperationException(MismatchMessage(token, byCount, arguments, targetType, argumentTypes)
+					+ HintOf(byCount, arguments, targetType, argumentTypes));
 
 			if (candidates.Count == 1)
 				return candidates[0].Signature;
@@ -94,6 +96,10 @@ namespace Steverzag.PropertySelectors
 			throw new InvalidOperationException(
 				$"{Written(token, arguments)} is ambiguous between {string.Join(" and ", candidates.Select(c => c.Signature))}.");
 		}
+
+		private static string? HintOf(IReadOnlyList<FunctionSignature> signatures, IReadOnlyList<PropertySelector> arguments,
+			Type? targetType, IReadOnlyList<Type?> argumentTypes)
+			=> signatures.Select(s => s.Hint?.Invoke(arguments, targetType, argumentTypes)).FirstOrDefault(hint => hint is not null) is { } hint ? $" {hint}" : null;
 
 		internal static bool IsFullyKnown(FunctionSignature signature, IReadOnlyList<PropertySelector> arguments, Type? targetType, IReadOnlyList<Type?> argumentTypes)
 			=> !Match(signature, arguments, targetType, argumentTypes).Contains(ConstraintMatch.Unknown);

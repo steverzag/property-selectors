@@ -4,7 +4,18 @@ namespace Steverzag.PropertySelectors.Registration
 
 	internal sealed record FunctionTable(string Name, IReadOnlyList<FunctionSignature> Signatures, FunctionOptions Options)
 	{
+		private readonly FunctionTable? _piped = SplitsByForm(Signatures)
+			? new(Name, [.. Signatures.Where(s => s.Piped != PipedForm.Rejected)], Options) : null;
+
+		private readonly FunctionTable? _static = SplitsByForm(Signatures)
+			? new(Name, [.. Signatures.Where(s => s.Piped == PipedForm.Rejected)], Options with { Piped = PipedForm.Rejected }) : null;
+
 		internal bool IsTyped { get; init; }
+
+		internal FunctionTable For(bool piped) => (piped ? _piped : _static) ?? this;
+
+		private static bool SplitsByForm(IReadOnlyList<FunctionSignature> signatures) =>
+			signatures.Any(s => s.Piped == PipedForm.Rejected) && signatures.Any(s => s.Piped != PipedForm.Rejected);
 
 		internal bool SameAs(FunctionTable other) =>
 			Options == other.Options && Signatures.SequenceEqual(other.Signatures);

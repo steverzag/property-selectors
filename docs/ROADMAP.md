@@ -1775,6 +1775,7 @@ points below are the recommendations from the discussion, not yet accepted.
   yet.
 - [x] **Windows and other cultures in CI** (decision 177, wish list item 18). Done 2026-12-24: a Windows job, and both test projects under
   `tr-TR` and `de-DE`.
+- [x] **A collection joined into text: `Tags|Join(", ")`** (decision 178, wish list item 28). Built 2026-12-24; not released yet.
 - [ ] **Limits per policy** (parked by the owner, 2026-12-22, until an app needs it; wish list item 8). Sketch, not decided:
   `policy.WithLimits(maxLength, maxDepth)`, where a limit not set follows `SelectorLimits`. To settle: whether a policy can raise the
   global limits or only lower them, and whether a second call replaces the first. To check: `Switch` and `In` read their piped text

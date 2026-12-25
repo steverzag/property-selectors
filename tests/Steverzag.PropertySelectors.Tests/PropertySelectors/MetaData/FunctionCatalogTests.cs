@@ -86,8 +86,11 @@ public class FunctionCatalogTests
         Assert.Equal(2, round.Signatures.Count);
 
         var join = FunctionCatalog.Find("Join")!;
-        Assert.Equal(PipedForm.Rejected, join.Piped);
-        Assert.NotNull(join.PipedHint);
+        Assert.Equal(PipedForm.Target, join.Piped);
+        Assert.Equal([null, PipedForm.Rejected], join.Signatures.Select(s => s.Piped));
+
+        var literal = FunctionCatalog.Find("DateOnly")!;
+        Assert.Equal(PipedForm.Rejected, literal.Piped);
 
         var order = FunctionCatalog.Find("OrderBy")!;
         Assert.Equal(PipedForm.Target, order.Piped);

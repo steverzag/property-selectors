@@ -24,7 +24,6 @@ public class PipedRejectionTests
         { "Name", "DateTime(\"2024-01-01T08:30:00\")" },
         { "Name", "DateOnly(\"2024-01-01\")" },
         { "Name", "TimeOnly(\"08:30\")" },
-        { "Name", "Join(\",\", \"x\")" },
         { "Name|Trim()", "Now()" },
     };
 
@@ -52,13 +51,14 @@ public class PipedRejectionTests
     }
 
     [Fact]
-    public void StringJoin_ExplainsWhereThePipedValueGoes()
+    public void Join_OfSeparateStrings_ExplainsItStartsAChain()
     {
         foreach (var parse in BothParsers)
         {
             var exception = Assert.Throws<SelectorParseException>(() => parse("Name|Join(\",\", \"x\")"));
-            Assert.EndsWith(
-                "Its first argument is the separator. To join the piped value, pass it as one of the values after the separator.",
+            Assert.Equal(
+                "Join can't be called with 2 arguments: 'Join(\",\", \"x\")'. It takes 1 argument. " +
+                "To join separate strings, start the chain with it: 'Join(separator, first, second)'.",
                 exception.Detail);
         }
     }

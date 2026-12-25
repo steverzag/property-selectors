@@ -11,6 +11,10 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 ## [Unreleased]
 
 ### Added
+- Grammar: `Join` piped on a collection of strings (decision 178): `Tags|Join(", ")`, `Lines|OrderBy(Name)|Select(Name)|Join(", ")`. It
+  was an error before. `Join(", ", Name, City)` is unchanged.
+- `FunctionSignature.Piped`: what a piped value means for an overload that differs from its function. In `FunctionCatalog`, `Join` is now
+  `PipedForm.Target`, with its overload for separate strings `PipedForm.Rejected`, and has no `PipedHint`.
 - Grammar: a collection as an argument of `In` stands for its elements (decision 174): `Status|In(:allowed)` with a list the
   caller supplies as a name, `City|In(Cities)`, `Status|In("Open", :others)`. It was an error before. A list from `AddValue` is
   sent as query parameters, and one from a query becomes a subquery.

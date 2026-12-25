@@ -94,6 +94,10 @@ namespace Steverzag.PropertySelectors
 			return !underlying.IsEnum && ArithmeticUtils.IsNumericType(underlying) ? ConstraintMatch.Implicit : ConstraintMatch.None;
 		});
 
+		internal static ArgumentConstraint StringCollection { get; } = new("a collection of strings", (argument, type) => type is null
+			? ConstraintMatch.Unknown
+			: SelectorExpressions.TryGetEnumerableElementType(type, out var element) && element == typeof(string) ? ConstraintMatch.Implicit : ConstraintMatch.None);
+
 		/// <summary>A quoted string written in the selector, such as <c>"2024-01-31"</c>. A property doesn't fit.</summary>
 		public static ArgumentConstraint StringLiteral { get; } = new("a quoted string",
 			(argument, _) => argument is ILiteralSelector { Value: string } ? ConstraintMatch.Exact : ConstraintMatch.None, isLiteral: true);

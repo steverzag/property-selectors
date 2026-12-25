@@ -177,7 +177,7 @@ public class TypedArgumentsTests
         Assert.StartsWith("Round can't be called with 3 arguments", count.Message);
 
         var piped = Assert.Throws<SelectorParseException>(() => (PropertySelector<Order>)"Quantity|Join(\",\", Missing)");
-        Assert.StartsWith("Join takes no piped value", piped.Message);
+        Assert.StartsWith("Join can't be called with 2 arguments", piped.Message);
     }
 
     [Fact]

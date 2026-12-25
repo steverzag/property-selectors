@@ -359,7 +359,7 @@ namespace Steverzag.PropertySelectors.Registration
 			{
 				var (entry, isBuiltIn) = candidates[i];
 				var factories = entry.Table is { } table
-					? TableFactories(table, currentIterationType)
+					? TableFactories(table.For(piped), currentIterationType)
 					: GenericFactoryCache.GetOrAdd(
 						(entry.OpenGenericSelectorType!, currentIterationType),
 						static key => BuildFactories(key.OpenGenericType.MakeGenericType(key.ElementType)));
@@ -414,7 +414,7 @@ namespace Steverzag.PropertySelectors.Registration
 			{
 				var (entry, isBuiltIn) = candidates[i];
 				var factories = entry.Table is { } table
-					? TableFactories(table, null)
+					? TableFactories(table.For(piped), null)
 					: NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType!, static type => BuildFactories(type));
 
 				var parameters = ElementReference.Within(factories.Arguments == ArgumentScope.TargetElement,
@@ -463,17 +463,17 @@ namespace Steverzag.PropertySelectors.Registration
 			if (subject is null)
 				return true;
 
-			return SignaturesOf(entry).Any(signature => form == PipedForm.FirstArgument
+			return SignaturesOf(entry, piped).Any(signature => form == PipedForm.FirstArgument
 				? (signature.Parameters.Count > 0 || signature.Rest is not null) && signature.ConstraintAt(0).Accepts(subject)
 				: signature.Target.Accepts(subject));
 		}
 
-		private static IReadOnlyList<FunctionSignature> SignaturesOf(SelectorRegistration entry)
-			=> entry.Table?.Signatures
+		private static IReadOnlyList<FunctionSignature> SignaturesOf(SelectorRegistration entry, bool piped)
+			=> entry.Table?.For(piped).Signatures
 				?? FunctionSignatures.Of(entry.NonGenericSelectorType ?? entry.OpenGenericSelectorType!.MakeGenericType(typeof(object)));
 
-		private static PipedForm PipedFormOf(SelectorRegistration entry)
-			=> entry.Table?.Options.Piped
+		private static PipedForm PipedFormOf(SelectorRegistration entry, bool piped)
+			=> entry.Table?.For(piped).Options.Piped
 				?? (entry.NonGenericSelectorType ?? entry.OpenGenericSelectorType)?.GetCustomAttribute<SelectorTokenAttribute>()?.Piped
 				?? PipedForm.Target;
 
@@ -485,7 +485,7 @@ namespace Steverzag.PropertySelectors.Registration
 
 			foreach (var candidate in candidates.Take(candidates.Count - 1))
 			{
-				if (Accepts(candidate.Entry, PipedFormOf(candidate.Entry), pipedType, piped))
+				if (Accepts(candidate.Entry, PipedFormOf(candidate.Entry, piped), pipedType, piped))
 					return candidate;
 			}
 

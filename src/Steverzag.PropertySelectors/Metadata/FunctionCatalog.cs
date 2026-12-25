@@ -8,7 +8,10 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// <summary>A registered function as <see cref="FunctionCatalog"/> describes it, for UIs and documentation.</summary>
 	/// <param name="Name">The function's name, such as <c>Round</c>.</param>
 	/// <param name="Category">The group the function belongs to, for UIs.</param>
-	/// <param name="Piped">What a value piped into the function with <c>|</c> means for it.</param>
+	/// <param name="Piped">
+	/// What a value piped into the function with <c>|</c> means for it. An overload that differs says so in
+	/// <see cref="FunctionSignature.Piped"/>.
+	/// </param>
 	/// <param name="PipedHint">An extra sentence for the error when the function rejects a piped value, if any.</param>
 	/// <param name="Arguments">What the function's arguments are typed against in the generic form.</param>
 	/// <param name="HasGenericForm">Whether the function can be used in <see cref="PropertySelector{T}"/>.</param>
@@ -169,14 +172,15 @@ namespace Steverzag.PropertySelectors.Metadata
 			if (liftsNull)
 				pipedType = NullPropagation.Unwrap(pipedType);
 
-			if (function.Piped == PipedForm.Rejected || !signature.Target.Accepts(pipedType)
+			var piped = signature.Piped ?? function.Piped;
+			if (piped == PipedForm.Rejected || !signature.Target.Accepts(pipedType)
 				|| signature.OfferedAfter is { } offered && !offered(pipedType))
 				return null;
 
 			IReadOnlyList<ArgumentConstraint> parameters = signature.Parameters;
 			var argumentTypes = new List<Type?>();
 
-			if (function.Piped == PipedForm.FirstArgument)
+			if (piped == PipedForm.FirstArgument)
 			{
 				if ((signature.Parameters.Count == 0 && signature.Rest is null)
 					|| !signature.ConstraintAt(0).Accepts(pipedType))
