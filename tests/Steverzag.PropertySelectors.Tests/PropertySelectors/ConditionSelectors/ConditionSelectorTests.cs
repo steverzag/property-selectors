@@ -304,6 +304,96 @@ public class ConditionSelectorTests
     public void AULong_StillRefusesANegativeLiteralAndSignedArithmetic(string text, string part)
         => Assert.Contains(part, Assert.Throws<SelectorParseException>(() => (PropertySelector<Integers>)text).Detail);
 
+    // ── Decimal with double ─────────────────────────────────────────────────
+
+    public class Reals
+    {
+        public decimal Price { get; set; } = 10.50m;
+        public decimal? NoPrice { get; set; }
+        public decimal Precise { get; set; } = 0.1234567890123456789m;
+        public double Close { get; set; } = 10.504;
+        public double Same { get; set; } = 10.5;
+        public double? MaybeSame { get; set; } = 10.5;
+        public double? NoDouble { get; set; }
+        public double NaN { get; set; } = double.NaN;
+        public double Infinite { get; set; } = double.PositiveInfinity;
+        public double Large { get; set; } = 1e30;
+        public double Tiny { get; set; } = 1e-30;
+        public float FloatNaN { get; set; } = float.NaN;
+        public float FloatSame { get; set; } = 10.5f;
+        public double[] Odd { get; set; } = [double.NaN, 1e30];
+        public double[] Doubles { get; set; } = [double.NaN, 1e30, 10.5];
+        public decimal[] Decimals { get; set; } = [1m, 10.5m];
+    }
+
+    private static readonly SelectorNames RealNames = SelectorNames.Empty
+        .AddValue("same", 10.5).AddValue("large", 1e30).AddValue("nan", double.NaN).AddValue("none", (double?)null)
+        .AddValue("list", new[] { double.NaN, 1e30, 10.5 });
+
+    [Theory]
+    [InlineData("Price < NaN", false)]
+    [InlineData("Price >= NaN", false)]
+    [InlineData("Price == NaN", false)]
+    [InlineData("Price != NaN", true)]
+    [InlineData("NaN < Price", false)]
+    [InlineData("Price < FloatNaN", false)]
+    [InlineData("Price < Infinite", true)]
+    [InlineData("Price < Large", true)]
+    [InlineData("Large > Price", true)]
+    [InlineData("Price == Large", false)]
+    [InlineData("Tiny > 0m", true)]
+    [InlineData("Price < Close", true)]
+    [InlineData("Price == Same", true)]
+    [InlineData("Price == MaybeSame", true)]
+    [InlineData("Price == FloatSame", true)]
+    [InlineData("Price == NoDouble", false)]
+    [InlineData("Price > NoDouble", false)]
+    [InlineData("NoPrice == Same", false)]
+    [InlineData("NoPrice == NoDouble", true)]
+    [InlineData("Large > 5m", true)]
+    [InlineData("Price|In(NaN, Large)", false)]
+    [InlineData("Price|In(Large, Same)", true)]
+    [InlineData("Price|In(Odd)", false)]
+    [InlineData("Price|In(Doubles)", true)]
+    [InlineData("Large|In(Decimals)", false)]
+    [InlineData("Same|In(Decimals)", true)]
+    [InlineData("Price|Switch(NaN, false, Large, false, Same, true, false)", true)]
+    [InlineData("Price == :same", true)]
+    [InlineData("Price < :large", true)]
+    [InlineData("Price < :nan", false)]
+    [InlineData("Price == :none", false)]
+    [InlineData("NoPrice == :none", true)]
+    [InlineData("Price|In(:list)", true)]
+    [InlineData(":same|In(Decimals)", true)]
+    [InlineData(":large|In(Decimals)", false)]
+    public void ADecimal_ComparesWithAnyDouble(string text, bool expected)
+    {
+        var parameter = Expression.Parameter(typeof(Reals), "x");
+        foreach (var selector in new[] { RealNames.Parse<Reals>(text), ((PropertySelector)text).ToGeneric<Reals>(RealNames) })
+            Assert.Equal(expected, Expression.Lambda<Func<Reals, bool>>(SelectorExpressions.CreateMemberAccess(parameter, selector), parameter).Compile()(new()));
+    }
+
+    [Theory]
+    [InlineData("Price < Same", typeof(double))]
+    [InlineData("Price < MaybeSame", typeof(double?))]
+    [InlineData("Price < 10.504", typeof(decimal))]
+    [InlineData("10.504 > Price", typeof(decimal))]
+    [InlineData("NoPrice < 10.504", typeof(decimal?))]
+    [InlineData("Price < :same", typeof(decimal))]
+    [InlineData("Price < :large", typeof(double))]
+    [InlineData("Same < 10.5m", typeof(double))]
+    [InlineData("Precise == 0.1234567890123456788m", typeof(decimal))]
+    public void AKnownDouble_IsComparedAsADecimal_AndAnyOtherAsADouble(string text, Type type)
+    {
+        var parameter = Expression.Parameter(typeof(Reals), "x");
+        foreach (var selector in new[] { RealNames.Parse<Reals>(text), ((PropertySelector)text).ToGeneric<Reals>(RealNames) })
+        {
+            var comparison = Assert.IsAssignableFrom<BinaryExpression>(SelectorExpressions.CreateMemberAccess(parameter, selector));
+            Assert.Equal(type, comparison.Left.Type);
+            Assert.Equal(type, comparison.Right.Type);
+        }
+    }
+
     // ── Guids ───────────────────────────────────────────────────────────────
 
     private const string IdText = "11111111-1111-1111-1111-111111111111";

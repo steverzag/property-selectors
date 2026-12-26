@@ -82,7 +82,7 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 
 			if (leftUnderlying != rightUnderlying && ArithmeticUtils.IsNumericType(leftUnderlying) && ArithmeticUtils.IsNumericType(rightUnderlying))
 			{
-				var wider = ArithmeticUtils.ComparisonType(left.Type, right.Type);
+				var wider = ArithmeticUtils.ComparisonType(left, right);
 				return (ConvertTo(left, wider), ConvertTo(right, wider));
 			}
 

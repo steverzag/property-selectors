@@ -305,6 +305,9 @@ Numbers combine as in C#:
   arithmetic (`Amount < 10.504` compares decimals). A `ulong` and a signed value are compared as `decimal`, which holds
   both exactly, although their arithmetic is refused. In SQL Server, EF Core casts them to `decimal(18,2)`, which has room
   for 16 digits before the point.
+- **A `decimal` compared with a `double` or `float`** (`Price < Score`) is compared as `double`, since a `double` can be `NaN` or too
+  large for a `decimal`. So `==` is as strict as between doubles: a price of `0.3` isn't equal to a computed
+  `0.30000000000000004`. A literal or a named value that fits (`Price < 10.504`, `Price < :limit`) is compared as `decimal`.
 - **Integer division** stays as in C# and SQL: `7 / 2` is `3`.
 - **Division by zero gives `null`**, in memory and in every database: one zero row gives one empty value, not a
   failed query. So a division's type is nullable (`Price / Quantity` is `decimal?`), unless it divides by a literal

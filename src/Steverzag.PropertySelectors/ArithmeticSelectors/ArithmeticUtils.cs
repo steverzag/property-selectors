@@ -62,12 +62,16 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		// The wider of the two types. When it can't hold the other's values, C#'s promotion (long for uint with int), or decimal
-		// for ulong with a signed type, which C# doesn't compare.
+		// for ulong with a signed type, which C# doesn't compare. C# doesn't compare a decimal with a double or a float either:
+		// those are compared as double, because a double can be NaN or too large for a decimal.
 		internal static Type ComparisonType(Type a, Type b)
 		{
 			var wider = GetWiderNumericType(a, b);
 			var aUnderlying = Nullable.GetUnderlyingType(a) ?? a;
 			var bUnderlying = Nullable.GetUnderlyingType(b) ?? b;
+			if (IsDecimalWithFloating(aUnderlying, bUnderlying))
+				return Nullable.GetUnderlyingType(wider) is null ? typeof(double) : typeof(double?);
+
 			var widerUnderlying = Nullable.GetUnderlyingType(wider) ?? wider;
 
 			var sameSize = aUnderlying != bUnderlying && _order[aUnderlying] == _order[bUnderlying];
@@ -78,6 +82,23 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			var promoted = Promote(aUnderlying, bUnderlying) ?? typeof(decimal);
 			return widerUnderlying == wider ? promoted : typeof(Nullable<>).MakeGenericType(promoted);
 		}
+
+		// A floating value known when the expression is built (a literal or a name's) is compared with a decimal as a decimal if it
+		// fits, so the decimal side stays exact and a database doesn't convert it.
+		internal static Type ComparisonType(Expression a, Expression b)
+			=> IsDecimalWithFloating(NullPropagation.Unwrap(a.Type), NullPropagation.Unwrap(b.Type)) && (FitsDecimal(a) || FitsDecimal(b))
+				? DecimalFor(a.Type, b.Type)
+				: ComparisonType(a.Type, b.Type);
+
+		internal static Type DecimalFor(Type a, Type b)
+			=> NullPropagation.IsNullableValue(a) || NullPropagation.IsNullableValue(b) ? typeof(decimal?) : typeof(decimal);
+
+		internal static bool IsDecimalWithFloating(Type a, Type b)
+			=> (a == typeof(decimal) && IsFloating(b)) || (b == typeof(decimal) && IsFloating(a));
+
+		internal static bool FitsDecimal(Expression expression)
+			=> IsFloating(NullPropagation.Unwrap(expression.Type)) && ValueSelectors.ParameterValue.TryRead(expression, out var value)
+				&& (value is null || Fit(value, typeof(decimal)) is not null);
 
 		public static Type? DeclaredType(IArithmeticOperationSelector operation)
 		{

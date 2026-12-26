@@ -49,6 +49,22 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 			return Expression.Property(Expression.Constant(holder), nameof(ParameterValue<object>.Value));
 		}
 
+		internal static bool TryRead(Expression expression, out object? value)
+		{
+			switch (expression)
+			{
+				case ConstantExpression constant:
+					value = constant.Value;
+					return true;
+				case MemberExpression { Expression: ConstantExpression { Value: IParameterValue holder } }:
+					value = holder.Boxed;
+					return true;
+				default:
+					value = null;
+					return false;
+			}
+		}
+
 		internal static Expression ConvertTo(Expression expression, Type type)
 		{
 			if (expression.Type == type)

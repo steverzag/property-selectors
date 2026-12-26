@@ -24,6 +24,13 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - `SelectorExpressions.GetMemberReads<T>` and `SelectorMemberRead` (decision 176): the members a selector's text reads, each with its
   path from the root, for an audit or to load what a selector run in memory needs.
 
+### Fixed
+- Grammar: a `decimal` compared with a `double` or `float` that isn't a literal or a named value (`Price < Score`, also in `In` and
+  `Switch`) is compared as `double`, not `decimal` (decision 179). In memory, a `double` that was `NaN`, infinite or too large threw an
+  `OverflowException`; in SQL Server, EF Core rounded it to two decimals. The `double` is no longer rounded first, so a `decimal` property
+  holding 0.3 isn't equal to a computed 0.1 + 0.2 (0.30000000000000004), nor one holding 0.1 to a `float` 0.1. To ignore that
+  difference, round the computed side: `Price == (A + B)|Round(2)`.
+
 ## [1.1.0] - 2026-12-22
 
 Filters on collections and `$` for the element (decision PS-160): grammar 1.1. Additive, so it ships as `1.1.0`; package

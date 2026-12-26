@@ -95,11 +95,11 @@ internal static class In
 
 	private static Expression ContainedIn(Expression collection, Type elementType, Expression subject)
 	{
-		var type = ComparedAs(subject.Type, elementType);
-
 		// A list the caller supplied is converted here, so it stays one parameter. A query isn't: it runs in the database.
-		if ((type != elementType || ParameterValue.IsInlined(type))
-			&& collection is MemberExpression { Expression: ConstantExpression { Value: IParameterValue { Boxed: IEnumerable values and not IQueryable } } })
+		var values = ParameterValue.TryRead(collection, out var known) && known is IEnumerable and not IQueryable ? (IEnumerable)known : null;
+		var type = ComparedAs(subject, elementType, values is not null);
+
+		if (values is not null && (type != elementType || ParameterValue.IsInlined(type)))
 		{
 			return Contains(type, ConvertValues(values, NullPropagation.Unwrap(type)), subject);
 		}
@@ -114,11 +114,19 @@ internal static class In
 		return Expression.Call(MethodInfos.ContainsMethodInfo.MakeGenericMethod(type), collection, ParameterValue.ConvertTo(subject, type));
 	}
 
-	private static Type ComparedAs(Type subjectType, Type elementType)
+	private static Type ComparedAs(Expression subject, Type elementType, bool elementsAreKnown)
 	{
+		var subjectType = subject.Type;
 		var underlying = NullPropagation.Unwrap(subjectType);
-		if (underlying != NullPropagation.Unwrap(elementType))
-			return ArithmeticUtils.ComparisonType(subjectType, elementType);
+		var element = NullPropagation.Unwrap(elementType);
+		if (underlying != element)
+		{
+			// Known doubles are compared with a decimal as decimals, as '==' does.
+			var known = underlying == typeof(decimal) ? elementsAreKnown : ArithmeticUtils.FitsDecimal(subject);
+			return known && ArithmeticUtils.IsDecimalWithFloating(underlying, element)
+				? ArithmeticUtils.DecimalFor(subjectType, elementType)
+				: ArithmeticUtils.ComparisonType(subjectType, elementType);
+		}
 
 		return NullPropagation.IsNullableValue(elementType) ? elementType : subjectType;
 	}

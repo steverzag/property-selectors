@@ -3936,3 +3936,21 @@ first argument is the separator. The options are compared in [proposals/join-col
 - **Any element, as C#:** a collection of objects joined by mistake would give class names, and EF Core 10 doesn't translate it over a group.
 **Consequence:** additive under 032.3. In `FunctionCatalog`, `Join` changes from `Rejected` to `Target`. Unpiped, `Join(", ")` stays an
 argument-count error, even where the root is a collection.
+
+### 179: A `decimal` is compared with a `double` as `double` (2026-12-25)
+**Status:** accepted (owner, 2026-12-25). Built 2026-12-25. Wish list item 32. Corrects how 079.3 was built.
+**Context:** `Price < Score` converted `Score` to `decimal`. In memory, `NaN`, an infinity or `1e30` threw an `OverflowException`, and
+SQLite failed the query on a value too large. For SQL Server, EF Core 10 writes `CAST(Score AS decimal(18,2))`, so 10.504 would be
+compared as 10.50.
+**Decision:**
+1. A `decimal` with a `double` or `float` is compared as `double`, also in `In` and `Switch`. C# has no answer (the comparison doesn't
+   compile), and every `decimal` is within a `double`'s range.
+2. A `double` known when the expression is built (a literal, a named value or a named list) is still compared as `decimal` if it fits:
+   `Price < 10.504` stays exact and the database doesn't convert `Price`. A single named value that doesn't fit is compared as
+   `double`; in a named list it's left out (174.4).
+3. Arithmetic on the pair stays refused, with its cast hint.
+**Considered:**
+- **Keeping `decimal` and testing the range first:** more SQL for each comparison, and SQL Server would still round.
+**Consequence:** a fix that changes some results. `decimal` rounded the `double` to about 15 digits, so a `decimal` property holding 0.3
+equalled a computed 0.1 + 0.2 and now doesn't, nor does one holding 0.1 equal a `float` 0.1. `|Round(2)` on the computed side ignores the
+difference; `ToDecimal()` doesn't take a `double`. Decimals that differ only past about 15 digits can compare as equal.
