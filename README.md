@@ -38,3 +38,4 @@ It needs the .NET 10 SDK, and nothing else.
 
 Why things are the way they are: [docs/decisions.md](docs/decisions.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 How a version is released: [docs/RELEASING.md](docs/RELEASING.md).
+How well the tests catch mistakes: [docs/MUTATION-TESTING.md](docs/MUTATION-TESTING.md).

@@ -3982,3 +3982,14 @@ names if they vary.
 - **Equality by text:** the same text can build something else under another policy or with other names, so equal selectors could give
   different results.
 **Consequence:** none for existing code.
+
+### 182: Mutation testing is a local tool with a written baseline (2026-12-26)
+**Status:** accepted (owner, 2026-12-26). Done 2026-12-26. Wish list item 20.
+**Decision:**
+1. Stryker.NET is a local tool in `dotnet-tools.json`, run by hand. The baseline and how to run it are in
+   [MUTATION-TESTING.md](MUTATION-TESTING.md).
+2. It covers arithmetic, conditions, `If`, `Switch`, `In` and overload resolution first. Changes to strings are left out.
+3. A real gap gets a test. The score isn't a target.
+**Considered:**
+- **A CI check with a minimum score:** a run takes 15 minutes, and single results vary between runs.
+**Consequence:** none for the package.

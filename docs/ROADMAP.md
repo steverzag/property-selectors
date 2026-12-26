@@ -1779,6 +1779,8 @@ points below are the recommendations from the discussion, not yet accepted.
 - [x] **A `decimal` compared with any `double`** (decision 179, wish list item 32). `Price < Score`. Built 2026-12-25; not released yet.
 - [x] **A value as text in a format: `Created|Format("yyyy-MM")`** (decision 180, wish list item 29). Built 2026-12-26; not released yet.
 - [x] **Comparing selectors: compare `ToString()`, not the records** (decision 181, wish list item 11). Documented 2026-12-26, no code change.
+- [x] **Mutation testing with Stryker.NET** (decision 182, wish list item 20). First baseline 2026-12-26: 88.34%, no bug found. See
+  [MUTATION-TESTING.md](MUTATION-TESTING.md).
 - [ ] **Limits per policy** (parked by the owner, 2026-12-22, until an app needs it; wish list item 8). Sketch, not decided:
   `policy.WithLimits(maxLength, maxDepth)`, where a limit not set follows `SelectorLimits`. To settle: whether a policy can raise the
   global limits or only lower them, and whether a second call replaces the first. To check: `Switch` and `In` read their piped text

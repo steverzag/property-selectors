@@ -1,0 +1,15 @@
+{
+  "stryker-config": {
+    "project": "Steverzag.PropertySelectors.csproj",
+    "mutate": [
+      "ArithmeticSelectors/**/*.cs",
+      "ConditionSelectors/**/*.cs",
+      "ConditionalSelectors/**/*.cs",
+      "Signatures/**/*.cs"
+    ],
+    "ignore-mutations": [ "string" ],
+    "coverage-analysis": "perTest",
+    "concurrency": 8,
+    "reporters": [ "json", "html", "cleartext" ]
+  }
+}
