@@ -263,7 +263,8 @@ public class FunctionCatalogTests
 
         foreach (var match in matches)
         {
-            var arguments = match.Parameters.Select(SampleArgument).ToList();
+            // "x" isn't a format for most types, and Format checks its literal.
+            var arguments = match.Function.Name == SelectorDefaults.Format ? ["\"\""] : match.Parameters.Select(SampleArgument).ToList();
             if (arguments.Contains(null))
                 continue;
 

@@ -78,7 +78,7 @@ public class ParserPropertyTests
 
     private static readonly string[] Literals =
     [
-        "0", "1", "-7", "2.5", "2.7m", "1e3", "9999999999", "99999999999999999999999", "\"x\"", "\"Paid\"", "\"3f2504e0-4f89-11d3-9a0c-0305e82c3301\"", "\"\"",
+        "0", "1", "-7", "2.5", "2.7m", "1e3", "9999999999", "99999999999999999999999", "\"x\"", "\"Paid\"", "\"3f2504e0-4f89-11d3-9a0c-0305e82c3301\"", "\"\"", "\"yyyy-MM\"", "\"0.00\"",
         "true", "false", "null", "DateTime(\"2025-01-31T08:30:00\")", "DateOnly(\"2025-01-31\")",
         "TimeOnly(\"10:30\")", "DateTimeOffset(\"2025-01-31T00:00:00+02:00\")", "Today()", "Now()",
     ];
@@ -89,7 +89,7 @@ public class ParserPropertyTests
         "OrderByDescending", "ThenBy", "Abs", "Ceiling", "Floor", "Round", "Truncate", "Sign", "Pow", "Sqrt", "Exp", "Log", "Sin",
         "Greatest", "Least", "ToUpper", "ToLower", "Trim", "Substring", "IndexOf", "Replace", "Contains", "StartsWith",
         "Concat", "Join", "Compare", "IsNullOrEmpty", "AddYears", "AddDays", "AddHours", "DiffDays", "DiffMonths",
-        "DiffYears", "ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "Coalesce", "If", "Switch", "In", "Select",
+        "DiffYears", "ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "Format", "Coalesce", "If", "Switch", "In", "Select",
         "Unknown",
     ];
 

@@ -3954,3 +3954,20 @@ compared as 10.50.
 **Consequence:** a fix that changes some results. `decimal` rounded the `double` to about 15 digits, so a `decimal` property holding 0.3
 equalled a computed 0.1 + 0.2 and now doesn't, nor does one holding 0.1 equal a `float` 0.1. `|Round(2)` on the computed side ignores the
 difference; `ToDecimal()` doesn't take a `double`. Decimals that differ only past about 15 digits can compare as equal.
+
+### 180: `Format` writes a number or a date as text (2026-12-26)
+**Status:** accepted (owner, 2026-12-26). Built 2026-12-26. Wish list item 29.
+**Context:** `ToText()` takes no date and no `double`, because their text depends on a format, so nothing could show a month as `2026-12`
+or join a list of dates.
+**Decision:**
+1. `Created|Format("yyyy-MM")` builds C#'s `ToString(format, CultureInfo.InvariantCulture)` on a number, `DateTime`, `DateTimeOffset`,
+   `DateOnly` or `TimeOnly`. It's piped only, as the casts.
+2. The culture is always the invariant one, unlike `ToText()` (177). A culture argument can be added later.
+3. The format is any text, literal or computed. A literal or a named value is checked against the type before the selector runs.
+4. A standard format can ask for at most 99 digits: `"D999999999"` would build a text of two gigabytes, and selectors come from requests.
+5. `ToText()` stays as it is. Its error on a date or a `double` shows `Format`, and so does `Join`'s on a collection of them.
+6. No provider translates it in a filter, which doesn't stop it: C#'s semantics come first. A library built on this one hides it, rewrites
+   it, or shadows it with its own (125), as QueryShaper does with its `Format(format, culture?)`.
+**Considered:**
+- **A format argument on `ToText()`:** `ToText()` follows the current culture and is translated; the two would differ in both.
+**Consequence:** additive under 032.3; a new function name.

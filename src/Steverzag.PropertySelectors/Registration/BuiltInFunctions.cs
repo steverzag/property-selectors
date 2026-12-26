@@ -69,6 +69,7 @@ namespace Steverzag.PropertySelectors.Registration
 			ConversionSelectors.Casts.ToDecimal,
 			ConversionSelectors.Casts.ToText,
 			ConversionSelectors.Casts.ToDateOnly,
+			ConversionSelectors.FormatFunction.Function,
 
 			FilteringSelectors.Where.Function,
 			FilteringSelectors.Any.Function,

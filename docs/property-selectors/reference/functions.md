@@ -192,6 +192,7 @@ How to read the tables:
 
 | Function | Forms | Piped value | Arguments | Result | Null |
 |---|---|---|---|---|---|
+| `Format` | piped | a number, a date or a time | a string | `string` | gives null |
 | `ToDateOnly` | piped | a DateTime | none | `DateOnly` | gives null |
 | `ToDecimal` | piped | an integer | none | `decimal` | gives null |
 | `ToDouble` | piped | a number | none | `double` | gives null |

@@ -27,6 +27,8 @@ internal static class StringJoin
 
 		return Casts.ToText.Signatures[0].Target.Accepts(element)
 			? $"Turn each element into text first: '{SelectorDefaults.ProjectSelect}($|{SelectorDefaults.ToText}())'."
+			: FormatFunction.Suggested(element) is { } format
+			? $"Turn each element into text first: '{SelectorDefaults.ProjectSelect}($|{format})'."
 			: $"Choose the text of each element first, with '{SelectorDefaults.ProjectSelect}(…)'.";
 	}
 

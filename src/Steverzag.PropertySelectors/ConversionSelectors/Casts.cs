@@ -19,8 +19,11 @@ internal static class Casts
 
 	internal static readonly BuiltInFunction ToText = new(SelectorDefaults.ToText,
 	[
-		new([], (_, _) => typeof(string), _ => target => Text(Piped(target, SelectorDefaults.ToText))) { Target = IntegerOrDecimalOrBool },
+		new([], (_, _) => typeof(string), _ => target => Text(Piped(target, SelectorDefaults.ToText))) { Target = IntegerOrDecimalOrBool, Hint = TextHint },
 	], new() { Category = FunctionCategory.Conversion });
+
+	private static string? TextHint(IReadOnlyList<PropertySelector> arguments, Type? target, IReadOnlyList<Type?> types)
+		=> FormatFunction.Suggested(target) is { } format ? $"Say which format: '{format}'." : null;
 
 	private static readonly ArgumentConstraint DateTimeOnly = ArgumentConstraint.Family("a DateTime", type => type == typeof(DateTime));
 

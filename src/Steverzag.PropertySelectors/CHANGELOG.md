@@ -11,6 +11,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 ## [Unreleased]
 
 ### Added
+- Grammar: `Format` (decision 180), a number, a date or a time as text in a .NET format: `Created|Format("yyyy-MM")`,
+  `Price|Format("N2")`. Always in the invariant culture. It's for showing values: EF Core can't translate it in a filter. `ToText()` and
+  `Join` on a type that needs a format now show it in their errors.
 - Grammar: `Join` piped on a collection of strings (decision 178): `Tags|Join(", ")`, `Lines|OrderBy(Name)|Select(Name)|Join(", ")`. It
   was an error before. `Join(", ", Name, City)` is unchanged.
 - `FunctionSignature.Piped`: what a piped value means for an overload that differs from its function. In `FunctionCatalog`, `Join` is now
@@ -23,6 +26,10 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   `SelectorErrorCode.ResultType`, so a filter that isn't a condition is an error when it's parsed.
 - `SelectorExpressions.GetMemberReads<T>` and `SelectorMemberRead` (decision 176): the members a selector's text reads, each with its
   path from the root, for an audit or to load what a selector run in memory needs.
+
+### New function names
+
+`Format`. A function of your own with this name keeps shadowing the built-in for the types it accepts.
 
 ### Fixed
 - Grammar: a `decimal` compared with a `double` or `float` that isn't a literal or a named value (`Price < Score`, also in `In` and

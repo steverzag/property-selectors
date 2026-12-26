@@ -463,6 +463,7 @@ The casts convert the piped value to another type, translated by the database. T
 | `ToDecimal()` | an integer | `decimal` |
 | `ToText()` | an integer, a `decimal` or a `bool` | `string` |
 | `ToDateOnly()` | a `DateTime` | `DateOnly`, its date; for a `DateTimeOffset`, write `CreatedAt.Date\|ToDateOnly()` |
+| `Format(format)` | any number, or a `DateTime`, `DateTimeOffset`, `DateOnly` or `TimeOnly` | `string`, in a .NET format: `CreatedAt\|Format("yyyy-MM")`, `Price\|Format("N2")` |
 
 - **Truncated,** as C#'s cast, in memory and through each database's preset (PostgreSQL's cast rounds, so its preset
   truncates first).
@@ -470,6 +471,9 @@ The casts convert the piped value to another type, translated by the database. T
   `checked` cast; its default unchecked cast would give a wrong number).
 - `ToText()` on a `decimal` keeps the scale the database stores: `"10.50"` from a SQL Server `decimal(18, 2)` column,
   `"10.5"` from SQLite. A `bool` gives `"True"` or `"False"` everywhere.
+- **`Format` always writes in the invariant culture,** so the text is the same on every server. A format that doesn't fit the type is an
+  error at the literal (`"HH:mm"` on a `DateOnly`), and so is one that asks for more than 99 digits (`"D100"`). It's for showing
+  values: EF Core can't translate it in a filter ([function notes](function-notes.md#casts)).
 - What isn't offered, and why, is in the [function notes](function-notes.md#casts).
 
 ## Back to text: `ToString()`

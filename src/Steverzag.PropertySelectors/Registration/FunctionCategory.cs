@@ -21,7 +21,7 @@ namespace Steverzag.PropertySelectors
 		Null,
 		/// <summary>A value chosen by a condition, like SQL's <c>CASE</c> (<c>If()</c> and <c>Switch()</c>), and a test against a list, <c>In()</c>.</summary>
 		Conditional,
-		/// <summary>Converting a value to another type: <c>ToInt()</c>, <c>ToText()</c> and the like.</summary>
+		/// <summary>Converting a value to another type: <c>ToInt()</c>, <c>ToText()</c>, <c>Format()</c> and the like.</summary>
 		Conversion,
 		/// <summary>
 		/// Keeping some elements of a collection, or testing them: <c>Where()</c>, <c>Any()</c>, <c>All()</c>, <c>Take()</c>,

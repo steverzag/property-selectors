@@ -259,6 +259,11 @@ namespace Steverzag.PropertySelectors
 		/// Translated on SQLite, SQL Server and PostgreSQL.
 		/// </summary>
 		public const string ToDateOnly = "ToDateOnly";
+		/// <summary>
+		/// <c>Format()</c>: a number, a date or a time as text, in a .NET format: <c>Created|Format("yyyy-MM")</c>. Always in the
+		/// invariant culture. EF Core runs it in memory in the final <c>Select</c>, and can't translate it in a filter.
+		/// </summary>
+		public const string Format = "Format";
 
 		/// <summary><c>Coalesce()</c>: the piped value, or else the first of its arguments that isn't null, like C#'s <c>??</c>.</summary>
 		public const string Coalesce = "Coalesce";

@@ -245,13 +245,24 @@ without the preset, PostgreSQL rounds there.
 holds the number, its default. With the enum stored as text (`HasConversion<string>()`) the database casts the name: SQLite gives
 `0`, and SQL Server and PostgreSQL fail the query. Hide the casts there, or compare with the name (`Status == "Open"`).
 
+**`Format` is C#'s `ToString(format, CultureInfo.InvariantCulture)`**, for a number, a date or a time: `CreatedAt|Format("yyyy-MM")`,
+`Price|Format("N2")`, `Dates|Select($|Format("yyyy-MM-dd"))|Join(", ")`.
+- The format is any text, so it can be computed or a name's value (`Format(:pattern)`). A computed one is checked when the selector
+  runs, and a wrong one is a `FormatException`.
+- After arithmetic, use parentheses: `(Price * Quantity)|Format("N2")`.
+- In EF Core 10 it's for the final `Select`, where EF Core reads the value and formats it in memory. SQLite, SQL Server and PostgreSQL
+  can't translate it in a filter, an ordering or a grouping. To filter by month, compare the parts:
+  `CreatedAt.Year == 2026 && CreatedAt.Month == 12`.
+- A policy can [hide it or replace what it builds](../guides/selector-policies.md#a-databases-version-of-a-built-in) with something
+  the database runs.
+
 **Not offered** yet. A cast can be added later without breaking anything, so each waits for a need. The first reason is
 C#'s; the database findings in parentheses are why a preset would refuse it if it's added:
 - Text to a number: `int.Parse` throws on one bad row and reads the current culture. Parse text in memory instead, as
   QueryShaper's row sets do. (No database agrees: SQLite doesn't translate it, SQL Server reads `""` as 0, PostgreSQL
   reads `"0x1F"` as 31.)
-- A `double` to text: its text depends on the format, so it would need a fixed one. (SQL Server keeps six significant
-  digits.)
+- A `double` or a date with `ToText()`: its text depends on the format, so say which with `Format`. (SQL Server keeps six significant
+  digits of a `double`.)
 - A `double` to `decimal`: clean in C#, but no one has needed it. (SQL Server keeps two decimals, SQLite gives text.)
 - A `DateTimeOffset` to a `DateOnly` or `TimeOnly`: its local and UTC dates differ, so it would need to say which.
   (Only PostgreSQL translates it.) For a `DateOnly`, say it yourself: `CreatedAt.Date|ToDateOnly()` is the date at the value's
@@ -271,7 +282,7 @@ give in memory does, because they are C#'s own methods and those use `CultureInf
 | `StartsWith()`, `EndsWith()`, `IndexOf()` | what counts as a letter | `csak` doesn't start with `c` under `hu-HU`, where `cs` is one letter |
 | `Compare()`, and `OrderBy`, `Min` and `Max` on text | the alphabet's order | `ö` comes before `z` under `de-DE` and after it under `sv-SE` |
 
-`==`, `In` and `Contains` compare text character by character, whatever the culture. In a query the database
+`==`, `In` and `Contains` compare text character by character, whatever the culture, and `Format` always uses the invariant one. In a query the database
 decides, by its own rules and collation, whatever the server's culture is.
 
 For the same result on every server, set `CultureInfo.CurrentCulture = CultureInfo.InvariantCulture` before running a
