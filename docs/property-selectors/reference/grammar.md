@@ -491,3 +491,21 @@ same text. The text is normalized, not echoed:
 - A function keeps the form it was written in: `Price|Round(2)` stays piped, `Round(Price, 2)` stays static.
 - `.` and `|` stay as written: `Address|City` and `Address.City` are different text, even where they build the same
   expression.
+
+### Comparing selectors
+
+Don't compare selectors with `==` or `Equals`, or use one as a dictionary key. They are records, but two selectors parsed from
+the same text aren't equal, because each holds the functions that build its own expression. Compare their text:
+
+```csharp
+PropertySelector<Order> a = "Price|Round(2)", b = "Price | Round( 2 )";
+
+a == b                         // false
+a.ToString() == b.ToString()   // true
+```
+
+To cache what a selector builds, such as a compiled lambda, use the root type and the text as the key:
+`(typeof(Order), selector.ToString())`. The same text can build something else under another `SelectorPolicy` or with other
+`SelectorNames`, so add those to the key if they vary. The value of a `:name` is part of what's built.
+
+Different text doesn't mean a different result: `Price|Round(2)` and `Round(Price, 2)` build the same expression.

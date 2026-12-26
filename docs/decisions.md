@@ -3971,3 +3971,14 @@ or join a list of dates.
 **Considered:**
 - **A format argument on `ToText()`:** `ToText()` follows the current culture and is translated; the two would differ in both.
 **Consequence:** additive under 032.3; a new function name.
+
+### 181: Selectors are compared by their text; record equality stays as it is (2026-12-26)
+**Status:** accepted (owner, 2026-12-26). Documentation only. Wish list item 11.
+**Context:** selectors are records, so `==` looks like it compares what they say. Two parses of the same text aren't equal: each part holds
+the delegate that builds its expression, and a function holds its list of arguments.
+**Decision:** no code change. The grammar says to compare `ToString()`, and to cache by the root type and the text, with the policy and the
+names if they vary.
+**Considered:**
+- **Equality by text:** the same text can build something else under another policy or with other names, so equal selectors could give
+  different results.
+**Consequence:** none for existing code.
