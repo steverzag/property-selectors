@@ -191,7 +191,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				{
 					var folded = _isCondition ? _create.Parameter(negated) : ParseOperand(SelectorLiteral.Format(negated));
 					if (TokenOf(operand) is { } token)
+					{
 						_operands[folded] = token;
+						Locate(folded, token);
+					}
 					return folded;
 				}
 				return CreateOperation(op, operand, null, ArithmeticOperator.Negation);
@@ -220,6 +223,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 						? _create.Parameter(literal.Value)
 						: selector;
 					_operands[result] = operand;
+					if (result is ILiteralSelector && result.ChildSelector is null)
+						Locate(result, operand);
 					return result;
 				}
 				catch (Exception e) when (SelectorParseException.IsSelectorError(e))
@@ -294,7 +299,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			try
 			{
-				return _create.Arithmetic(left, right, @operator);
+				return Locate(_create.Arithmetic(left, right, @operator), op);
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{
@@ -318,12 +323,19 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			try
 			{
-				return _create.Condition(left, right, @operator);
+				return Locate(_create.Condition(left, right, @operator), op);
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{
 				throw SelectorParseException.From(e, _text, op.Position, op.Value);
 			}
+		}
+
+		private PropertySelector Locate(PropertySelector part, ArithmeticOperationToken token)
+		{
+			part.SourceText = _text;
+			part.SourceOffset = token.Position;
+			return SelectorLimits.Track(part, token.Value);
 		}
 
 		private static bool AdaptsTo(PropertySelector literal, PropertySelector other)

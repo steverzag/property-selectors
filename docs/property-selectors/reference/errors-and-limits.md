@@ -90,7 +90,8 @@ System.Text.Json writes the name.
   type errors, ambiguous overloads, rejected pipes and the [limits](#limits).
 - **When the expression is built,** in the non-generic form, which doesn't know the types when it parses: an unknown
   property, a non-numeric operand and a function's type mismatch. The exception is the same type with the generic
-  form's message, and its `Position` points into the whole text: `Name|Trim()|Missing` reports position 12.
+  form's message, and its `Position` points into the whole text: `Name|Trim()|Missing` reports position 12, and
+  `Total + Name|First()` position 13.
 - **Positions** point at the token for syntax, property and arithmetic errors, at the argument for errors inside an
   argument, at the function for count and type errors, and at the operator for a non-numeric operand ("'+' needs
   numeric operands: '"a"' is string.").

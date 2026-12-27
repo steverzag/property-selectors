@@ -9,8 +9,8 @@ namespace Steverzag.PropertySelectors.NullSelectors
 		public static Expression CreateCoalesceExpression(this Expression? target, IReadOnlyList<PropertySelector> fallbacks)
 		{
 			if (target is null or ParameterExpression)
-				throw new CodedOperationException(SelectorErrorCode.Syntax,
-					$"{SelectorDefaults.Coalesce} must be applied to a piped value, e.g. 'Value{SelectorDefaults.PropertyDelimiter}{SelectorDefaults.Coalesce}(0)'.");
+				throw SignatureResolver.BuildError(SelectorDefaults.Coalesce, fallbacks, new CodedOperationException(SelectorErrorCode.Syntax,
+					$"{SelectorDefaults.Coalesce} must be applied to a piped value, e.g. 'Value{SelectorDefaults.PropertyDelimiter}{SelectorDefaults.Coalesce}(0)'."));
 
 			var argumentRoot = SelectorExpressions.ArgumentRoot(target);
 

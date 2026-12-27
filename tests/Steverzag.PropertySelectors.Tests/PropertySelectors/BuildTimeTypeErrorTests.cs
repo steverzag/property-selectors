@@ -14,6 +14,8 @@ public class BuildTimeTypeErrorTests
         public int Age { get; set; } = 30;
         public string Name { get; set; } = "Ann";
         public DateTime Created { get; set; }
+        public decimal Price { get; set; }
+        public double Ratio { get; set; }
         public List<Line> Lines { get; set; } = [new()];
         public List<string> Tags { get; set; } = ["a"];
     }
@@ -55,18 +57,48 @@ public class BuildTimeTypeErrorTests
     }
 
     [Theory]
-    [InlineData("true|Trim()", "Trim()", 0, "Trim()")]
-    [InlineData("Name|Sqrt()", "Name|Sqrt()", 5, "Sqrt()")]
-    [InlineData("Greatest(Name, 1)", "Greatest(Name, 1)", 0, "Greatest(Name, 1)")]
-    [InlineData("Created|AddDays(Name)", "Created|AddDays(Name)", 8, "AddDays(Name)")]
-    public void WhenBuilt_TheErrorPointsAtTheFunction_InItsOwnText(string text, string selector, int position, string token)
+    [InlineData("true|Trim()", 5, "Trim()")]
+    [InlineData("Name|Sqrt()", 5, "Sqrt()")]
+    [InlineData("Greatest(Name, 1)", 0, "Greatest(Name, 1)")]
+    [InlineData("Created|AddDays(Name)", 8, "AddDays(Name)")]
+    [InlineData("Lines|Where(Id)", 6, "Where(Id)")]
+    [InlineData("Age + Tags|Sum()", 11, "Sum()")]
+    [InlineData("Age > 1 && Lines|Where(Id)|Any()", 17, "Where(Id)")]
+    [InlineData("If(Age > 1, Name|First(), 1)", 17, "First()")]
+    [InlineData("Lines|Any(Id > 1 && $.Id|Trim() == \"a\")", 25, "Trim()")]
+    [InlineData("Lines|Any($root.Age|Trim() == \"a\")", 20, "Trim()")]
+    [InlineData("(Age + 1)|Trim()", 10, "Trim()")]
+    [InlineData("Age  +  Round( Name , 2 )", 8, "Round( Name , 2 )")]
+    [InlineData("Age|Greatest(Age * Name)", 17, "*")]
+    [InlineData("(Name > 1) == true", 6, ">")]
+    [InlineData("Age * -Name", 6, "-")]
+    [InlineData("Age > 1 && Price > 1e30", 19, "1e30")]
+    public void TheErrorPointsAtTheSamePlace_InTheWholeText_InBothForms(string text, int position, string token)
     {
+        var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)text);
+        Assert.Equal((text, position, token), (generic.Selector, generic.Position, generic.Token));
+
         PropertySelector nonGeneric = text;
         var exception = Assert.Throws<SelectorParseException>(() => Build(nonGeneric));
 
-        Assert.Equal(selector, exception.Selector);
+        Assert.Equal(text, exception.Selector);
         Assert.Equal(position, exception.Position);
         Assert.Equal(token, exception.Token);
+    }
+
+    [Theory]
+    [InlineData("Age > 1 && $root.Price % -Ratio > 0", 23, "%")]
+    [InlineData("Coalesce($root)", 0, "Coalesce($root)")]
+    public void AnErrorBothFormsFindWhenBuilt_PointsIntoTheWholeText(string text, int position, string token)
+    {
+        PropertySelector<Item> generic = text;
+        PropertySelector nonGeneric = text;
+
+        foreach (var selector in new[] { generic, nonGeneric })
+        {
+            var exception = Assert.Throws<SelectorParseException>(() => Build(selector));
+            Assert.Equal((text, position, token), (exception.Selector, exception.Position, exception.Token));
+        }
     }
 
     [Theory]

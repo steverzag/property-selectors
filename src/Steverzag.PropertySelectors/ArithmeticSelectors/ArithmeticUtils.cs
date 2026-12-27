@@ -267,8 +267,12 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			=> $"The literal '{literal}' doesn't fit in {TypeNames.WithArticle(target)}, the type of the value it's combined with.";
 
 		internal static void RequireLiteralsFit(PropertySelector left, Type leftType, PropertySelector right, Type rightType, string text, int operatorPosition, string symbol)
-			=> AdaptLiterals([left, right], [leftType, rightType], [0, 1], [], (literal, target) => throw new SelectorParseException(SelectorErrorCode.InvalidLiteral,
-				DoesntFitDetail(literal.ToString(), target), text, ReferenceEquals(literal, left) ? 0 : operatorPosition + symbol.Length + 1, literal.ToString()));
+			=> AdaptLiterals([left, right], [leftType, rightType], [0, 1], [], (literal, target) =>
+			{
+				var error = new SelectorParseException(SelectorErrorCode.InvalidLiteral, DoesntFitDetail(literal.SourceToken ?? literal.ToString(), target),
+					text, ReferenceEquals(literal, left) ? 0 : operatorPosition + symbol.Length + 1, literal.ToString());
+				throw literal.SourceText is null ? error : error.At(literal);
+			});
 
 		internal static object? Fit(object value, Type target)
 		{

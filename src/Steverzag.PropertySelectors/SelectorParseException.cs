@@ -6,8 +6,7 @@ namespace Steverzag.PropertySelectors
 	/// </summary>
 	/// <remarks>
 	/// The position refers to <see cref="Selector"/>. That is the whole selector when the error is found while parsing.
-	/// In the non-generic form some errors are found later, when the expression is built. An unknown property still
-	/// refers to the whole selector; a non-numeric operand or a function's type mismatch refers to the part being built.
+	/// In the non-generic form some errors are found later, when the expression is built, and refer to the whole selector too.
 	/// See <c>docs/property-selectors/reference/errors-and-limits.md</c>.
 	/// </remarks>
 	public sealed class SelectorParseException : ArgumentException
@@ -47,6 +46,9 @@ namespace Steverzag.PropertySelectors
 		public string? Token { get; }
 		internal bool IsLimit { get; init; }
 
+		/// <summary>Whether <see cref="Selector"/> is already the whole text, for an error found when the expression is built.</summary>
+		internal bool IsLocated { get; init; }
+
 		/// <summary>
 		/// <see cref="Detail"/> followed by "Position N in '…'." when the position is known, with the token added when
 		/// <see cref="Detail"/> doesn't already name it.
@@ -65,6 +67,10 @@ namespace Steverzag.PropertySelectors
 
 		internal SelectorParseException Within(string outerSelector, int offset)
 			=> new(Code, Detail, outerSelector, (Position ?? 0) + offset, Token ?? Selector, InnerException ?? this);
+
+		/// <summary>The same error at the place in the whole text where <paramref name="part"/> was written.</summary>
+		internal SelectorParseException At(PropertySelector part)
+			=> new(Code, Detail, part.SourceText!, part.SourceOffset, part.SourceToken ?? Token, InnerException ?? this) { IsLocated = true };
 
 		internal static bool IsSelectorError(Exception exception)
 			=> exception is SelectorParseException { IsLimit: false }

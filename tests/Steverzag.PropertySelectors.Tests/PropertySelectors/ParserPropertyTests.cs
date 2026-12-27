@@ -256,8 +256,12 @@ public class ParserPropertyTests
             {
                 SelectorExpressions.CreateMemberAccess(Expression.Parameter(typeof(Order), "o"), selector);
             }
-            catch (SelectorParseException)
+            catch (SelectorParseException built)
             {
+                // With several errors in a text, each form may find another one first.
+                var parsed = (SelectorParseException)error;
+                if (built.Detail == parsed.Detail)
+                    Assert.Equal((parsed.Code, parsed.Selector, parsed.Position, parsed.Token), (built.Code, built.Selector, built.Position, built.Token));
                 return;
             }
             throw new Exception($"The non-generic form builds '{text}', the generic form refuses it: {error.Message}", error);

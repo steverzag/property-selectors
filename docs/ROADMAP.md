@@ -17,7 +17,13 @@ written in `docs/`, so its links to other documents start from there. QueryShape
 
 ## Next
 
-Nothing is picked. The open wish list items are 10, 12, 15, 16, 19, 22 and 23.
+Picked 2026-12-26, in this order, each discussed before it's built:
+1. Target .NET 11 as well as .NET 10 ([Engineering](#engineering)).
+2. The missing [dates and times](#dates-and-times).
+3. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
+4. Lambda to text (wish list item 10).
+
+The other open wish list items are 15, 16, 19, 22 and 23.
 
 ## Open
 
@@ -36,11 +42,6 @@ The goal (017) is to cover most of what callers do with dates in .NET. Missing:
   limits, and whether EF Core translates the repeated part well.
 - **`$parent`**, the level between `$` and `$root` (165).
 - **`SelectMany`** (169).
-
-### Errors
-- **Positions in the non-generic form.** An error found when the expression is built can point inside its own part, not the whole text:
-  `Items|Where(Name)` gives position 0 in `Where(Name)`, where the generic form gives 6 in the whole selector. Unknown properties are right
-  in both.
 
 ### Literals a database computes
 Found through QueryShaper before 1.0 and left for later; not checked again since.

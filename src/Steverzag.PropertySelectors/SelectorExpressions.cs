@@ -263,8 +263,8 @@ namespace Steverzag.PropertySelectors
 				{
 					var part = temp;
 					memberAccess = !first && GuardsNull(part, memberAccess)
-						? NullPropagation.Guard(memberAccess, input => part.PropertyAccess(input))
-						: part.PropertyAccess(memberAccess);
+						? NullPropagation.Guard(memberAccess, input => BuildPart(part, input))
+						: BuildPart(part, memberAccess);
 					temp = temp.ChildSelector;
 					first = false;
 				}
@@ -275,6 +275,18 @@ namespace Steverzag.PropertySelectors
 			finally
 			{
 				_scopeRoot = previousRoot;
+			}
+		}
+
+		private static Expression BuildPart(PropertySelector part, Expression? input)
+		{
+			try
+			{
+				return part.PropertyAccess(input);
+			}
+			catch (SelectorParseException e) when (part.SourceText is not null && !e.IsLocated && !e.IsLimit)
+			{
+				throw e.At(part);
 			}
 		}
 

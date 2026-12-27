@@ -37,6 +37,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   `OverflowException`; in SQL Server, EF Core rounded it to two decimals. The `double` is no longer rounded first, so a `decimal` property
   holding 0.3 isn't equal to a computed 0.1 + 0.2 (0.30000000000000004), nor one holding 0.1 to a `float` 0.1. To ignore that
   difference, round the computed side: `Price == (A + B)|Round(2)`.
+- In the non-generic form, an error found when the expression is built points into the whole selector, as in the generic form. A wrong type
+  in a function or an operator gave a `Position` and a `Selector` for its own part: `Items|Where(Name)` was position 0 in `Where(Name)`, and
+  is now position 6 in `Items|Where(Name)`. `Token` is the text as written. The
+  few errors the generic form finds only when it builds do the same.
+- `Coalesce($root)` is a `SelectorParseException` when it's built, not an internal exception type.
 
 ## [1.1.0] - 2026-12-22
 

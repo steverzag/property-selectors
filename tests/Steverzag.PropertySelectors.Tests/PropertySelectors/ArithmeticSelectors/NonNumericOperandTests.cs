@@ -56,7 +56,7 @@ public class NonNumericOperandTests
             data.Add("Created * 2", false, Needs('*', "Created", "DateTime"), "Created * 2", 8, "*");
             data.Add("Deleted + 1", false, Needs('+', "Deleted", "DateTime?"), "Deleted + 1", 8, "+");
             data.Add("(Age + 1) * Name", false, Needs('*', "Name", "string"), "(Age + 1) * Name", 10, "*");
-            data.Add("Age + Name * 2", false, Needs('*', "Name", "string"), "Name * 2", 5, "*");
+            data.Add("Age + Name * 2", false, Needs('*', "Name", "string"), "Age + Name * 2", 11, "*");
             data.Add("-Name", false, "'-' needs a numeric operand: 'Name' is string.", "-Name", 0, "-");
 
             return data;

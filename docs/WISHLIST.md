@@ -8,7 +8,7 @@ This is the main copy since 2026-12-26 (decision 183). It was a Claude Doc befor
 
 ## Open
 
-In no particular order; the next five haven't been picked.
+In no particular order. What comes next is in the [roadmap](ROADMAP.md#next).
 
 | # | Item | State |
 |---|---|---|

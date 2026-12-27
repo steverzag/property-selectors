@@ -105,6 +105,13 @@ namespace Steverzag.PropertySelectors
 				(_paths ??= []).Add(path);
 		}
 
+		internal static PropertySelector Track(PropertySelector part, string token)
+		{
+			part.SourceToken = token;
+			TrackPath(part);
+			return part;
+		}
+
 		internal static int PathMark() => _paths?.Count ?? 0;
 
 		internal static void ShiftPaths(int mark, string text, int offset)

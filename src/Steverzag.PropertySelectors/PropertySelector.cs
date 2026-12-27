@@ -109,7 +109,7 @@ namespace Steverzag.PropertySelectors
 					if (isFunctionPart)
 					{
 						return SelectorRegistry.TryResolveGeneric(selectorPart, pipedType, typeof(T), pipedText, out var registeredSelector)
-							? registeredSelector
+							? SelectorLimits.Track(registeredSelector, selectorPart)
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart, currentIterationType);
 					}
 
@@ -267,6 +267,9 @@ namespace Steverzag.PropertySelectors
 
 		internal int SourceOffset { get; set; }
 
+		/// <summary>What an error in this part points at: the function as written, or the operator.</summary>
+		internal string? SourceToken { get; set; }
+
 		internal bool ElementPrefixed { get; init; }
 
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
@@ -291,7 +294,7 @@ namespace Steverzag.PropertySelectors
 				}
 				catch (SelectorParseException e) when (SourceText is not null && e.Selector == PlainValue)
 				{
-					throw e.Within(SourceText, SourceOffset);
+					throw new SelectorParseException(e.Code, e.Detail, SourceText, (e.Position ?? 0) + SourceOffset, e.Token ?? e.Selector, e.InnerException ?? e) { IsLocated = true };
 				}
 			};
 		}
@@ -353,7 +356,7 @@ namespace Steverzag.PropertySelectors
 					if (isFunctionPart)
 					{
 						return SelectorRegistry.TryResolveNonGeneric(selectorPart, pipedText, out var registeredSelector)
-							? registeredSelector
+							? SelectorLimits.Track(registeredSelector, selectorPart)
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart);
 					}
 
@@ -366,7 +369,7 @@ namespace Steverzag.PropertySelectors
 					if (SelectorNames.IsNamePart(selectorPart))
 					{
 						SelectorNames.ValidateNamePart(selectorPart);
-						return result is null ? new NameSelector(selectorPart) : throw PropertySelectorUtils.NameAfterPipe(selectorPart);
+						return result is null ? SelectorLimits.Track(new NameSelector(selectorPart), selectorPart) : throw PropertySelectorUtils.NameAfterPipe(selectorPart);
 					}
 
 					if (ValueSelectorFactory.TryCreate(selectorPart, out var valueSelector))
