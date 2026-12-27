@@ -1,8 +1,9 @@
 # Grammar reference
 
-This page specifies the selector language, **grammar 1.2**: grammar 1.0 (first shipped in PropertySelectors
+This page specifies the selector language, **grammar 1.3**: grammar 1.0 (first shipped in PropertySelectors
 `0.12.0-preview`) plus the filters on collections, `Take`, `Skip`, `Distinct`, `DistinctBy` (decisions 163 and 164), `Select` (decision 169), [`$root`](#the-root-root) (decision 165) and [`$`](#the-element-) (PropertySelectors `1.1.0`, decision PS-160), then a collection as
-an argument of `In` (decision 174), `Join` on a collection (decision 178) and `Format` (decision 180) (PropertySelectors `1.2.0`). Both forms,
+an argument of `In` (decision 174), `Join` on a collection (decision 178) and `Format` (decision 180) (PropertySelectors `1.2.0`), then `ToTimeOnly`,
+`TimeSpan` literals, and more types in `ToDateOnly`, `ToText` and `Format` (decision 185) (PropertySelectors `1.3.0`). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and
@@ -366,7 +367,7 @@ single `&` is "'&' isn't an operator: write '&&'."
 (`137` in `Price > 137`, the enum name in `Status == "Active"`, the id in `Id == "3f25…"`) is built as a value EF sends as a query parameter, so
 `Price > 137` and `Price > 138` share one compiled query and one database plan. Function arguments keep their constants
 (`Round(Price, 2) > 1`: the `2` stays inline, as some databases require), and so do literals in a selector without a
-condition and date literals. `null` is a constant. A policy can write the values of some types inline instead; see
+condition and date literals. A `TimeSpan` literal is always a parameter. `null` is a constant. A policy can write the values of some types inline instead; see
 [selector policies](../guides/selector-policies.md#values-written-into-the-query).
 
 String equality is ordinal in memory and follows the column's collation in SQL.

@@ -217,7 +217,8 @@ PropertySelector<Subscription> tenure = "UtcNowOffset()|DiffMonths(StartedAt)";
 **Durations.** A `TimeSpan` compares with a literal, `Duration > TimeSpan("01:30:00")`, on SQL Server and PostgreSQL. SQLite can't order durations,
 only test `==` and `In`. Its parts and totals are members: `Duration.TotalHours > 1.5`, `Lines|Sum(Duration.TotalMinutes)`,
 `CreatedAt|AddHours(Duration.TotalHours)`. Totals run on PostgreSQL and in memory, so on SQL Server compare with a literal. A SQL Server
-`time` column holds less than 24 hours.
+`time` column holds less than 24 hours: comparing it with a longer or a negative literal is an error there ("SqlDbType.Time overflow"), as with a
+C# variable.
 
 **Now.** `Now()`, `UtcNow()` and `Today()` are `DateTime`; `NowOffset()` and `UtcNowOffset()` are `DateTimeOffset`.
 
@@ -251,10 +252,14 @@ holds the number, its default. With the enum stored as text (`HasConversion<stri
 `0`, and SQL Server and PostgreSQL fail the query. Hide the casts there, or compare with the name (`Status == "Open"`).
 
 **`ToText()` on an enum or a `Guid`** gives the enum's name and the `Guid` as C# writes it: `Lines|Select(Status|ToText())|Join(", ")`. SQLite,
-SQL Server and PostgreSQL run it, also in a filter, with two differences from C#:
+SQL Server and PostgreSQL run it, also in a filter, for an enum stored in a column, with these differences from C#:
 - SQL Server and SQLite write a `Guid` in **uppercase**, so on SQLite `Id|ToText() == "3f25…"` finds nothing. To compare, write
   `Id == "3f25…"`, which works everywhere.
 - A combination of `[Flags]` values is its number (`3`), not its names (`Read, Write`).
+- **`DayOfWeek` isn't stored but computed from a date, and EF Core treats it differently.** On PostgreSQL `CreatedAt.DayOfWeek|ToText()` gives the
+  number (`5`), with no error, so comparing it with `"Friday"` finds nothing. SQLite and SQL Server can't run it in a filter or an ordering. On a
+  nullable date, PostgreSQL can't either. To compare, write `CreatedAt.DayOfWeek == "Friday"`, which works on SQLite and PostgreSQL. SQL Server can't
+  filter by `DayOfWeek` at all.
 
 **`ToDateOnly()` and `ToTimeOnly()`**:
 

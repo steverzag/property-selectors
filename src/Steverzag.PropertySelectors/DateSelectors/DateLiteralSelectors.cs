@@ -39,7 +39,7 @@ internal static class TimeOnlyLiteral
 
 internal static class TimeSpanLiteral
 {
-	internal static readonly IReadOnlyList<FunctionSignature> Table = [DateLiterals.Signature(SelectorDefaults.TimeSpanLiteral, DateLiterals.ParseTimeSpan)];
+	internal static readonly IReadOnlyList<FunctionSignature> Table = [DateLiterals.Signature(SelectorDefaults.TimeSpanLiteral, DateLiterals.ParseTimeSpan, asParameter: true)];
 
 	internal static readonly BuiltInFunction Function = new(SelectorDefaults.TimeSpanLiteral, Table,
 		new() { Piped = PipedForm.Rejected, Category = FunctionCategory.Date });
@@ -64,7 +64,8 @@ internal static class DateLiterals
 		=> text.Contains(':') && TimeSpan.TryParseExact(text, "c", CultureInfo.InvariantCulture, out var value) ? value
 			: throw new FormatException("Write hours, minutes and seconds, after any days: 01:30:00, 1.02:00:00 (26 hours). Hours go up to 23.");
 
-	internal static FunctionSignature Signature<TValue>(string token, Func<string, TValue> parse) =>
+	// A duration is sent as a query parameter. Written into the query, EF Core drops its days and its sign for a SQL Server time column, with no error.
+	internal static FunctionSignature Signature<TValue>(string token, Func<string, TValue> parse, bool asParameter = false) =>
 		new([ArgumentConstraint.StringLiteral], ResultTypes.Fixed(typeof(TValue)), parameters =>
 		{
 			var text = (string)((ILiteralSelector)parameters[0]).Value;
@@ -79,6 +80,6 @@ internal static class DateLiterals
 				throw new CodedArgumentException(SelectorErrorCode.InvalidLiteral, $"Invalid {token} literal \"{text}\": {e.Message}", e);
 			}
 
-			return _ => Expression.Constant(value, typeof(TValue));
+			return _ => asParameter ? ParameterValue.Create(value, typeof(TValue)) : Expression.Constant(value, typeof(TValue));
 		});
 }

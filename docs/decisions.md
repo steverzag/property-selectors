@@ -4048,6 +4048,8 @@ as text.
 - **Dates with `ToText()`:** each database writes them its own way. `Format` is for showing them.
 **Consequence:** additive under 032.3; two new function names. Checked on SQLite, SQL Server 2022 and PostgreSQL 17 with EF Core 10. SQLite runs neither
 `ToTimeOnly()` nor either function on a `DateTimeOffset` in a filter, and doesn't order durations.
+**Note (2026-12-27):** point 4 holds for an enum in a column. `DayOfWeek`, computed from a date, isn't translated in a filter on SQLite or SQL Server, and
+on PostgreSQL its text is the number. `date.DayOfWeek.ToString()` in C# does the same there. Found by QueryShaper's tests.
 
 ### 186: No cache of parsed selectors (2026-12-27)
 **Status:** accepted (owner, 2026-12-27). Wish list item 12, dropped.
@@ -4084,3 +4086,18 @@ reports it, but doesn't follow the rename.
 - **Marker methods for `DiffDays`, `Switch` and registered functions:** an API to keep for functions that can be written as text.
 - **Returning a `PropertySelector<T>`:** the callers save or send text, and a string converts to one.
 **Consequence:** additive. C# binds some calls on arrays to methods for spans, and to more of them on .NET 11, so the tests on both versions matter here.
+**Note (2026-12-27):** 65 lambdas and their texts gave the same rows on SQLite, SQL Server 2022 and PostgreSQL 17 with EF Core 10. SQLite can't order
+a duration in either form.
+
+### 188: A `TimeSpan` literal is a query parameter (2026-12-27)
+**Status:** accepted (owner, 2026-12-27). Built 2026-12-27, before `TimeSpan` literals (185) were released.
+**Context:** date literals are constants in the query, one rule kept by the owner on 2026-12-10. A SQL Server `time` column holds less than 24 hours, and
+EF Core 10 writes a longer or negative constant without its days or its sign: `Duration > TimeSpan("1.02:00:00")` compared with 2 hours and
+returned wrong rows, with no error. Found by QueryShaper's tests.
+**Decision:** `TimeSpan("…")` is built as a parameter, in a condition and anywhere else. SQL Server then refuses the value ("SqlDbType.Time overflow").
+The four date literals stay constants.
+**Considered:**
+- **Only documenting it:** plain C# has the same fault with `TimeSpan.FromHours(26)` written in the query, but a wrong result without an error is
+  what this library avoids.
+- **Refusing long durations when parsing:** PostgreSQL's `interval` and memory hold them.
+**Consequence:** two requests that differ only by a duration share one compiled query.
