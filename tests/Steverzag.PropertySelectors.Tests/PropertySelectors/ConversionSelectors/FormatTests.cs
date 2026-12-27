@@ -15,6 +15,8 @@ public class FormatTests
         public DateTimeOffset At { get; set; } = new(2026, 12, 5, 18, 45, 30, TimeSpan.FromHours(2));
         public DateOnly Day { get; set; } = new(2026, 12, 5);
         public TimeOnly Time { get; set; } = new(18, 45, 30);
+        public TimeSpan Length { get; set; } = new(1, 2, 5, 9);
+        public TimeSpan? MaybeLength { get; set; }
         public int Quantity { get; set; } = 7;
         public byte Tiny { get; set; } = 200;
         public decimal Price { get; set; } = 1234.5m;
@@ -48,6 +50,10 @@ public class FormatTests
     [InlineData("At|Format(\"yyyy-MM-dd HH:mm zzz\")", "2026-12-05 18:45 +02:00")]
     [InlineData("Day|Format(\"dd/MM/yyyy\")", "05/12/2026")]
     [InlineData("Time|Format(\"HH:mm\")", "18:45")]
+    [InlineData("Length|Format(\"c\")", "1.02:05:09")]
+    [InlineData("Length|Format(\"hh\\:mm\")", "02:05")]
+    [InlineData("Length|Format(\"d'd 'h'h'\")", "1d 2h")]
+    [InlineData("MaybeLength|Format(\"c\")", null)]
     [InlineData("Quantity|Format(\"000\")", "007")]
     [InlineData("Quantity|Format(\"D99\")", "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007")]
     [InlineData("Tiny|Format(\"X\")", "C8")]
@@ -94,6 +100,7 @@ public class FormatTests
     [Theory]
     [InlineData("Day|Format(\"HH:mm\")", "Format: 'HH:mm' isn't a format for a DateOnly.")]
     [InlineData("Time|Format(\"yyyy\")", "Format: 'yyyy' isn't a format for a TimeOnly.")]
+    [InlineData("Length|Format(\"hh:mm\")", "Format: 'hh:mm' isn't a format for a TimeSpan.")]
     [InlineData("Price|Format(\"D5\")", "Format: 'D5' isn't a format for a decimal.")]
     [InlineData("Quantity|Format(\"D100\")", "Format: 'D100' asks for more than 99 digits.")]
     [InlineData("Quantity|Format(\"D999999999\")", "Format: 'D999999999' asks for more than 99 digits.")]
@@ -145,6 +152,7 @@ public class FormatTests
     [InlineData("Created|ToText()", "Say which format: 'Format(\"yyyy-MM-dd\")'.")]
     [InlineData("Shipped|ToText()", "Say which format: 'Format(\"yyyy-MM-dd\")'.")]
     [InlineData("Time|ToText()", "Say which format: 'Format(\"HH:mm\")'.")]
+    [InlineData("Length|ToText()", "Say which format: 'Format(\"c\")'.")]
     [InlineData("Score|ToText()", "Say which format: 'Format(\"0.00\")'.")]
     [InlineData("Dates|Join(\", \")", "Turn each element into text first: 'Select($|Format(\"yyyy-MM-dd\"))'.")]
     public void AnErrorThatNeedsAFormat_ShowsIt(string text, string hint)
@@ -157,7 +165,7 @@ public class FormatTests
     public void Format_IsInTheCatalog_AfterNumbersAndDates()
     {
         Assert.Equal(FunctionCategory.Conversion, FunctionCatalog.Find("Format")!.Category);
-        foreach (var type in new[] { typeof(DateTime?), typeof(DateOnly), typeof(TimeOnly), typeof(DateTimeOffset), typeof(int), typeof(double) })
+        foreach (var type in new[] { typeof(DateTime?), typeof(DateOnly), typeof(TimeOnly), typeof(DateTimeOffset), typeof(TimeSpan), typeof(int), typeof(double) })
             Assert.Contains("Format", FunctionCatalog.After(type).Select(f => f.Function.Name));
         foreach (var type in new[] { typeof(string), typeof(bool), typeof(DayOfWeek) })
             Assert.DoesNotContain("Format", FunctionCatalog.After(type).Select(f => f.Function.Name));

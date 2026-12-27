@@ -4,14 +4,17 @@ using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors.Tests.ConversionSelectors;
 
-/// <summary><c>ToDateOnly()</c>: a <see cref="DateTime"/>'s date. The only date conversion offered, as the one every provider translates.</summary>
+/// <summary><c>ToDateOnly()</c> and <c>ToTimeOnly()</c>: the date or the time of a <see cref="DateTime"/> or a <see cref="DateTimeOffset"/>.</summary>
 public class ToDateOnlyTests
 {
     public class Visit
     {
         public DateTime At { get; set; } = new(2026, 3, 15, 18, 45, 30, 250);
         public DateTime? LeftAt { get; set; }
-        public DateTimeOffset AtOffset { get; set; }
+        // 23:45 on Dec 26 at its own offset, Dec 27 in UTC.
+        public DateTimeOffset AtOffset { get; set; } = new(2026, 12, 26, 23, 45, 0, TimeSpan.FromHours(-6));
+        public DateTimeOffset? LeftAtOffset { get; set; }
+        public TimeSpan Length { get; set; }
         public DateOnly Day { get; set; } = new(2026, 3, 15);
         public TimeOnly Time { get; set; }
         public string Text { get; set; } = "2026-03-15";
@@ -45,6 +48,17 @@ public class ToDateOnlyTests
             data.Add("LeftAt|ToDateOnly()", null, typeof(DateOnly?), generic);
             data.Add("LeftAt|Coalesce(At)|ToDateOnly()", new DateOnly(2026, 3, 15), typeof(DateOnly), generic);
             data.Add("DateTime(\"2026-12-31T23:59:00\")|ToDateOnly()", new DateOnly(2026, 12, 31), typeof(DateOnly), generic);
+            data.Add("AtOffset|ToDateOnly()", new DateOnly(2026, 12, 26), typeof(DateOnly), generic);
+            data.Add("AtOffset.Date|ToDateOnly()", new DateOnly(2026, 12, 26), typeof(DateOnly), generic);
+            data.Add("AtOffset.UtcDateTime|ToDateOnly()", new DateOnly(2026, 12, 27), typeof(DateOnly), generic);
+            data.Add("LeftAtOffset|ToDateOnly()", null, typeof(DateOnly?), generic);
+            data.Add("At|ToTimeOnly()", new TimeOnly(18, 45, 30, 250), typeof(TimeOnly), generic);
+            data.Add("At|ToTimeOnly()|AddHours(6)", new TimeOnly(0, 45, 30, 250), typeof(TimeOnly), generic);
+            data.Add("LeftAt|ToTimeOnly()", null, typeof(TimeOnly?), generic);
+            data.Add("AtOffset|ToTimeOnly()", new TimeOnly(23, 45), typeof(TimeOnly), generic);
+            data.Add("AtOffset.UtcDateTime|ToTimeOnly()", new TimeOnly(5, 45), typeof(TimeOnly), generic);
+            data.Add("LeftAtOffset|ToTimeOnly()", null, typeof(TimeOnly?), generic);
+            data.Add("AtOffset|ToTimeOnly() > TimeOnly(\"23:00\")", true, typeof(bool), generic);
             data.Add("Now()|ToDateOnly()", DateOnly.FromDateTime(DateTime.Now), typeof(DateOnly), generic);
         }
         return data;
@@ -52,7 +66,7 @@ public class ToDateOnlyTests
 
     [Theory]
     [MemberData(nameof(Values))]
-    public void ToDateOnly_GivesTheDate_InBothForms(string text, object? expected, Type type, bool generic)
+    public void TheDateOrTheTime_IsGiven_InBothForms(string text, object? expected, Type type, bool generic)
     {
         Assert.Equal(expected, Evaluate(text, generic, type));
     }
@@ -86,7 +100,10 @@ public class ToDateOnlyTests
     }
 
     [Theory]
-    [InlineData("AtOffset|ToDateOnly()")]
+    [InlineData("Length|ToDateOnly()")]
+    [InlineData("Day|ToTimeOnly()")]
+    [InlineData("Time|ToTimeOnly()")]
+    [InlineData("Length|ToTimeOnly()")]
     [InlineData("Day|ToDateOnly()")]
     [InlineData("Time|ToDateOnly()")]
     [InlineData("Text|ToDateOnly()")]
@@ -94,20 +111,8 @@ public class ToDateOnlyTests
     {
         var exception = Assert.Throws<SelectorParseException>(() => Parse(text, generic: true));
 
-        Assert.Contains("a DateTime", exception.Detail);
+        Assert.Contains("a DateTime or a DateTimeOffset", exception.Detail);
         Assert.ThrowsAny<Exception>(() => Evaluate(text, generic: false, typeof(object)));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ADateTimeOffset_IsToldToTakeItsDate(bool generic)
-    {
-        var ex = Assert.ThrowsAny<Exception>(() => Evaluate("AtOffset|ToDateOnly()", generic, typeof(DateOnly)));
-        Assert.Contains("For the date at the value's own offset, write '.Date|ToDateOnly()'.", ex.Message);
-        Assert.DoesNotContain(".Date|", Assert.ThrowsAny<Exception>(() => Evaluate("Day|ToDateOnly()", generic, typeof(DateOnly))).Message);
-
-        Assert.IsType<DateOnly>(Evaluate("AtOffset.Date|ToDateOnly()", generic, typeof(DateOnly)));
     }
 
     [Theory]
@@ -130,23 +135,13 @@ public class ToDateOnlyTests
     }
 
     [Fact]
-    public void ToDateOnly_IsInTheCatalog_AfterADateTimeOnly()
+    public void TheyAreInTheCatalog_AfterADateWithATime()
     {
         Assert.Equal(FunctionCategory.Conversion, FunctionCatalog.Find("ToDateOnly")!.Category);
         Assert.Contains("ToDateOnly", FunctionCatalog.After(typeof(DateTime)).Select(f => f.Function.Name));
-        Assert.DoesNotContain("ToDateOnly", FunctionCatalog.After(typeof(DateTimeOffset)).Select(f => f.Function.Name));
+        Assert.Contains("ToDateOnly", FunctionCatalog.After(typeof(DateTimeOffset?)).Select(f => f.Function.Name));
+        Assert.Contains("ToTimeOnly", FunctionCatalog.After(typeof(DateTimeOffset)).Select(f => f.Function.Name));
         Assert.DoesNotContain("ToDateOnly", FunctionCatalog.After(typeof(DateOnly)).Select(f => f.Function.Name));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ToTimeOnly_IsNotOffered(bool generic)
-    {
-        // Pinned until functions get a per-provider guard: SQLite doesn't translate TimeOnly.FromDateTime (roadmap).
-        var exception = Assert.Throws<SelectorParseException>(() => Parse("At|ToTimeOnly()", generic));
-
-        Assert.StartsWith("Unknown function 'ToTimeOnly'.", exception.Detail);
-        Assert.Null(FunctionCatalog.Find("ToTimeOnly"));
+        Assert.DoesNotContain("ToTimeOnly", FunctionCatalog.After(typeof(TimeOnly)).Select(f => f.Function.Name));
     }
 }

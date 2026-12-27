@@ -170,6 +170,7 @@ How to read the tables:
 | `Now` | static | — | none | `DateTime` | — |
 | `NowOffset` | static | — | none | `DateTimeOffset` | — |
 | `TimeOnly` | static | — | a quoted string | `TimeOnly` | — |
+| `TimeSpan` | static | — | a quoted string | `TimeSpan` | — |
 | `Today` | static | — | none | `DateTime` | — |
 | `UtcNow` | static | — | none | `DateTime` | — |
 | `UtcNowOffset` | static | — | none | `DateTimeOffset` | — |
@@ -192,10 +193,11 @@ How to read the tables:
 
 | Function | Forms | Piped value | Arguments | Result | Null |
 |---|---|---|---|---|---|
-| `Format` | piped | a number, a date or a time | a string | `string` | gives null |
-| `ToDateOnly` | piped | a DateTime | none | `DateOnly` | gives null |
+| `Format` | piped | a number, a date, a time or a TimeSpan | a string | `string` | gives null |
+| `ToDateOnly` | piped | a DateTime or a DateTimeOffset | none | `DateOnly` | gives null |
 | `ToDecimal` | piped | an integer | none | `decimal` | gives null |
 | `ToDouble` | piped | a number | none | `double` | gives null |
 | `ToInt` | piped | a number or an enum | none | `int` | gives null |
 | `ToLong` | piped | a number or an enum | none | `long` | gives null |
-| `ToText` | piped | an integer, a decimal or a boolean | none | `string` | gives null |
+| `ToText` | piped | an integer, a decimal, a boolean, an enum or a Guid | none | `string` | gives null |
+| `ToTimeOnly` | piped | a DateTime or a DateTimeOffset | none | `TimeOnly` | gives null |

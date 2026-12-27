@@ -20,9 +20,9 @@ In no particular order. What comes next is in the [roadmap](ROADMAP.md#next).
 | 19 | `SECURITY.md`, Dependabot, CodeQL, CONTRIBUTING, issue templates, package icon | Open; `SECURITY.md` parked 2026-12-23 |
 | 22 | Replace ambient state with an explicit parse context | Open, 2.0-sized |
 | 23 | Uses beyond EF Core | Open, 2.0-sized |
-| 33 | Text of a date, an enum or a `Guid` that a database can run | Open; discuss with the dates and times |
+| 33 | Text of a date that a database can run | Open; enums and `Guid`s are done (185) |
 
-Planned elsewhere, so not listed here: `TimeSpan`, more `DateOnly` / `TimeOnly`, synthetic functions, chain aliases, field access, a source
+Planned elsewhere, so not listed here: synthetic functions, chain aliases, field access, a source
 generator for trimming/AOT, a docs site and published benchmarks. They're in the [roadmap](ROADMAP.md).
 
 ## A. Language gaps
@@ -41,7 +41,7 @@ generator for trimming/AOT, a docs site and published benchmarks. They're in the
 | 30 | Read the outer row inside a condition: `Lines\|Any(Quantity > $root.Total)` | Any C# lambda can do this and nothing here replaced it | Done 2026-12-22, as `$root` (165) |
 | 31 | A collection as a value, as in `Status\|In(:allowed)` | An app couldn't pass a list it already has | Done 2026-12-23, in `In`; no list literal (174) |
 | 32 | Compare a decimal with any double, as in `Price < Score` | Both sides were compared as decimal, so in memory a double that was NaN or too large threw an overflow error | Done 2026-12-25 (179) |
-| 33 | Text of a date, an enum or a `Guid` that a database can run | Such values can't be joined into text in a query: `ToText()` refuses all three, and EF Core only runs `Format` in memory, after the rows are read. Each database writes them its own way, so it needs a look at what each one gives | Open |
+| 33 | Text of a date, an enum or a `Guid` that a database can run | Such values can't be joined into text in a query: `ToText()` refuses all three, and EF Core only runs `Format` in memory, after the rows are read. Each database writes them its own way, so it needs a look at what each one gives | Enums and `Guid`s done 2026-12-27 (185); dates open |
 
 Reviewed and left out: `First(cond)`, `MaxBy`, `Clamp`, `Contains` on a collection, `??` and `?:` are already short to write another way.
 `GroupBy` is QueryShaper's job, regex is risky with client patterns, and `Median`, `Quarter` and `StartOfMonth` aren't C# built-ins.

@@ -475,6 +475,10 @@ public class ValueSelectorTests
         { new DateTime(2024, 1, 15, 8, 30, 0, DateTimeKind.Utc), "DateTime(\"2024-01-15T08:30:00.0000000Z\")" },
         { new DateOnly(2024, 1, 15), "DateOnly(\"2024-01-15\")" },
         { new TimeOnly(8, 30, 15), "TimeOnly(\"08:30:15.0000000\")" },
+        { new TimeSpan(1, 30, 0), "TimeSpan(\"01:30:00\")" },
+        { new TimeSpan(1, 2, 0, 0), "TimeSpan(\"1.02:00:00\")" },
+        { TimeSpan.FromTicks(-1), "TimeSpan(\"-00:00:00.0000001\")" },
+        { TimeSpan.MinValue, "TimeSpan(\"-10675199.02:48:05.4775808\")" },
     };
 
     [Theory]

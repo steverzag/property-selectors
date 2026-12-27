@@ -13,7 +13,7 @@ namespace Steverzag.PropertySelectors
 		/// <param name="value">
 		/// A <see cref="string"/>, <see cref="bool"/>, <see cref="int"/>, <see cref="short"/>, <see cref="byte"/>,
 		/// <see cref="long"/>, <see cref="double"/>, <see cref="float"/>, <see cref="decimal"/>, <see cref="DateTime"/>,
-		/// <see cref="DateTimeOffset"/>, <see cref="DateOnly"/> or <see cref="TimeOnly"/>. A <see cref="short"/> or <see cref="byte"/> is written as an
+		/// <see cref="DateTimeOffset"/>, <see cref="DateOnly"/>, <see cref="TimeOnly"/> or <see cref="TimeSpan"/>. A <see cref="short"/> or <see cref="byte"/> is written as an
 		/// <see cref="int"/>, and a <see cref="float"/> as a <see cref="double"/>.
 		/// </param>
 		/// <returns>The literal.</returns>
@@ -37,6 +37,7 @@ namespace Steverzag.PropertySelectors
 				DateTimeOffset dto => Format(dto),
 				DateOnly d => Format(d),
 				TimeOnly t => Format(t),
+				TimeSpan s => Format(s),
 				_ => throw new NotSupportedException($"Values of type {TypeDisplay.Name(value.GetType())} have no selector literal.")
 			};
 		}
@@ -102,5 +103,11 @@ namespace Steverzag.PropertySelectors
 		/// <returns>The literal.</returns>
 		public static string Format(TimeOnly value)
 			=> $"{SelectorDefaults.TimeOnlyLiteral}({Format(value.ToString("O", CultureInfo.InvariantCulture))})";
+
+		/// <summary>Writes a <c>TimeSpan()</c> literal in the constant format, such as <c>TimeSpan("01:30:00")</c>.</summary>
+		/// <param name="value">The value.</param>
+		/// <returns>The literal.</returns>
+		public static string Format(TimeSpan value)
+			=> $"{SelectorDefaults.TimeSpanLiteral}({Format(value.ToString("c", CultureInfo.InvariantCulture))})";
 	}
 }

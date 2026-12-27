@@ -33,6 +33,8 @@ public class CastTests
         public Small SmallCode { get; set; } = CastTests.Small.One;
         public Wide WideCode { get; set; } = Wide.Huge;
         public Unsigned UnsignedCode { get; set; } = Unsigned.Huge;
+        public Guid Code { get; set; } = Guid.Parse("3F2504E0-4F89-11D3-9A0C-0305E82C3301");
+        public Guid? MaybeCode { get; set; }
         public DateTime When { get; set; } = new(2026, 1, 2);
     }
 
@@ -67,6 +69,11 @@ public class CastTests
         { "Price|ToText()", "10.50", typeof(string) },
         { "Active|ToText()", "True", typeof(string) },
         { "Tiny|ToText()", "200", typeof(string) },
+        { "Priority|ToText()", "High", typeof(string) },
+        { "MaybePriority|ToText()", null, typeof(string) },
+        { "WideCode|ToText()", "Huge", typeof(string) },
+        { "Code|ToText()", "3f2504e0-4f89-11d3-9a0c-0305e82c3301", typeof(string) },
+        { "MaybeCode|ToText()", null, typeof(string) },
         { "(Quantity / 2)|ToDouble()", 3d, typeof(double) },
         { "Quantity / 2|ToDouble()", 3.5d, typeof(double?) },
         { "MaybeQuantity|ToLong()", null, typeof(long?) },
@@ -119,7 +126,6 @@ public class CastTests
     [InlineData("Text|ToInt()")]
     [InlineData("Priority|ToDouble()")]
     [InlineData("Priority|ToDecimal()")]
-    [InlineData("Priority|ToText()")]
     [InlineData("Text|ToDouble()")]
     [InlineData("Text|ToDecimal()")]
     [InlineData("Real|ToDecimal()")]
@@ -144,6 +150,32 @@ public class CastTests
     {
         Assert.Equal(expected, Evaluate(text, generic: true));
         Assert.Equal(expected, Evaluate(text, generic: false));
+    }
+
+    [Theory]
+    [InlineData("Priority|ToText()")]
+    [InlineData("MaybePriority|ToText()")]
+    [InlineData("Code|ToText()")]
+    public void TheTextOfAnEnumOrAGuid_CallsObjectsMethod_AsCSharpDoes(string text)
+    {
+        // EF Core translates an enum's text only from this method, not from the one found through the enum's own type.
+        var finder = new ToStringFinder();
+        finder.Visit(SelectorExpressions.CreateLambda<Line, string>((PropertySelector<Line>)text));
+
+        Assert.Equal(typeof(object).GetMethod(nameof(ToString)), finder.Found);
+        Expression<Func<Line, string>> written = line => line.Priority.ToString();
+        Assert.Equal(((MethodCallExpression)written.Body).Method, finder.Found);
+    }
+
+    private sealed class ToStringFinder : ExpressionVisitor
+    {
+        public System.Reflection.MethodInfo? Found { get; private set; }
+
+        protected override Expression VisitMethodCall(MethodCallExpression node)
+        {
+            Found = node.Method;
+            return base.VisitMethodCall(node);
+        }
     }
 
     [Fact]

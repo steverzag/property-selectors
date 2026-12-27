@@ -225,10 +225,6 @@ public class OperandRulesTests
         Assert.Throws<SelectorParseException>(() => SelectorExpressions.CreateMemberAccess(Root, (PropertySelector)text));
     }
 
-    [Fact]
-    public void ANullableDateTimeOffset_IsAlsoToldToTakeItsDate()
-        => Assert.Contains(".Date|ToDateOnly()", Assert.Throws<SelectorParseException>(() => (PropertySelector<Row>)"MaybeAt|ToDateOnly()").Detail);
-
     [Theory]
     [InlineData("2e")]
     [InlineData("2e+")]

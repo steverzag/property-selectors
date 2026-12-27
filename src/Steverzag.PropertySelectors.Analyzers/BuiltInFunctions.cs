@@ -19,8 +19,8 @@ namespace Steverzag.PropertySelectors.Analyzers
 			"AddYears", "AddMonths", "AddDays", "AddHours", "AddMinutes", "AddSeconds", "AddMilliseconds",
 			"Now", "UtcNow", "NowOffset", "UtcNowOffset", "Today",
 			"DiffDays", "DiffHours", "DiffMinutes", "DiffSeconds", "DiffWeeks", "DiffMonths", "DiffYears",
-			"DateTime", "DateTimeOffset", "DateOnly", "TimeOnly",
-			"ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "Format",
+			"DateTime", "DateTimeOffset", "DateOnly", "TimeOnly", "TimeSpan",
+			"ToInt", "ToLong", "ToDouble", "ToDecimal", "ToText", "ToDateOnly", "ToTimeOnly", "Format",
 			"Coalesce", "If", "Switch", "In",
 		};
 

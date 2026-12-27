@@ -12,8 +12,8 @@ internal static class FormatFunction
 	// "D999999999" would build a text of two gigabytes, and the format can come from a request.
 	private const int MaxPrecision = 99;
 
-	private static readonly ArgumentConstraint Formattable = ArgumentConstraint.Family("a number, a date or a time",
-		type => ArgumentConstraint.Numeric.Accepts(type) || ArgumentConstraint.DateLike.Accepts(type));
+	private static readonly ArgumentConstraint Formattable = ArgumentConstraint.Family("a number, a date, a time or a TimeSpan",
+		type => ArgumentConstraint.Numeric.Accepts(type) || ArgumentConstraint.DateLike.Accepts(type) || type == typeof(TimeSpan));
 
 	private static readonly MethodInfo CheckedMethodInfo = typeof(FormatFunction).GetMethod(nameof(Checked), BindingFlags.NonPublic | BindingFlags.Static)!;
 
@@ -34,6 +34,7 @@ internal static class FormatFunction
 		type = NullPropagation.Unwrap(type);
 		var format = type == typeof(TimeOnly) ? "HH:mm"
 			: ArgumentConstraint.DateLike.Accepts(type) ? "yyyy-MM-dd"
+			: type == typeof(TimeSpan) ? "c"
 			: type == typeof(double) || type == typeof(float) ? "0.00" : null;
 		return format is null || !SelectorRegistry.IsUsableAfter(type, SelectorDefaults.Format) ? null : $"{SelectorDefaults.Format}(\"{format}\")";
 	}
@@ -88,6 +89,7 @@ internal static class FormatFunction
 			: type == typeof(DateTimeOffset) ? new DateTimeOffset(moment)
 			: type == typeof(DateOnly) ? DateOnly.FromDateTime(moment)
 			: type == typeof(TimeOnly) ? TimeOnly.FromDateTime(moment)
+			: type == typeof(TimeSpan) ? moment.TimeOfDay
 			: (IFormattable)Convert.ChangeType(1, type, CultureInfo.InvariantCulture);
 	}
 

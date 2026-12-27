@@ -18,25 +18,21 @@ written in `docs/`, so its links to other documents start from there. QueryShape
 ## Next
 
 Picked 2026-12-26, in this order, each discussed before it's built:
-1. The missing [dates and times](#dates-and-times).
-2. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
-3. Lambda to text (wish list item 10).
+1. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
+2. Lambda to text (wish list item 10).
 
 The other open wish list items are 15, 16, 19, 22, 23 and 33.
 
 ## Open
 
 ### Dates and times
-The goal (017) is to cover most of what callers do with dates in .NET. Missing:
-- **`TimeSpan`.** Its parts (`Duration|Hours`), comparisons, `Min` and `Max` work. It has no literal, no `Format`, no `Sum` or `Average`, and
-  can't be added to a date. Operators on dates and durations stay out (027). What each database translates is still unchecked.
-- **`ToTimeOnly()`** from a `DateTime`, and **`ToDateOnly()` / `ToTimeOnly()`** from a `DateTimeOffset`. They were held back because some
-  databases can't run them, which no longer blocks a function (096, 164). To decide: the local or the UTC date of a `DateTimeOffset`.
-- **Differences between two `TimeOnly` values.** `DiffHours` and the others take `DateTime`, `DateTimeOffset` and, for some, `DateOnly`.
+- **Dates as text in a query** (wish list item 33), so a list of them can be joined there. Each database writes them its own way; `Format` runs only
+  in memory, after the rows are read.
+- **Operators on dates and durations** stay out (027), and so do differences between two `TimeOnly` (185).
 
 ### Language
 - **Arguments that take only a literal** (to discuss). The rule is that an argument takes any selector (167.6). The exceptions are
-  `ElementAt`'s index and the text of `DateTime`, `DateTimeOffset`, `DateOnly` and `TimeOnly`.
+  `ElementAt`'s index and the text of `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly` and `TimeSpan`.
 - **Aliases for a value inside a chain** (031.3), an experiment. `:` is reserved for them. To settle: syntax, scope, name rules, `ToString()`,
   limits, and whether EF Core translates the repeated part well.
 - **`$parent`**, the level between `$` and `$root` (165).

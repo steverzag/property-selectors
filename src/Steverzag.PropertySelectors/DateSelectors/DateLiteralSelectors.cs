@@ -37,6 +37,14 @@ internal static class TimeOnlyLiteral
 		new() { Piped = PipedForm.Rejected, Category = FunctionCategory.Date });
 }
 
+internal static class TimeSpanLiteral
+{
+	internal static readonly IReadOnlyList<FunctionSignature> Table = [DateLiterals.Signature(SelectorDefaults.TimeSpanLiteral, DateLiterals.ParseTimeSpan)];
+
+	internal static readonly BuiltInFunction Function = new(SelectorDefaults.TimeSpanLiteral, Table,
+		new() { Piped = PipedForm.Rejected, Category = FunctionCategory.Date });
+}
+
 internal static class DateLiterals
 {
 	internal static DateTime ParseDateTime(string text) => DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
@@ -50,6 +58,11 @@ internal static class DateLiterals
 
 	internal static DateOnly ParseDateOnly(string text) => DateOnly.Parse(text, CultureInfo.InvariantCulture);
 	internal static TimeOnly ParseTimeOnly(string text) => TimeOnly.Parse(text, CultureInfo.InvariantCulture);
+
+	// Not TimeSpan.Parse, which reads "24:00:00" as 24 days. Both read "90" as 90 days, so a ':' is needed.
+	internal static TimeSpan ParseTimeSpan(string text)
+		=> text.Contains(':') && TimeSpan.TryParseExact(text, "c", CultureInfo.InvariantCulture, out var value) ? value
+			: throw new FormatException("Write hours, minutes and seconds, after any days: 01:30:00, 1.02:00:00 (26 hours). Hours go up to 23.");
 
 	internal static FunctionSignature Signature<TValue>(string token, Func<string, TValue> parse) =>
 		new([ArgumentConstraint.StringLiteral], ResultTypes.Fixed(typeof(TValue)), parameters =>

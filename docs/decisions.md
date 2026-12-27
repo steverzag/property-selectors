@@ -4025,3 +4025,26 @@ false on .NET 11 for a price of 1.1. The released `net10.0` package has this too
 - **Rounding to 15 digits, as .NET 10 does:** changes nothing on .NET 10, but `0.30000000000000004` would still become `0.3`.
 - **A `net11.0` build now** (037.2): a bigger package with the same code.
 **Consequence:** a fix on .NET 11. On .NET 10, only values with more than about 15 digits (7 for a `float`) change.
+
+### 185: Dates of a `DateTimeOffset`, `ToTimeOnly`, `TimeSpan` literals and the text of enums and `Guid`s (2026-12-27)
+**Status:** accepted (owner, 2026-12-27). Built 2026-12-27. Wish list item 33, except dates. Extends 017.5 and 180.
+**Context:** the time of a `DateTime` and the date of a `DateTimeOffset` had no function, held back when every provider had to run it (096 ended
+that). A duration couldn't be written, so on SQL Server, which has no `TotalHours`, no filter could test one. Enums and `Guid`s couldn't be joined
+as text.
+**Decision:**
+1. `ToDateOnly()` and `ToTimeOnly()` take a `DateTime` or a `DateTimeOffset`. The second is read at its own offset, as C#'s `.Date`. They're built on
+   `.Date` and `.TimeOfDay`, which EF Core translates on SQL Server; it doesn't translate `.DateTime`.
+2. `TimeSpan("…")` is read in the constant format only (`[-][d.]hh:mm[:ss[.fffffff]]`), and needs a `:`. `TimeSpan.Parse` reads `24:00:00` as 24 days and
+   `90` as 90 days, with no error.
+3. `Format` takes a `TimeSpan`.
+4. `ToText()` takes an enum and a `Guid`, through `object.ToString`, the method C# calls. EF Core doesn't translate an enum's text from `Enum.ToString`.
+5. What a database writes differently is documented, not corrected: an uppercase `Guid` on SQL Server and SQLite, and the number of combined flags.
+**Considered:**
+- **The UTC date of a `DateTimeOffset`:** the same on every database, but not C#'s, and `.UtcDateTime|ToDateOnly()` says it.
+- **Differences between two `TimeOnly`:** from 22:00 to 06:00, C# says 8 hours, and PostgreSQL's subtraction is negative: a wrong result with no error.
+  The parts can be compared instead.
+- **`Sum` and `Average` of durations:** C# has neither; `Sum(Duration.TotalMinutes)` works.
+- **Adding a `TimeSpan` to a date:** `AddHours(Duration.TotalHours)` works.
+- **Dates with `ToText()`:** each database writes them its own way. `Format` is for showing them.
+**Consequence:** additive under 032.3; two new function names. Checked on SQLite, SQL Server 2022 and PostgreSQL 17 with EF Core 10. SQLite runs neither
+`ToTimeOnly()` nor either function on a `DateTimeOffset` in a filter, and doesn't order durations.

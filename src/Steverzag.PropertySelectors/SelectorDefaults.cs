@@ -232,6 +232,11 @@ namespace Steverzag.PropertySelectors
 		public const string DateOnlyLiteral = "DateOnly";
 		/// <summary><c>TimeOnly()</c>: a <see cref="TimeOnly"/> literal from a quoted string, read in the invariant culture, such as <c>"08:30"</c>.</summary>
 		public const string TimeOnlyLiteral = "TimeOnly";
+		/// <summary>
+		/// <c>TimeSpan()</c>: a <see cref="TimeSpan"/> literal from a quoted string in .NET's constant format, <c>[-][d.]hh:mm[:ss[.fffffff]]</c>,
+		/// such as <c>"01:30:00"</c> or <c>"1.02:00:00"</c> for 26 hours.
+		/// </summary>
+		public const string TimeSpanLiteral = "TimeSpan";
 
 		/// <summary>
 		/// <c>ToInt()</c>: a number as an <see cref="int"/>, as C#'s cast: a <see cref="double"/> or <see cref="decimal"/> is
@@ -249,18 +254,23 @@ namespace Steverzag.PropertySelectors
 		/// </summary>
 		public const string ToDecimal = "ToDecimal";
 		/// <summary>
-		/// <c>ToText()</c>: an integer, a <see cref="decimal"/> or a <see cref="bool"/> as text. A decimal keeps the scale the
+		/// <c>ToText()</c>: an integer, a <see cref="decimal"/>, a <see cref="bool"/>, an enum (its name) or a <see cref="Guid"/> as text. A decimal keeps the scale the
 		/// database stores (<c>"10.50"</c> on a <c>decimal(18, 2)</c> column). Not a <see cref="double"/>: SQL Server keeps six
 		/// significant digits.
 		/// </summary>
 		public const string ToText = "ToText";
 		/// <summary>
-		/// <c>ToDateOnly()</c>: a <see cref="DateTime"/>'s date, as a <see cref="DateOnly"/> (<see cref="DateOnly.FromDateTime"/>).
-		/// Translated on SQLite, SQL Server and PostgreSQL.
+		/// <c>ToDateOnly()</c>: the date of a <see cref="DateTime"/> or a <see cref="DateTimeOffset"/>, as a <see cref="DateOnly"/>. A
+		/// <see cref="DateTimeOffset"/> gives the date at its own offset; for the UTC date, use <c>CreatedAt.UtcDateTime|ToDateOnly()</c>.
 		/// </summary>
 		public const string ToDateOnly = "ToDateOnly";
 		/// <summary>
-		/// <c>Format()</c>: a number, a date or a time as text, in a .NET format: <c>Created|Format("yyyy-MM")</c>. Always in the
+		/// <c>ToTimeOnly()</c>: the time of day of a <see cref="DateTime"/> or a <see cref="DateTimeOffset"/>, as a <see cref="TimeOnly"/>. A
+		/// <see cref="DateTimeOffset"/> gives the time at its own offset.
+		/// </summary>
+		public const string ToTimeOnly = "ToTimeOnly";
+		/// <summary>
+		/// <c>Format()</c>: a number, a date, a time or a <see cref="TimeSpan"/> as text, in a .NET format: <c>Created|Format("yyyy-MM")</c>. Always in the
 		/// invariant culture. EF Core runs it in memory in the final <c>Select</c>, and can't translate it in a filter.
 		/// </summary>
 		public const string Format = "Format";

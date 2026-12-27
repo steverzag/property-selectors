@@ -135,13 +135,13 @@ whitespace is rejected (it's an empty part), while the empty string is the root 
 | Number literal | Read with the invariant culture. An integer is `int`, or `long` if it doesn't fit. A `.` or an exponent makes it `double`. The suffix `L` gives `long` and `m` gives `decimal`. A minus sign in front of a number is part of it. A number that doesn't fit its type is rejected. Next to another value, a literal takes that value's type: see [numbers](#numbers). | `55`, `-3`, `1.5`, `1e-3`, `5L`, `9.99m` |
 | Boolean literal | `true` / `false`, in any case. A property with one of these names is written `@True`. | `true` |
 | String literal | `"quoted string"`. Everything between the quotes is text, including `\| + - * / % ( ) , $ :`. Write a `"` inside as `""`. | `"Hi"`, `"n/a"`, `"say ""hi"""` |
-| Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC); on PostgreSQL write it with `Z`, since Npgsql only writes a UTC `DateTime` to a `timestamp with time zone`. A `DateTimeOffset` needs `Z` or an offset, and keeps the offset. | `DateTime("2025-01-31T08:30:00")`, `DateTimeOffset("2025-01-31T08:30:00+02:00")`, `DateOnly("2025-01-31")`, `TimeOnly("08:30")` |
+| Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC); on PostgreSQL write it with `Z`, since Npgsql only writes a UTC `DateTime` to a `timestamp with time zone`. A `DateTimeOffset` needs `Z` or an offset, and keeps the offset. A `TimeSpan` is written `[-][d.]hh:mm[:ss[.fffffff]]`, so 26 hours is `1.02:00:00`; `24:00:00` is an error. | `DateTime("2025-01-31T08:30:00")`, `DateTimeOffset("2025-01-31T08:30:00+02:00")`, `DateOnly("2025-01-31")`, `TimeOnly("08:30")`, `TimeSpan("01:30:00")` |
 | Arithmetic | `+ - * / %`, unary `-`, parentheses. Operands are paths, literals, functions or chains; `\|` binds tighter than every operator. Any operand can be piped, a literal too (`Age + 2\|Pow(3)`). A parenthesized group can start a chain. A function's `(` is never a group: `Round(Price) * 2` multiplies the function's result. Operands must be numeric; dates go through the date functions. Types: see [numbers](#numbers). | `Amount - 3 - 2`, `(Age + 1)\|Round()` |
 | Condition | Comparisons and logic, giving a `bool`. See [conditions](#conditions). | `Price > Cost && !IsArchived` |
 | Reference | `:name`, a value the caller supplies when it parses. See [names the caller supplies](../guides/names-and-members.md). | `Quantity / :total * 100` |
 
 `SelectorLiteral.Format(value)` writes any literal from a .NET value (`int`, `long`, `double`, `float`, `decimal`,
-`bool`, `string`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`). Use it instead of building literal text by
+`bool`, `string`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`). Use it instead of building literal text by
 hand. Values typed by end users should travel as filter values (QueryShaper's `ConditionNode.Value`), not inside
 selector text.
 
@@ -463,9 +463,10 @@ The casts convert the piped value to another type, translated by the database. T
 | `ToLong()` | any number, or an enum for its number | `long`, truncated as `ToInt()` |
 | `ToDouble()` | any number | `double` |
 | `ToDecimal()` | an integer | `decimal` |
-| `ToText()` | an integer, a `decimal` or a `bool` | `string` |
-| `ToDateOnly()` | a `DateTime` | `DateOnly`, its date; for a `DateTimeOffset`, write `CreatedAt.Date\|ToDateOnly()` |
-| `Format(format)` | any number, or a `DateTime`, `DateTimeOffset`, `DateOnly` or `TimeOnly` | `string`, in a .NET format: `CreatedAt\|Format("yyyy-MM")`, `Price\|Format("N2")` |
+| `ToText()` | an integer, a `decimal`, a `bool`, an enum or a `Guid` | `string`; an enum gives its name |
+| `ToDateOnly()` | a `DateTime` or a `DateTimeOffset` | `DateOnly`, its date |
+| `ToTimeOnly()` | a `DateTime` or a `DateTimeOffset` | `TimeOnly`, its time of day |
+| `Format(format)` | any number, or a `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly` or `TimeSpan` | `string`, in a .NET format: `CreatedAt\|Format("yyyy-MM")`, `Price\|Format("N2")` |
 
 - **Truncated,** as C#'s cast, in memory and through each database's preset (PostgreSQL's cast rounds, so its preset
   truncates first).
@@ -473,6 +474,7 @@ The casts convert the piped value to another type, translated by the database. T
   `checked` cast; its default unchecked cast would give a wrong number).
 - `ToText()` on a `decimal` keeps the scale the database stores: `"10.50"` from a SQL Server `decimal(18, 2)` column,
   `"10.5"` from SQLite. A `bool` gives `"True"` or `"False"` everywhere.
+- **A `DateTimeOffset` gives the date or the time at its own offset,** as C#'s `.Date`. For the UTC one, write `CreatedAt.UtcDateTime|ToDateOnly()`.
 - **`Format` always writes in the invariant culture,** so the text is the same on every server. A format that doesn't fit the type is an
   error at the literal (`"HH:mm"` on a `DateOnly`), and so is one that asks for more than 99 digits (`"D100"`). It's for showing
   values: EF Core can't translate it in a filter ([function notes](function-notes.md#casts)).

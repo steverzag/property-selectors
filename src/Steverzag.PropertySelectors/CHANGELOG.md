@@ -10,6 +10,18 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Added
+- Grammar: `ToTimeOnly()`, the time of day of a `DateTime` or a `DateTimeOffset`, and `ToDateOnly()` also on a `DateTimeOffset` (decision 185).
+  A `DateTimeOffset` gives the date or the time at its own offset; for UTC, write `CreatedAt.UtcDateTime|ToDateOnly()`.
+- Grammar: `TimeSpan("01:30:00")`, a duration literal: `Duration > TimeSpan("01:30:00")`. `SelectorLiteral.Format` writes one.
+- Grammar: `Format` on a `TimeSpan`: `Duration|Format("hh\:mm")`.
+- Grammar: `ToText()` on an enum, its name, and on a `Guid`: `Lines|Select(Status|ToText())|Join(", ")`. It's translated in filters too. SQL Server
+  and SQLite write a `Guid` in uppercase, and combined `[Flags]` values as a number.
+
+### New function names
+
+`TimeSpan` and `ToTimeOnly`. A function of your own with one of these names keeps shadowing the built-in for the types it accepts.
+
 ## [1.2.0] - 2026-12-26
 
 Text formats, lists in `In` and `Join`, a result type checked when parsing, and a fix for .NET 11: grammar 1.2. **On .NET 11, upgrade:**

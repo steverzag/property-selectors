@@ -214,6 +214,11 @@ PropertySelector<Customer>     age    = "Today()|DiffYears(BirthDate)";
 PropertySelector<Subscription> tenure = "UtcNowOffset()|DiffMonths(StartedAt)";
 ```
 
+**Durations.** A `TimeSpan` compares with a literal, `Duration > TimeSpan("01:30:00")`, on SQL Server and PostgreSQL. SQLite can't order durations,
+only test `==` and `In`. Its parts and totals are members: `Duration.TotalHours > 1.5`, `Lines|Sum(Duration.TotalMinutes)`,
+`CreatedAt|AddHours(Duration.TotalHours)`. Totals run on PostgreSQL and in memory, so on SQL Server compare with a literal. A SQL Server
+`time` column holds less than 24 hours.
+
 **Now.** `Now()`, `UtcNow()` and `Today()` are `DateTime`; `NowOffset()` and `UtcNowOffset()` are `DateTimeOffset`.
 
 | | SQLite | SQL Server | PostgreSQL |
@@ -245,10 +250,26 @@ without the preset, PostgreSQL rounds there.
 holds the number, its default. With the enum stored as text (`HasConversion<string>()`) the database casts the name: SQLite gives
 `0`, and SQL Server and PostgreSQL fail the query. Hide the casts there, or compare with the name (`Status == "Open"`).
 
-**`Format` is C#'s `ToString(format, CultureInfo.InvariantCulture)`**, for a number, a date or a time: `CreatedAt|Format("yyyy-MM")`,
+**`ToText()` on an enum or a `Guid`** gives the enum's name and the `Guid` as C# writes it: `Lines|Select(Status|ToText())|Join(", ")`. SQLite,
+SQL Server and PostgreSQL run it, also in a filter, with two differences from C#:
+- SQL Server and SQLite write a `Guid` in **uppercase**, so on SQLite `Id|ToText() == "3f25…"` finds nothing. To compare, write
+  `Id == "3f25…"`, which works everywhere.
+- A combination of `[Flags]` values is its number (`3`), not its names (`Read, Write`).
+
+**`ToDateOnly()` and `ToTimeOnly()`**:
+
+| In a filter or an ordering | SQLite | SQL Server | PostgreSQL |
+|---|---|---|---|
+| `ToDateOnly()` on a `DateTime` | yes | yes | yes |
+| `ToTimeOnly()` on a `DateTime` | **no** | yes | yes |
+| either on a `DateTimeOffset` | **no** | yes, at the value's own offset | yes, in UTC, the only offset it stores |
+
+**`Format` is C#'s `ToString(format, CultureInfo.InvariantCulture)`**, for a number, a date, a time or a `TimeSpan`: `CreatedAt|Format("yyyy-MM")`,
 `Price|Format("N2")`, `Dates|Select($|Format("yyyy-MM-dd"))|Join(", ")`.
 - The format is any text, so it can be computed or a name's value (`Format(:pattern)`). A computed one is checked when the selector
   runs, and a wrong one is a `FormatException`.
+- A `TimeSpan`'s format needs a `\` before each `:`, as in C#: `Duration|Format("hh\:mm")`. `hh` is the hours without the days, so 26 hours
+  gives `02:00`; `"c"` gives `1.02:00:00`.
 - After arithmetic, use parentheses: `(Price * Quantity)|Format("N2")`.
 - In EF Core 10 it's for the final `Select`, where EF Core reads the value and formats it in memory. SQLite, SQL Server and PostgreSQL
   can't translate it in a filter, an ordering or a grouping. To filter by month, compare the parts:
@@ -264,11 +285,7 @@ C#'s; the database findings in parentheses are why a preset would refuse it if i
 - A `double` or a date with `ToText()`: its text depends on the format, so say which with `Format`. (SQL Server keeps six significant
   digits of a `double`.)
 - A `double` to `decimal`: clean in C#, but no one has needed it. (SQL Server keeps two decimals, SQLite gives text.)
-- A `DateTimeOffset` to a `DateOnly` or `TimeOnly`: its local and UTC dates differ, so it would need to say which.
-  (Only PostgreSQL translates it.) For a `DateOnly`, say it yourself: `CreatedAt.Date|ToDateOnly()` is the date at the value's
-  own offset. It runs on SQL Server and on PostgreSQL, which stores UTC, so there it's the UTC date. SQLite reads no member of
-  a `DateTimeOffset`, so its preset refuses it. A `DateTime` to a `TimeOnly`: no need yet. (SQLite doesn't translate it.)
-- Other date conversions, `Guid`, `char` and enums: no need yet, and no probe covered them.
+- Other date conversions, and `char`: no need yet, and no probe covered them.
 
 ## Culture
 

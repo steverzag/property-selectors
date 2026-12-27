@@ -58,6 +58,7 @@ namespace Steverzag.PropertySelectors.Registration
 			DateSelectors.DateUtcNow.Function,
 			DateSelectors.DateUtcNowOffset.Function,
 			DateSelectors.TimeOnlyLiteral.Function,
+			DateSelectors.TimeSpanLiteral.Function,
 
 			ElementSelectors.ElementAt.Function,
 			ElementSelectors.FirstElement.Function,
@@ -69,6 +70,7 @@ namespace Steverzag.PropertySelectors.Registration
 			ConversionSelectors.Casts.ToDecimal,
 			ConversionSelectors.Casts.ToText,
 			ConversionSelectors.Casts.ToDateOnly,
+			ConversionSelectors.Casts.ToTimeOnly,
 			ConversionSelectors.FormatFunction.Function,
 
 			FilteringSelectors.Where.Function,

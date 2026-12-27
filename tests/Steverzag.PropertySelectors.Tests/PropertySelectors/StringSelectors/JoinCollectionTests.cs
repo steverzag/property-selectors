@@ -78,7 +78,7 @@ public class JoinCollectionTests
     [InlineData("Lines|Join(\", \")",
         "Join must be applied to a collection of strings, not a List<Line>: 'Join(\", \")'. Choose the text of each element first, with 'Select(…)'.")]
     [InlineData("Ids|Join(\", \")",
-        "Join must be applied to a collection of strings, not a List<Guid>: 'Join(\", \")'. Choose the text of each element first, with 'Select(…)'.")]
+        "Join must be applied to a collection of strings, not a List<Guid>: 'Join(\", \")'. Turn each element into text first: 'Select($|ToText())'.")]
     [InlineData("Join(\", \", Tags)",
         "Join: argument 2 ('Tags') must be a string, not a List<string>: 'Join(\", \", Tags)'. To join a collection, pipe it: 'Tags|Join(\", \")'.")]
     [InlineData("Join(Tags, \", \")",
