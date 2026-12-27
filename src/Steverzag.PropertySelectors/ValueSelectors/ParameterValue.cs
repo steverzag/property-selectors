@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Steverzag.PropertySelectors.ArithmeticSelectors;
 
 namespace Steverzag.PropertySelectors.ValueSelectors
 {
@@ -69,25 +70,15 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 		{
 			if (expression.Type == type)
 				return expression;
-			if (IsInlined(type) && (Nullable.GetUnderlyingType(type) ?? type) == typeof(decimal)
-				&& expression is MemberExpression { Expression: ConstantExpression { Value: IParameterValue holder } }
-				&& Decimal(holder.Boxed) is var (fits, value) && fits)
+			// A known double is converted here, not by a cast that runs later: what a cast gives depends on the .NET version.
+			if ((Nullable.GetUnderlyingType(type) ?? type) == typeof(decimal) && TryRead(expression, out var known)
+				&& (known is double or float || (IsInlined(type) && expression is MemberExpression)))
 			{
-				return Expression.Constant(value, type);
+				var value = known is null ? null : ArithmeticUtils.Fit(known, typeof(decimal));
+				if (known is null || value is not null)
+					return expression is ConstantExpression ? Expression.Constant(value, type) : Create(value, type);
 			}
 			return Expression.Convert(expression, type);
-		}
-
-		private static (bool Fits, decimal? Value) Decimal(object? value)
-		{
-			try
-			{
-				return (true, value is null ? null : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture));
-			}
-			catch (OverflowException)
-			{
-				return (false, null);
-			}
 		}
 	}
 }

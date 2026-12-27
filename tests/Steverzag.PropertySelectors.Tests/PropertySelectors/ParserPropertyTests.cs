@@ -319,6 +319,11 @@ public class ParserPropertyTests
         {
             return SelectorExpressions.CreateMemberAccess(Expression.Parameter(typeof(Order), "o"), selector).ToString();
         }
+        catch (SelectorParseException ex)
+        {
+            // Not the message: it quotes the text as written, which ToString() normalizes.
+            return $"{ex.Code}: {ex.Detail}";
+        }
         catch (Exception ex)
         {
             return $"{ex.GetType().Name}: {ex.Message}";

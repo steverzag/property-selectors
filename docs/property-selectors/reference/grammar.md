@@ -298,7 +298,8 @@ Numbers combine as in C#:
 - **An enum isn't a number.** `Status + 1` is an error; `Status|ToInt() + 1` uses its number.
 - **A literal takes the other value's type.** `Price * 1.1` on a `decimal` is `Price * 1.1m`, `Unsigned + 1` is `uint`,
   and `Count() * 2.5` stays `double`. Only two non-literal values of different families need a cast. A literal that
-  doesn't fit the other type (`Price * 1e30`) is an error at the literal. `ToString()` keeps the literal as written.
+  doesn't fit the other type (`Price * 1e30`) is an error at the literal. `ToString()` keeps the literal as written. The `decimal` is the
+  one the digits say, on every .NET version; C#'s own cast of `1.1` gives `1.1000000000000000888` on .NET 11.
 - **The value functions** (`Coalesce`, `If`, `Switch`, `Greatest`, `Least`) follow the same rules across their values,
   but values of one type keep it (`If(c, Tiny, Tiny)` is `byte`), as C#'s `??`, `?:` and `Math.Max` do.
 - **Comparisons** widen both sides to a common type (`Quantity == Views` compares `long`s); a literal adapts as in

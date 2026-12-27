@@ -13,7 +13,7 @@ built on it.
 dotnet add package Steverzag.PropertySelectors
 ```
 
-PropertySelectors targets .NET 10.
+PropertySelectors targets .NET 10, and is tested on .NET 10 and 11.
 
 ## Documentation
 
@@ -34,7 +34,7 @@ dotnet build Steverzag.PropertySelectors.sln
 dotnet test Steverzag.PropertySelectors.sln
 ```
 
-It needs the .NET 10 SDK, and nothing else.
+It needs the .NET 11 SDK and the .NET 10 runtime, since the tests run on both.
 
 Why things are the way they are: [docs/decisions.md](docs/decisions.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/WISHLIST.md](docs/WISHLIST.md).
 How a version is released: [docs/RELEASING.md](docs/RELEASING.md).

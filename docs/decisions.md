@@ -4006,3 +4006,20 @@ the repository.
 **Considered:**
 - **Deleting the old roadmap:** decisions cite its notes.
 **Consequence:** none for the package.
+
+### 184: A known `double` becomes the `decimal` its digits say; the tests run on .NET 10 and 11 (2026-12-26)
+**Status:** accepted (owner, 2026-12-26). Built 2026-12-26. Amends 037.2. Adds to 179.2.
+**Context:** .NET 11 changed the conversion of a `double` to `decimal`. .NET 10 rounds to about 15 digits; .NET 11 keeps the binary value, so
+`1.1` becomes `1.1000000000000000888`. A literal without `m` is read as a `double` and converted next to a `decimal`, so `Price == 1.1` was
+false on .NET 11 for a price of 1.1. The released `net10.0` package has this too, because the conversion is the runtime's.
+**Decision:**
+1. A literal, a named value or a named list is converted from the shortest text that reads back as the same `double`, which is what was
+   written. The result doesn't depend on the version.
+2. The conversion is done when the expression is built, not by a cast inside it.
+3. The test projects target `net10.0` and `net11.0`, locally and in CI.
+4. The package stays on `net10.0` only, which .NET 11 apps can use. It gets a build for a newer version when the library needs
+   something only that version has.
+**Considered:**
+- **Rounding to 15 digits, as .NET 10 does:** changes nothing on .NET 10, but `0.30000000000000004` would still become `0.3`.
+- **A `net11.0` build now** (037.2): a bigger package with the same code.
+**Consequence:** a fix on .NET 11. On .NET 10, only values with more than about 15 digits (7 for a `float`) change.

@@ -18,10 +18,9 @@ written in `docs/`, so its links to other documents start from there. QueryShape
 ## Next
 
 Picked 2026-12-26, in this order, each discussed before it's built:
-1. Target .NET 11 as well as .NET 10 ([Engineering](#engineering)).
-2. The missing [dates and times](#dates-and-times).
-3. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
-4. Lambda to text (wish list item 10).
+1. The missing [dates and times](#dates-and-times).
+2. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
+3. Lambda to text (wish list item 10).
 
 The other open wish list items are 15, 16, 19, 22 and 23.
 
@@ -50,7 +49,8 @@ Found through QueryShaper before 1.0 and left for later; not checked again since
 - **Whole literals multiplied next to a column** (`Number + 2000000000 * 2`) wrap, because EF Core computes them in C#.
 
 ### Engineering
-- **Target every supported .NET** (037.2). The package targets `net10.0` only.
+- **A `net11.0` build** in the package, once the library needs something only .NET 11 has (184). Until then the tests run the `net10.0` one
+  on both versions.
 - **`ArithmeticOperationTokenizer.SanitizeNegations`** may partly be dead code: a mutation that skips its parentheses changed no test. See
   [MUTATION-TESTING.md](MUTATION-TESTING.md).
 - **Completing a half-typed name** still throws and catches an exception inside the library. It costs microseconds.

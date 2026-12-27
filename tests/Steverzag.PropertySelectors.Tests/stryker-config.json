@@ -1,6 +1,7 @@
 {
   "stryker-config": {
     "project": "Steverzag.PropertySelectors.csproj",
+    "target-framework": "net10.0",
     "mutate": [
       "ArithmeticSelectors/**/*.cs",
       "ConditionSelectors/**/*.cs",

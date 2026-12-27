@@ -278,6 +278,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		{
 			if (!IsFloating(target) && target != typeof(decimal) && (value is double or float or decimal))
 				return null;
+			if (target == typeof(decimal) && value is double or float)
+				return FromDigits((IFormattable)value);
 			try
 			{
 				return Convert.ChangeType(value, target, System.Globalization.CultureInfo.InvariantCulture);
@@ -287,6 +289,12 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				return null;
 			}
 		}
+
+		// The decimal a double's shortest text says, so 1.1 is 1.1. A cast depends on the version: .NET 10 rounds to about 15
+		// digits, and .NET 11 keeps the binary value, 1.1000000000000000888.
+		private static object? FromDigits(IFormattable floating)
+			=> decimal.TryParse(floating.ToString("R", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float,
+				System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
 
 		internal static PropertySelector[] AdaptLiterals(IReadOnlyList<PropertySelector> arguments, IReadOnlyList<Type?> types,
 			IEnumerable<int> valueIndexes, IEnumerable<Type?> extraTypes, Func<PropertySelector, Type, string> doesntFit)

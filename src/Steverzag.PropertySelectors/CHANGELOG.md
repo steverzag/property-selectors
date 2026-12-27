@@ -37,6 +37,10 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   `OverflowException`; in SQL Server, EF Core rounded it to two decimals. The `double` is no longer rounded first, so a `decimal` property
   holding 0.3 isn't equal to a computed 0.1 + 0.2 (0.30000000000000004), nor one holding 0.1 to a `float` 0.1. To ignore that
   difference, round the computed side: `Price == (A + B)|Round(2)`.
+- On .NET 11, a number written without `m` next to a `decimal` wasn't the number written (decision 184): .NET 11 keeps a `double`'s binary
+  value when it converts it, so `Price == 1.1` was false for a price of 1.1, and `Price * 1.1` gave 11.000000000000000888. The same went
+  for a `double` or `float` given with `AddValue`. Both now take the digits as they read, on every version. On .NET 10, only numbers with
+  more than about 15 digits (7 for a `float`) change: they were rounded.
 - In the non-generic form, an error found when the expression is built points into the whole selector, as in the generic form. A wrong type
   in a function or an operator gave a `Position` and a `Selector` for its own part: `Items|Where(Name)` was position 0 in `Where(Name)`, and
   is now position 6 in `Items|Where(Name)`. `Token` is the text as written. The
