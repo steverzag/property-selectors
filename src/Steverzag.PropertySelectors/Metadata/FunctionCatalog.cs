@@ -103,8 +103,8 @@ namespace Steverzag.PropertySelectors.Metadata
 		public static FunctionDescriptor? Find(string token)
 			=> SelectorRegistry.TryGetMainRegistration(token, out var registration, out var isBuiltIn) ? Describe(token, registration, isBuiltIn) : null;
 
-		internal static FunctionDescriptor? FindWithActiveSets(string token, Type? pipedType, bool piped) =>
-			SelectorRegistry.Resolve(token, pipedType, piped) is { } chosen ? Describe(token, chosen.Entry, chosen.IsBuiltIn) : null;
+		internal static FunctionDescriptor? FindWithActiveSets(string token, Type? pipedType, bool piped, SelectorPolicy policy) =>
+			SelectorRegistry.Resolve(token, pipedType, piped, policy) is { } chosen ? Describe(token, chosen.Entry, chosen.IsBuiltIn) : null;
 
 		/// <summary>Answers "what can follow a value of this type with <c>|</c>?", from the whole grammar.</summary>
 		/// <remarks>

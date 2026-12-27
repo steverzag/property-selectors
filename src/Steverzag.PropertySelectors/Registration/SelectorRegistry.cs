@@ -388,7 +388,8 @@ namespace Steverzag.PropertySelectors.Registration
 					}));
 
 				var subject = SubjectType(factories.Piped, currentIterationType, parameters, piped);
-				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped))
+				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped)
+					&& !OnlyAHiddenBuiltInFollows(candidates, i, name, form => SubjectType(form, currentIterationType, parameters, piped), piped, SelectorPolicy.Active))
 					continue;
 
 				SelectorPolicy.CheckFunction(name, subject, isBuiltIn, selectorPart);
@@ -421,7 +422,8 @@ namespace Steverzag.PropertySelectors.Registration
 					() => ParseParameters(selectorPart, ParseNonGeneric));
 
 				var subject = SubjectType(factories.Piped, null, parameters, piped);
-				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped))
+				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped)
+					&& !OnlyAHiddenBuiltInFollows(candidates, i, name, form => SubjectType(form, null, parameters, piped), piped, SelectorPolicy.Active))
 					continue;
 
 				SelectorPolicy.CheckFunction(name, subject, isBuiltIn, selectorPart);
@@ -447,6 +449,12 @@ namespace Steverzag.PropertySelectors.Registration
 				candidates.Add((builtIn, true));
 			return candidates;
 		}
+
+		// A built-in the policy hides can't be meant, so the error comes from the app's function of that name, as if there were no built-in.
+		private static bool OnlyAHiddenBuiltInFollows(List<(SelectorRegistration Entry, bool IsBuiltIn)> candidates, int index, string name,
+			Func<PipedForm, Type?> subjectOf, bool piped, SelectorPolicy? policy)
+			=> policy is not null && index == candidates.Count - 2 && candidates[^1] is { IsBuiltIn: true } builtIn
+				&& !policy.AllowsFunction(name, subjectOf(PipedFormOf(builtIn.Entry, piped)), isBuiltIn: true);
 
 		private static Type? SubjectType(PipedForm form, Type? target, List<PropertySelector> parameters, bool piped) => form switch
 		{
@@ -477,16 +485,24 @@ namespace Steverzag.PropertySelectors.Registration
 				?? (entry.NonGenericSelectorType ?? entry.OpenGenericSelectorType)?.GetCustomAttribute<SelectorTokenAttribute>()?.Piped
 				?? PipedForm.Target;
 
-		internal static (SelectorRegistration Entry, bool IsBuiltIn)? Resolve(string token, Type? pipedType, bool piped)
+		/// <summary>Whether <paramref name="token"/>, piped a value of this type, works here: under the policy and with the sets in use.</summary>
+		internal static bool IsUsableAfter(Type pipedType, string token)
+			=> Resolve(token, pipedType, piped: true) is { } chosen
+				&& Accepts(chosen.Entry, PipedFormOf(chosen.Entry, piped: true), pipedType, piped: true)
+				&& SelectorPolicy.Active?.AllowsFunction(token, pipedType, chosen.IsBuiltIn) != false;
+
+		// With a policy, a built-in it hides doesn't stand in for an app's function that refuses the type.
+		internal static (SelectorRegistration Entry, bool IsBuiltIn)? Resolve(string token, Type? pipedType, bool piped, SelectorPolicy? policy = null)
 		{
 			var candidates = Candidates(token, _ => true);
 			if (candidates.Count == 0)
 				return null;
 
-			foreach (var candidate in candidates.Take(candidates.Count - 1))
+			for (var i = 0; i < candidates.Count - 1; i++)
 			{
-				if (Accepts(candidate.Entry, PipedFormOf(candidate.Entry, piped), pipedType, piped))
-					return candidate;
+				if (Accepts(candidates[i].Entry, PipedFormOf(candidates[i].Entry, piped), pipedType, piped)
+					|| OnlyAHiddenBuiltInFollows(candidates, i, token, _ => pipedType, piped, policy))
+					return candidates[i];
 			}
 
 			return candidates[^1];

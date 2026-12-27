@@ -199,7 +199,7 @@ var next   = policy.CompleteWith<Sale>("Amount|", set);                      // 
 
 - **Turned on per call.** Only `policy.Parse<T>(text, names, sets)` and `policy.CompleteWith<T>(prefix, sets)` see a
   set. Elsewhere its function can't be used: "'Rank' can't be used here." A set's `Hint` adds the reason:
-  "'Rank' can't be used here. It only ranks rows after they're read."
+  "'Rank' can't be used here. It only ranks rows after they're read." The same goes for a built-in of that name that a policy hides.
 - **The key marks types.** `set.RegisterAssembly` takes only the `[SelectorToken]` types that implement the key, and
   `SelectorRegistry.RegisterAssembly` skips them. The key must be an interface.
 - **Names.** A set's function may take a built-in's name, and shadows it where the set is on. Two sets may share a

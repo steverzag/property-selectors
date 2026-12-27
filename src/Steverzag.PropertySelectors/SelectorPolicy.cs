@@ -817,6 +817,8 @@ namespace Steverzag.PropertySelectors
 
 		internal static bool IsActive => _active is not null;
 
+		internal static SelectorPolicy? Active => _active;
+
 		internal static void PipeFrom(PropertySelector? previous)
 		{
 			if (_active is null)
@@ -865,7 +867,15 @@ namespace Steverzag.PropertySelectors
 		internal static void CheckFunction(string name, Type? pipedType, bool isBuiltIn, string selectorPart)
 		{
 			if (_active is { } policy && !policy.AllowsFunction(name, pipedType, isBuiltIn))
-				throw new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, NotAvailable(name, pipedType), selectorPart, 0, name);
+				throw policy.FunctionNotAvailable(name, pipedType, isBuiltIn, selectorPart);
+		}
+
+		// A hidden built-in can share its name with a function of a set that isn't on. The set's message says where the name does
+		// work, unless this policy hides the set's function too.
+		internal SelectorParseException FunctionNotAvailable(string name, Type? pipedType, bool isBuiltIn, string selectorPart)
+		{
+			var detail = isBuiltIn && AllowsFunction(name, pipedType, isBuiltIn: false) ? PropertySelectorUtils.NotOnHere(name) : null;
+			return new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, detail ?? NotAvailable(name, pipedType), selectorPart, 0, name);
 		}
 
 		internal static Func<Expression, Expression>? RewriteOf(string name, Type? pipedType)
