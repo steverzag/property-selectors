@@ -14,7 +14,6 @@ In no particular order. What comes next is in the [roadmap](ROADMAP.md#next).
 |---|---|---|
 | 8 | Limits per policy (`SelectorPolicy.WithLimits`) | Parked 2026-12-22, until an app needs it. Sketch in the [roadmap](ROADMAP.md#parked) |
 | 10 | Lambda to text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` | Open |
-| 12 | Cache of parsed selectors | Open; benchmark first |
 | 15 | Editor package for Monaco or CodeMirror, plus a TextMate grammar | Open |
 | 16 | Browser playground (Blazor WASM) | Open |
 | 19 | `SECURITY.md`, Dependabot, CodeQL, CONTRIBUTING, issue templates, package icon | Open; `SECURITY.md` parked 2026-12-23 |
@@ -58,7 +57,7 @@ Reviewed and left out: `First(cond)`, `MaxBy`, `Clamp`, `Contains` on a collecti
 | 9 | List of members a selector reads | For column-level audit, `Include` hints, dropping cached results and index advice | Done 2026-12-23, as `SelectorExpressions.GetMemberReads` (176) |
 | 10 | Lambda to text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` | Typed clients, tests and saved reports stay correct when a property is renamed | Open |
 | 11 | Fix or document record equality | `PropertySelector` is a `record` holding a delegate (`PropertyAccess`) and a mutable `ChildSelector`: two parses of one text are never equal, and `with` copies share their chain | Done 2026-12-26, documented (181) |
-| 12 | Cache of parsed selectors | The same client text is parsed again on each request. A bounded cache keyed by policy, `T`, text and names; benchmark first | Open |
+| 12 | Cache of parsed selectors | The same client text is parsed again on each request. A bounded cache keyed by policy, `T`, text and names; benchmark first | Dropped 2026-12-27: it saves about 0.07 ms a request (186) |
 
 ## C. Integration and tooling
 
@@ -85,5 +84,5 @@ Both are 2.0-sized directions rather than single tasks.
 
 | # | Item | Why it matters | State |
 |---|---|---|---|
-| 22 | Replace ambient state with an explicit parse context | Parsing relies on about 20 `[ThreadStatic]` fields and ambient policy state. It works because parsing is synchronous, but makes re-entry hard to reason about (the 0.14.1 stack overflow was in this area). A context object would also make items 8 and 12 easy | Open |
+| 22 | Replace ambient state with an explicit parse context | Parsing relies on about 20 `[ThreadStatic]` fields and ambient policy state. It works because parsing is synchronous, but makes re-entry hard to reason about (the 0.14.1 stack overflow was in this area). A context object would also make item 8 easy | Open |
 | 23 | Uses beyond EF Core | The same engine could serve rules engines, feature-flag conditions and computed columns over in-memory data. With item 4's compiled delegates, that becomes a product of its own: worth a docs page, maybe a positioning change | Open |

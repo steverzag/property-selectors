@@ -512,4 +512,7 @@ To cache what a selector builds, such as a compiled lambda, use the root type an
 `(typeof(Order), selector.ToString())`. The same text can build something else under another `SelectorPolicy` or with other
 `SelectorNames`, so add those to the key if they vary. The value of a `:name` is part of what's built.
 
+For a filter run in memory, keep the compiled function: compiling one takes about 0.6 ms, and parsing it about 0.01 ms. Parsing alone is rarely worth
+caching. If the text comes from clients, limit the cache's size.
+
 Different text doesn't mean a different result: `Price|Round(2)` and `Round(Price, 2)` build the same expression.

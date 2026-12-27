@@ -11,15 +11,14 @@ written in `docs/`, so its links to other documents start from there. QueryShape
 
 - **Released:** `1.2.0` (2026-12-26, grammar 1.2), after `1.1.0` (2026-12-23) and `1.0.0` (2026-12-18). Pull requests are checked against
   the `1.2.0` API.
-- **Built, not released:** nothing.
+- **Built, not released:** `ToTimeOnly`, `ToDateOnly` on a `DateTimeOffset`, `TimeSpan` literals, `Format` on a `TimeSpan`, and `ToText` on an enum or a
+  `Guid` (185).
 - **What stays true:** no dependencies, and nothing here knows about filtering, EF Core or dependency injection. Selectors mean what C# means;
   what a database can't run is documented and doesn't block a feature (164).
 
 ## Next
 
-Picked 2026-12-26, in this order, each discussed before it's built:
-1. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
-2. Lambda to text (wish list item 10).
+Lambda to text (wish list item 10), discussed before it's built.
 
 The other open wish list items are 15, 16, 19, 22, 23 and 33.
 

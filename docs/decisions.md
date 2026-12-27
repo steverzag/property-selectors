@@ -4048,3 +4048,20 @@ as text.
 - **Dates with `ToText()`:** each database writes them its own way. `Format` is for showing them.
 **Consequence:** additive under 032.3; two new function names. Checked on SQLite, SQL Server 2022 and PostgreSQL 17 with EF Core 10. SQLite runs neither
 `ToTimeOnly()` nor either function on a `DateTimeOffset` in a filter, and doesn't order durations.
+
+### 186: No cache of parsed selectors (2026-12-27)
+**Status:** accepted (owner, 2026-12-27). Wish list item 12, dropped.
+**Context:** the same client text is parsed again on each request. The item asked for a benchmark first. It ran on an i7-13700H with .NET 10, EF Core 10 and
+SQLite in memory, for a request with a filter, an ordering and four columns (six selectors):
+
+| | No cache | Selectors cached | Lambdas cached |
+|---|---|---|---|
+| 20 rows, median of 7,000 alternated runs | 0.67 ms | 0.60 ms | 0.53 ms |
+
+One selector parses in 0.5 to 13 µs, and its lookup takes 0.02 to 0.06 µs. The same request over 5,000 rows takes 6.8 ms, so there the saving is about 1%.
+**Decision:** the library doesn't cache what it parses. An app that needs it caches the finished lambda, which saves twice as much, or the compiled function
+for a filter run in memory: compiling one takes about 0.6 ms. The [grammar](property-selectors/reference/grammar.md) says which key to use.
+**Considered:**
+- **A bounded cache keyed by policy, type, text and names:** saves about 0.07 ms a request. A key that misses a part could give a selector parsed under
+  another policy, client text needs a size limit, and names whose values change on each request would rarely hit.
+**Consequence:** none for the package.
