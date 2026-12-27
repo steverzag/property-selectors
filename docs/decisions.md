@@ -3954,6 +3954,8 @@ compared as 10.50.
 **Consequence:** a fix that changes some results. `decimal` rounded the `double` to about 15 digits, so a `decimal` property holding 0.3
 equalled a computed 0.1 + 0.2 and now doesn't, nor does one holding 0.1 equal a `float` 0.1. `|Round(2)` on the computed side ignores the
 difference; `ToDecimal()` doesn't take a `double`. Decimals that differ only past about 15 digits can compare as equal.
+**Note (2026-12-26):** PostgreSQL rounded too: next to a `numeric(18,2)` column, EF Core 10 wrote `CAST(… AS numeric(18,2))`. An app's
+`Price < (Price|Sqrt()) * 5` missed 17 of 787 rows there.
 
 ### 180: `Format` writes a number or a date as text (2026-12-26)
 **Status:** accepted (owner, 2026-12-26). Built 2026-12-26. Wish list item 29.

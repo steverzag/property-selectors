@@ -373,9 +373,9 @@ namespace Steverzag.PropertySelectors.Metadata
 			else if (before.Trim().Length > 0 && scope is not null)
 				Parse(policy, scope, before + token);
 
-			var function = FunctionCatalog.FindWithActiveSets(token, piped ? target : null, piped) ?? throw PropertySelectorUtils.UnknownFunction(token);
+			var function = FunctionCatalog.FindWithActiveSets(token, piped ? target : null, piped, policy) ?? throw PropertySelectorUtils.UnknownFunction(token);
 			if (piped && !policy.AllowsFunction(token, target, function.IsBuiltIn))
-				throw new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, SelectorPolicy.NotAvailable(token, target), token, 0, token);
+				throw policy.FunctionNotAvailable(token, target, function.IsBuiltIn, token);
 
 			var argumentScope = !function.HasGenericForm ? null : function.Arguments switch
 			{

@@ -10,6 +10,12 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+Text formats, lists in `In` and `Join`, a result type checked when parsing, and a fix for .NET 11: grammar 1.2. **On .NET 11, upgrade:**
+before this version a filter such as `Price == 1.1` could miss rows. The API is additive, and package validation passes against `1.1.0`.
+Two fixes change some results and three change errors: see **Fixed**.
+
 ### Added
 - Grammar: `Format` (decision 180), a number, a date or a time as text in a .NET format: `Created|Format("yyyy-MM")`,
   `Price|Format("N2")`. Always in the invariant culture. It's for showing values: EF Core can't translate it in a filter. `ToText()` and
@@ -34,7 +40,8 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 ### Fixed
 - Grammar: a `decimal` compared with a `double` or `float` that isn't a literal or a named value (`Price < Score`, also in `In` and
   `Switch`) is compared as `double`, not `decimal` (decision 179). In memory, a `double` that was `NaN`, infinite or too large threw an
-  `OverflowException`; in SQL Server, EF Core rounded it to two decimals. The `double` is no longer rounded first, so a `decimal` property
+  `OverflowException`; in SQL Server and PostgreSQL, EF Core rounded it to two decimals next to a `decimal(18,2)` column, so
+  `Price < (Price|Sqrt()) * 5` could miss rows. The `double` is no longer rounded first, so a `decimal` property
   holding 0.3 isn't equal to a computed 0.1 + 0.2 (0.30000000000000004), nor one holding 0.1 to a `float` 0.1. To ignore that
   difference, round the computed side: `Price == (A + B)|Round(2)`.
 - On .NET 11, a number written without `m` next to a `decimal` wasn't the number written (decision 184): .NET 11 keeps a `double`'s binary
@@ -46,6 +53,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   is now position 6 in `Items|Where(Name)`. `Token` is the text as written. The
   few errors the generic form finds only when it builds do the same.
 - `Coalesce($root)` is a `SelectorParseException` when it's built, not an internal exception type.
+- When a policy hides a built-in, and a function set that isn't on has a function of the same name, the error is the set's, with its `Hint`:
+  "'Format' can't be used here." and the reason, not "'Format' isn't available for an int value."
+  If your function of that name is available but refuses the value, the error is that function's and says why.
 
 ## [1.1.0] - 2026-12-22
 

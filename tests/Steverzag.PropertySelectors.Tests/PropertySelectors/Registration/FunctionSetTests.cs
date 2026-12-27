@@ -16,6 +16,14 @@ public interface ITestMarkedSetKey;
 
 public interface ITestHintedSetKey;
 
+public interface ITestBuiltInNameSetKey;
+
+public interface ITestFormatSetKey;
+
+public interface ITestOtherFormatSetKey;
+
+public interface ITestDateFormatSetKey;
+
 [SelectorToken(Token)]
 public record TestScannedSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures, ITestScannedSetKey
 {
@@ -80,6 +88,15 @@ public class FunctionSetTests
     private static readonly IReadOnlyList<FunctionSignature> KeepTable =
     [
         new([], (target, _) => target!, _ => target => target!) { Target = ArgumentConstraint.Any },
+    ];
+
+    private static readonly IReadOnlyList<FunctionSignature> NumberFormat = FormatOf(ArgumentConstraint.Numeric);
+
+    private static readonly IReadOnlyList<FunctionSignature> DateFormat = FormatOf(ArgumentConstraint.DateLike);
+
+    private static IReadOnlyList<FunctionSignature> FormatOf(ArgumentConstraint target) =>
+    [
+        new([ArgumentConstraint.StringLiteral], (_, _) => typeof(string), _ => _ => Expression.Constant("set")) { Target = target },
     ];
 
     private static FunctionSet Set => SelectorRegistry.Set<ITestSetKey>();
@@ -163,6 +180,124 @@ public class FunctionSetTests
 
         foreach (var error in errors)
             Assert.Contains("'TestSetHinted' can't be used here. It only works in reports.", error.Message);
+    }
+
+    [Theory]
+    [InlineData("A|ToDouble()|Truncate()")]
+    [InlineData("Greatest(A|ToDouble()|Truncate(), 1)")]
+    public void AHiddenBuiltIn_WithTheNameOfASetsFunction_GetsTheSetsMessage(string text)
+    {
+        var set = SetWithABuiltInsName();
+        var hidden = SelectorPolicy.All.ExceptFunctions(f => f.IsBuiltIn && f.Name == "Truncate");
+        var errors = new[]
+        {
+            Assert.Throws<SelectorParseException>(() => hidden.Parse<TestItem>(text)),
+            Assert.Throws<SelectorParseException>(() => hidden.CompleteWith<TestItem>("A|ToDouble()|Truncate(")),
+        };
+
+        foreach (var error in errors)
+        {
+            Assert.Equal(SelectorErrorCode.FunctionNotAvailable, error.Code);
+            Assert.Equal("'Truncate' can't be used here. It only works in reports.", error.Detail);
+        }
+        Assert.Equal(7, Evaluate<int>(hidden.Parse<TestItem>("A|Truncate()", SelectorNames.Empty, set), new TestItem()));
+        Assert.Equal(21d, Evaluate<double>(SelectorPolicy.All.Parse<TestItem>("A|ToDouble()|Truncate()"), new TestItem()));
+    }
+
+    [Fact]
+    public void AHiddenBuiltIn_SaysNothingOfASetsFunction_ThatIsHiddenToo()
+    {
+        SetWithABuiltInsName();
+        var hidden = SelectorPolicy.All.ExceptFunctions(f => f.Name == "Truncate");
+
+        var error = Assert.Throws<SelectorParseException>(() => hidden.Parse<TestItem>("A|ToDouble()|Truncate()"));
+
+        Assert.Equal("'Truncate' isn't available for a double value.", error.Detail);
+    }
+
+    [Theory]
+    [InlineData("Name|Format(\"N2\")", "Format must be applied to a number, not a string: 'Format(\"N2\")'.")]
+    [InlineData("Day|Format(\"G\")", "Format must be applied to a number, not a DayOfWeek: 'Format(\"G\")'.")]
+    [InlineData("Id|Format(\"N\")", "Format must be applied to a number, not a Guid: 'Format(\"N\")'.")]
+    public void WithTheBuiltInHidden_AFunctionThatRefusesTheType_SaysWhy(string text, string detail)
+    {
+        var (set, hidden) = FormatInTwoSets();
+
+        var error = Assert.Throws<SelectorParseException>(() => hidden.Parse<Dated>(text, SelectorNames.Empty, set));
+
+        Assert.Equal((SelectorErrorCode.TypeMismatch, detail), (error.Code, error.Detail));
+        // Not hidden, the built-in still answers for the types the set's function doesn't take.
+        Assert.Equal("2026", Text(SelectorPolicy.All.Parse<Dated>("At|Format(\"yyyy\")", SelectorNames.Empty, set)));
+    }
+
+    [Fact]
+    public void WithTheBuiltInHidden_AFunctionCalledWithoutAPipe_SaysWhy()
+    {
+        var (set, hidden) = FormatInTwoSets();
+
+        var error = Assert.Throws<SelectorParseException>(() => hidden.Parse<Dated>("Format(Count, \"N2\")", SelectorNames.Empty, set));
+
+        Assert.DoesNotContain("can't be used here", error.Detail);
+        Assert.DoesNotContain("isn't available", error.Detail);
+        Assert.StartsWith("Format ", error.Detail);
+    }
+
+    [Fact]
+    public void WithTheBuiltInHidden_AnAppsOwnFunction_SaysWhyToo()
+    {
+        var policy = SelectorPolicy.All.ExceptFunctions(f => f.IsBuiltIn && f.Name == "Format")
+            .WithFunctions(SelectorFunction.Define("Format", (int value, string format) => "mine"));
+
+        var error = Assert.Throws<SelectorParseException>(() => policy.Parse<Dated>("Name|Format(\"N2\")"));
+
+        Assert.Contains("not a string", error.Detail);
+        Assert.Equal("mine", Text(policy.Parse<Dated>("Count|Format(\"N2\")")));
+    }
+
+    [Theory]
+    [InlineData("At|ToText()")]
+    [InlineData("Dates|Join(\", \")")]
+    [InlineData("Dates|Select($|ToText())|Join(\", \")")]
+    public void AHint_SuggestsFormat_OnlyWhereItCanBeUsed(string text)
+    {
+        var (set, hidden) = FormatInTwoSets();
+        var dates = SelectorRegistry.Set<ITestDateFormatSetKey>();
+        dates.Register("Format", DateFormat);
+        string Detail(SelectorPolicy policy, params FunctionSet[] sets)
+            => Assert.Throws<SelectorParseException>(() => policy.Parse<Dated>(text, SelectorNames.Empty, sets)).Detail;
+
+        Assert.Contains("Format(", Detail(SelectorPolicy.All));
+        Assert.DoesNotContain("Format(", Detail(hidden));
+        Assert.DoesNotContain("Format(", Detail(hidden, set));
+        Assert.Contains("Format(", Detail(hidden, dates));
+    }
+
+    private static string Text(PropertySelector<Dated> selector) => SelectorExpressions.CreateLambda<Dated, string>(selector).Compile()(new Dated());
+
+    public class Dated
+    {
+        public int Count { get; set; }
+        public string Name { get; set; } = "";
+        public DayOfWeek Day { get; set; }
+        public Guid Id { get; set; }
+        public DateTime At { get; set; } = new(2026, 12, 26);
+        public List<DateTime> Dates { get; set; } = [];
+    }
+
+    // As QueryShaper has it: the name is in two sets, and only one is on.
+    private static (FunctionSet Set, SelectorPolicy Hidden) FormatInTwoSets()
+    {
+        SelectorRegistry.Set<ITestFormatSetKey>().Register("Format", NumberFormat);
+        SelectorRegistry.Set<ITestOtherFormatSetKey>().Register("Format", NumberFormat);
+        return (SelectorRegistry.Set<ITestFormatSetKey>(), SelectorPolicy.All.ExceptFunctions(f => f.IsBuiltIn && f.Name == "Format"));
+    }
+
+    private static FunctionSet SetWithABuiltInsName()
+    {
+        var set = SelectorRegistry.Set<ITestBuiltInNameSetKey>();
+        set.Hint = "It only works in reports.";
+        set.Register("Truncate", Seven);
+        return set;
     }
 
     [Fact]

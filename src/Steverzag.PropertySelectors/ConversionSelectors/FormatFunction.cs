@@ -25,6 +25,7 @@ internal static class FormatFunction
 		{ Target = Formattable, AdaptLiterals = CheckLiteral },
 	], new() { Category = FunctionCategory.Conversion });
 
+	/// <summary>The call to suggest for a type that needs a format, or null if it needs none or <c>Format</c> can't be used on it here.</summary>
 	internal static string? Suggested(Type? type)
 	{
 		if (type is null)
@@ -34,7 +35,7 @@ internal static class FormatFunction
 		var format = type == typeof(TimeOnly) ? "HH:mm"
 			: ArgumentConstraint.DateLike.Accepts(type) ? "yyyy-MM-dd"
 			: type == typeof(double) || type == typeof(float) ? "0.00" : null;
-		return format is null ? null : $"{SelectorDefaults.Format}(\"{format}\")";
+		return format is null || !SelectorRegistry.IsUsableAfter(type, SelectorDefaults.Format) ? null : $"{SelectorDefaults.Format}(\"{format}\")";
 	}
 
 	private static PropertySelector[] CheckLiteral(IReadOnlyList<PropertySelector> arguments, Type? target, IReadOnlyList<Type?> types)

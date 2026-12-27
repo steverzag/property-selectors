@@ -111,11 +111,8 @@ namespace Steverzag.PropertySelectors
 				return new SelectorParseException(SelectorErrorCode.Syntax,
 					$"No space is allowed between a function and its '(': write '{trimmed}('.", selectorPart, trimmed.Length, name[trimmed.Length..]);
 
-			if (SelectorRegistry.SetNotOnWith(name) is { } set)
-			{
-				var reason = string.IsNullOrWhiteSpace(set.Hint) ? string.Empty : $" {set.Hint.Trim()}";
-				return new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, $"'{name}' can't be used here.{reason}", selectorPart, 0, name);
-			}
+			if (NotOnHere(name) is { } notOn)
+				return new SelectorParseException(SelectorErrorCode.FunctionNotAvailable, notOn, selectorPart, 0, name);
 
 			var differentlyCased = SelectorRegistry.FindTokenIgnoringCase(name);
 			var hint = differentlyCased is not null ? $" Function names are case-sensitive: '{differentlyCased}'."
@@ -123,6 +120,14 @@ namespace Steverzag.PropertySelectors
 				: string.Empty;
 
 			return new SelectorParseException(SelectorErrorCode.UnknownFunction, $"Unknown function '{name}'.{hint}", selectorPart, 0, name);
+		}
+
+		/// <summary>The message for a function of a set that isn't on, with the set's hint, or null if no such set has it.</summary>
+		internal static string? NotOnHere(string name)
+		{
+			if (SelectorRegistry.SetNotOnWith(name) is not { } set)
+				return null;
+			return string.IsNullOrWhiteSpace(set.Hint) ? $"'{name}' can't be used here." : $"'{name}' can't be used here. {set.Hint.Trim()}";
 		}
 
 		private static bool IsPropertyOf(Type? scope, string name)

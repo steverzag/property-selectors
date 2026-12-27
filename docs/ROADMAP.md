@@ -22,7 +22,7 @@ Picked 2026-12-26, in this order, each discussed before it's built:
 2. A cache of parsed selectors (wish list item 12), if a benchmark shows it's worth it.
 3. Lambda to text (wish list item 10).
 
-The other open wish list items are 15, 16, 19, 22 and 23.
+The other open wish list items are 15, 16, 19, 22, 23 and 33.
 
 ## Open
 
