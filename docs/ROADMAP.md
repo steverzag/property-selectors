@@ -12,15 +12,13 @@ written in `docs/`, so its links to other documents start from there. QueryShape
 - **Released:** `1.2.0` (2026-12-26, grammar 1.2), after `1.1.0` (2026-12-23) and `1.0.0` (2026-12-18). Pull requests are checked against
   the `1.2.0` API.
 - **Built, not released:** `ToTimeOnly`, `ToDateOnly` on a `DateTimeOffset`, `TimeSpan` literals, `Format` on a `TimeSpan`, and `ToText` on an enum or a
-  `Guid` (185).
+  `Guid` (185); `SelectorText.Of`, a lambda as text (187).
 - **What stays true:** no dependencies, and nothing here knows about filtering, EF Core or dependency injection. Selectors mean what C# means;
   what a database can't run is documented and doesn't block a feature (164).
 
 ## Next
 
-Lambda to text (wish list item 10), discussed before it's built.
-
-The other open wish list items are 15, 16, 19, 22, 23 and 33.
+Nothing is picked. The open wish list items are 15, 16, 19, 22, 23 and 33.
 
 ## Open
 

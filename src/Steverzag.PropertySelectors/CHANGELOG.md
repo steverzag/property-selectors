@@ -17,6 +17,8 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - Grammar: `Format` on a `TimeSpan`: `Duration|Format("hh\:mm")`.
 - Grammar: `ToText()` on an enum, its name, and on a `Guid`: `Lines|Select(Status|ToText())|Join(", ")`. It's translated in filters too. SQL Server
   and SQLite write a `Guid` in uppercase, and combined `[Flags]` values as a number.
+- API: `SelectorText.Of<T>(lambda)` writes a C# lambda as selector text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` is
+  `Lines|Sum(Quantity)`. A variable is written as its value, and a part with no selector form throws, naming it (decision 187).
 
 ### New function names
 

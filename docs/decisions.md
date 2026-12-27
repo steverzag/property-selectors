@@ -4065,3 +4065,22 @@ for a filter run in memory: compiling one takes about 0.6 ms. The [grammar](prop
 - **A bounded cache keyed by policy, type, text and names:** saves about 0.07 ms a request. A key that misses a part could give a selector parsed under
   another policy, client text needs a size limit, and names whose values change on each request would rarely hit.
 **Consequence:** none for the package.
+
+### 187: Lambda to text, `SelectorText.Of` (2026-12-27)
+**Status:** accepted (owner, 2026-12-27). Built 2026-12-27. Wish list item 10.
+**Context:** selector text in code, such as a mapping or a saved report, breaks without a compile error when a property is renamed. The analyzer (162)
+reports it, but doesn't follow the rename.
+**Decision:**
+1. `SelectorText.Of<T>(Expression<Func<T, object?>>)` returns the text as a `string`.
+2. It takes the members, operators and methods whose selector form means the same. Anything else throws a `NotSupportedException` that names the
+   part. Nothing is approximated: `ToString("yyyy")` is refused, because it writes in the current culture and `Format` in the invariant one.
+3. The text is parsed before it's returned, and its type must be the lambda's, apart from nullability.
+4. **A variable is written as its value.** The clock (`DateTime.Now` and the like) stays a function.
+5. A conversion the compiler adds is left out only when the selector's own promotion gives the same type. A test compares every pair of number types
+   with C#.
+6. A test fails when a built-in function is neither written from C# nor listed as having no C# form.
+**Considered:**
+- **Variables as names (`:min`):** keeps them changeable, but the text doesn't work without its values. It can be added later.
+- **Marker methods for `DiffDays`, `Switch` and registered functions:** an API to keep for functions that can be written as text.
+- **Returning a `PropertySelector<T>`:** the callers save or send text, and a string converts to one.
+**Consequence:** additive. C# binds some calls on arrays to methods for spans, and to more of them on .NET 11, so the tests on both versions matter here.

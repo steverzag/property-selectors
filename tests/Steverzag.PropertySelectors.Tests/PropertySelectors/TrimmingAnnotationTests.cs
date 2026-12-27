@@ -14,7 +14,7 @@ public class TrimmingAnnotationTests
     public static TheoryData<Type> Classes() =>
     [
         typeof(SelectorExpressions), typeof(PropertySelectorExtensions), typeof(MemberExplorer<>), typeof(FunctionCatalog),
-        typeof(OperatorCatalog), typeof(SelectorRegistry),
+        typeof(OperatorCatalog), typeof(SelectorRegistry), typeof(SelectorText),
     ];
 
     public static TheoryData<string> Methods() =>

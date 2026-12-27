@@ -13,7 +13,6 @@ In no particular order. What comes next is in the [roadmap](ROADMAP.md#next).
 | # | Item | State |
 |---|---|---|
 | 8 | Limits per policy (`SelectorPolicy.WithLimits`) | Parked 2026-12-22, until an app needs it. Sketch in the [roadmap](ROADMAP.md#parked) |
-| 10 | Lambda to text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` | Open |
 | 15 | Editor package for Monaco or CodeMirror, plus a TextMate grammar | Open |
 | 16 | Browser playground (Blazor WASM) | Open |
 | 19 | `SECURITY.md`, Dependabot, CodeQL, CONTRIBUTING, issue templates, package icon | Open; `SECURITY.md` parked 2026-12-23 |
@@ -55,7 +54,7 @@ Reviewed and left out: `First(cond)`, `MaxBy`, `Clamp`, `Contains` on a collecti
 | 7 | Error codes on `SelectorParseException` | Messages are English-only (`Detail`) and reach end users through completion UIs. A stable `Code` allows localization and wording-proof tests | Done 2026-12-22 (170) |
 | 8 | Limits per policy (`SelectorPolicy.WithLimits`) | `SelectorLimits` is process-wide, so a public and an admin endpoint, or two tenants, can't differ | Parked 2026-12-22 |
 | 9 | List of members a selector reads | For column-level audit, `Include` hints, dropping cached results and index advice | Done 2026-12-23, as `SelectorExpressions.GetMemberReads` (176) |
-| 10 | Lambda to text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` | Typed clients, tests and saved reports stay correct when a property is renamed | Open |
+| 10 | Lambda to text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` | Typed clients, tests and saved reports stay correct when a property is renamed | Done 2026-12-27 (187) |
 | 11 | Fix or document record equality | `PropertySelector` is a `record` holding a delegate (`PropertyAccess`) and a mutable `ChildSelector`: two parses of one text are never equal, and `with` copies share their chain | Done 2026-12-26, documented (181) |
 | 12 | Cache of parsed selectors | The same client text is parsed again on each request. A bounded cache keyed by policy, `T`, text and names; benchmark first | Dropped 2026-12-27: it saves about 0.07 ms a request (186) |
 
