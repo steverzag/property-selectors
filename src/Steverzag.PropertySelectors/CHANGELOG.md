@@ -10,13 +10,20 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
+Selector text written from a C# lambda, more conversions for dates, and duration literals: grammar 1.3. Everything is additive: a selector that
+parsed in `1.2.0` means the same, and package validation passes against `1.2.0`.
+
 ### Added
 - Grammar: `ToTimeOnly()`, the time of day of a `DateTime` or a `DateTimeOffset`, and `ToDateOnly()` also on a `DateTimeOffset` (decision 185).
   A `DateTimeOffset` gives the date or the time at its own offset; for UTC, write `CreatedAt.UtcDateTime|ToDateOnly()`.
 - Grammar: `TimeSpan("01:30:00")`, a duration literal: `Duration > TimeSpan("01:30:00")`. `SelectorLiteral.Format` writes one.
+  Unlike the date literals, it's sent as a query parameter.
 - Grammar: `Format` on a `TimeSpan`: `Duration|Format("hh\:mm")`.
-- Grammar: `ToText()` on an enum, its name, and on a `Guid`: `Lines|Select(Status|ToText())|Join(", ")`. It's translated in filters too. SQL Server
-  and SQLite write a `Guid` in uppercase, and combined `[Flags]` values as a number.
+- Grammar: `ToText()` on an enum, its name, and on a `Guid`: `Lines|Select(Status|ToText())|Join(", ")`. An enum stored in a
+  column is translated in filters too. SQL Server and SQLite write a `Guid` in uppercase, databases write combined `[Flags]` values as a number,
+  and PostgreSQL writes `DayOfWeek` as one.
 - API: `SelectorText.Of<T>(lambda)` writes a C# lambda as selector text: `SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity))` is
   `Lines|Sum(Quantity)`. A variable is written as its value, and a part with no selector form throws, naming it (decision 187).
 

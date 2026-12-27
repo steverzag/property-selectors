@@ -18,9 +18,13 @@ var biggest = db.Orders.OrderByDescending(byTotal).Take(10);
 // Text from a client: check it against your rules first.
 var policy = SelectorPolicy.All.Hide<Customer>(c => c.Email);
 var selector = policy.Parse<Order>(clientText);   // SelectorParseException with a position if it's wrong
+
+// Text from code: written as C#, so a renamed property can't break it.
+var text = SelectorText.Of<Order>(o => o.Lines.Sum(l => l.Quantity));   // Lines|Sum(Quantity)
 ```
 
 ## Documentation
+
 
 - [Getting started](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/getting-started.md)
 - [Grammar](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/reference/grammar.md) and [functions](https://github.com/steverzag/property-selectors/blob/main/docs/property-selectors/reference/functions.md)
