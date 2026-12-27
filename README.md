@@ -26,7 +26,7 @@ PropertySelectors targets .NET 10.
 src/         the package
 tests/       PropertySelectors.Tests
 benchmarks/  the parser's benchmarks, never packed
-docs/        the docs, the decisions and the roadmap
+docs/        the docs, the decisions, the roadmap and the wish list
 ```
 
 ```shell
@@ -36,6 +36,6 @@ dotnet test Steverzag.PropertySelectors.sln
 
 It needs the .NET 10 SDK, and nothing else.
 
-Why things are the way they are: [docs/decisions.md](docs/decisions.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
+Why things are the way they are: [docs/decisions.md](docs/decisions.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/WISHLIST.md](docs/WISHLIST.md).
 How a version is released: [docs/RELEASING.md](docs/RELEASING.md).
 How well the tests catch mistakes: [docs/MUTATION-TESTING.md](docs/MUTATION-TESTING.md).

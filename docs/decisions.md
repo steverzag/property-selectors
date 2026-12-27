@@ -3993,3 +3993,16 @@ names if they vary.
 **Considered:**
 - **A CI check with a minimum score:** a run takes 15 minutes, and single results vary between runs.
 **Consequence:** none for the package.
+
+### 183: A short roadmap, its history kept apart, and the wish list in the repository (2026-12-26)
+**Status:** accepted (owner, 2026-12-26). Done 2026-12-26. Wish list item 21. Amends 131.3 for `ROADMAP.md`.
+**Context:** the roadmap was 300 KB, mostly finished work and QueryShaper's, and hid what was still open. The wish list was a document outside
+the repository.
+**Decision:**
+1. `ROADMAP.md` holds only where the project is, what is open, what is parked and what may come later. A finished item leaves it: its record
+   is the decision and the changelog.
+2. The old roadmap moves, unchanged, to [history/ROADMAP.md](history/ROADMAP.md). Older decisions that cite the roadmap mean that file.
+3. The wish list is [WISHLIST.md](WISHLIST.md), now the main copy. Its numbers don't change, and finished items stay, marked with their decision.
+**Considered:**
+- **Deleting the old roadmap:** decisions cite its notes.
+**Consequence:** none for the package.

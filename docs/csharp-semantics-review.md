@@ -1,7 +1,7 @@
 # C# semantics review (working doc, 2026-12-11)
 
 The owner's revisit of how rounding half away from zero, and built-ins like it, are kept equal across .NET and each
-database (ROADMAP, Prerelease sprint step 8). Settled one point at a time; each settled point becomes a decision.
+database ([the old roadmap](history/ROADMAP.md), Prerelease sprint step 8). Settled one point at a time; each settled point becomes a decision.
 
 **Frame (owner, 2026-12-11):** PropertySelectors is a C# library: its built-ins mean what C# means, except for
 documented grammar safety rules. It knows nothing about providers. A provider's preset (QueryShaper's EF packages)
