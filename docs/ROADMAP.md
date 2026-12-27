@@ -9,9 +9,9 @@ written in `docs/`, so its links to other documents start from there. QueryShape
 
 ## Where we are
 
-- **Released:** `1.1.0` (2026-12-23, grammar 1.1), after `1.0.0` (2026-12-18). Pull requests are checked against the `1.1.0` API.
-- **Built, not released:** collections in `In` (174), `Parse<T, TResult>` (175), `GetMemberReads` (176), `Join` on a collection (178), a
-  `decimal` compared with any `double` (179) and `Format` (180). There is no rush for `1.2.0`.
+- **Released:** `1.2.0` (2026-12-26, grammar 1.2), after `1.1.0` (2026-12-23) and `1.0.0` (2026-12-18). Pull requests are checked against
+  the `1.2.0` API.
+- **Built, not released:** nothing.
 - **What stays true:** no dependencies, and nothing here knows about filtering, EF Core or dependency injection. Selectors mean what C# means;
   what a database can't run is documented and doesn't block a feature (164).
 
